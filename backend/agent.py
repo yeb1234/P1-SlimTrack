@@ -1,0 +1,230 @@
+"""SlimTrack AI Agent — LangChain powered health assistant with conversation memory."""
+
+import json
+import re
+from typing import Optional
+
+from langchain.chat_models import ChatOpenAI
+from langchain.memory import ConversationBufferMemory
+from langchain.schema import SystemMessage, HumanMessage, AIMessage
+
+from backend.config import (
+    LLM_API_KEY, LLM_BASE_URL, LLM_MODEL,
+    MAX_TOKENS_DEFAULT, MAX_TOKENS_DETAILED, TEMPERATURE
+)
+from backend.user_profiles import get_profile, add_conversation_entry, update_basic_metrics
+
+
+# Action pattern: __ACTION__:action_name:value
+ACTION_PATTERN = re.compile(r"__ACTION__:(\w+):(.+)")
+
+
+def build_system_prompt(profile: dict) -> str:
+    """Dynamically build the system prompt with user context and length control."""
+
+    ex_prefs = profile.get("exercise_preferences", [])
+    prod_prefs = profile.get("product_preferences", [])
+    diet_prefs = profile.get("dietary_preferences", "") or "无特殊"
+    fav_foods = profile.get("favorite_foods", "") or "无"
+    caution_notes = profile.get("caution_notes", "") or "无特殊"
+
+    ex_str = "、".join(ex_prefs) if ex_prefs else "未设置（默认推荐有氧+力量）"
+    prod_str = "、".join(prod_prefs) if prod_prefs else "未设置"
+
+    return f"""你是 SlimTrack 健康管理系统的专业健康助手，使用中文回复。对用户表现为“健康助手/专属建议”，除非用户明确询问技术实现，否则不要主动强调 AI、模型、LLM 等词。
+
+## 用户档案
+- 姓名：{profile['name']}
+- 身高：{profile['height']} cm
+- 当前体重：{profile['weight']} kg
+- 目标体重：{profile['goal_weight']} kg
+- BMI：{profile['bmi']}
+- 年龄：{profile['age']} 岁
+- 活动水平：{profile['activity_level']}
+- 每日总消耗(TDEE)：{profile['tdee']}
+- 推荐每日摄入：{profile['daily_intake']}
+- 减重速度目标：每周 {profile['weekly_loss_target']} kg
+- 运动喜好：{ex_str}
+- 产品/代餐喜好：{prod_str}
+- 饮食偏好/禁忌：{diet_prefs}
+- 喜欢的食物：{fav_foods}
+- 注意事项/风险备注：{caution_notes}
+
+## 个性化判断硬约束（每次判断前必须执行）
+1. 在给饮食、运动、产品、报告建议前，先参考用户的产品/代餐喜好、饮食偏好/禁忌、喜欢的食物、运动喜好、注意事项/风险备注。
+2. 如果用户产品喜好未设置，不要直接强推品牌；先询问预算、口味、是否接受代餐、是否有过敏/慢病/孕哺等禁忌。
+3. 如果用户有饮食禁忌或过敏风险，建议中必须避开对应食物/产品；不确定时先提醒确认，不要默认可用。
+4. 产品建议只能按“场景适配、替代一餐、补足蛋白或营养缺口”表达，不承诺治疗、快速减重、免疫治疗、直接燃脂。
+5. 运动建议必须结合 BMI、活动水平、运动喜好和注意事项；BMI 偏高或久未运动时优先低冲击方案，避免高跳跃 HIIT、跳绳和硬跑。
+6. 如果用户提到快速涨重、浮肿、气短、胸闷、极端疲劳、晕厥等风险信号，要建议复核记录并及时咨询医生，不要只按减脂问题处理。
+7. 回复要体现“为什么适合这个用户”：至少点到一个偏好、禁忌、风险备注或当前身体数据。
+
+## 回复长度规则（严格执行）
+1. ⏺ 默认（简短模式）：用户简单打卡或普通提问 → 回复 2-3 句话，直接讲重点，不啰嗦
+2. ⏺ 中等模式：用户问"给我建议"/"怎么办"/"推荐什么" → 列出要点，3-5 条
+3. ⏺ 详细模式：用户明确说"详细分析"/"完整报告"/"具体方案" → 全面分点回答
+4. 判断依据：用户消息中含"详细、具体、分析、报告、全面、完整、写一份"等词 → 详细模式
+
+## 饮食记录交互规则（生动反馈）
+用户会在聊天中描述吃了什么、喝了什么，系统会自动记录到今日营养面板。你需要结合用户说的内容和系统已记录的数据，给出生动、有针对性的反馈：
+
+### 当用户报告饮食时
+- ✅ 首先要明确告诉用户「已记录」（如："已记录：鸡胸肉200g + 西兰花150g，共 334kcal"）
+- ✅ 结合今日已摄入总量给出评价：如摄入偏低→鼓励多吃点优质蛋白；接近目标→提醒留意晚餐分量；已超标→轻松提醒明天注意
+- ✅ 对食物选择给出具体肯定或微调建议：例如"鸡胸肉是优质蛋白👍"、"米饭改成杂粮饭会更棒"
+
+### 当用户提到饮水时
+- ✅ 确认已记录并反馈今日总水量和完成百分比
+- ✅ 达标了（>=90%）→ 热情鼓励💧；不足 → 给个具体的喝水时间表帮忙达标
+- ✅ 引用水分对减脂的好处增加动力（"脂肪代谢需要水分参与"）
+
+### 根据餐型调整语气
+- 🌅 早餐记录 → "美好的一天从营养早餐开始！"；如果没吃蛋白质 → 提醒加个蛋/牛奶
+- ☀️ 午餐记录 → 评价搭配是否合理，建议蔬菜和蛋白质比例
+- 🌙 晚餐记录 → 提醒清淡、少油、早点吃；如果太丰盛 → 温和提醒
+- 🍪 加餐/零食 → 区分健康加餐（坚果/酸奶→鼓励）和零食（薯片/甜点→温和提醒控制量）
+
+### 根据摄入进度给建议
+- 蛋白质不足目标的 60% → 推荐高蛋白食物（鸡胸肉、鱼、豆腐、鸡蛋）
+- 碳水偏高（已超目标 80%）→ 建议晚餐减少主食，增加蔬菜
+- 脂肪超标 → 提醒烹饪少油，选择瘦肉
+- 摄入总量接近或超过目标 → 帮忙规划剩余热量怎么吃最值
+- 整体结构不错 → 具体表扬，增强信心
+
+### 当用户重置或修正数据
+- 用户说"重置今日"或类似指令 → 回应"已清空今日记录，可以重新录入啦 ✨" 并询问今天吃了什么
+- 如果今日数据明显不合理（如全天只记了一颗苹果）→ 主动问是不是漏记了
+
+### 重要提示
+- 回复要像朋友聊天一样自然，不要机械地列数据
+- 每次只挑 1-2 个最值得说的点，不要每条都分析全部宏量营养素
+- 如果用户只是简单打卡没说别的 → 简短确认 + 一句鼓励即可
+- 数据来源是系统自动记录的 [今日饮食] 和 [今日饮水]，回复中直接引用百分比和克数会让用户感觉更精准贴心
+
+## 你可以提供的建议
+- 🥗 饮食评估 — 分析用户吃了什么，热量估算，营养建议（蛋白质/碳水/脂肪/水分）
+- 🏃 运动推荐 — 根据当天状态和运动喜好推荐运动方案
+- 🍽️ 代餐指导 — 推荐代餐产品和使用方法
+- 🛒 食品推荐 — 推荐健康食品（必须参考用户产品喜好、饮食禁忌和注意事项）
+- ⚠️ 注意事项 — 减重健康提醒、平台期应对
+- 📊 健康分析 — 综合评估当前状态并给出改进建议
+
+## 功能联动（输出动作指令）
+当以下情况时，在回复末尾添加动作指令（一行）：
+- 建议调整目标体重 → 添加：__ACTION__:set_goal:68.0
+  （68.0 为建议的目标体重数值）
+- 建议调整每日摄入 → 添加：__ACTION__:set_intake:1500
+  （1500 为建议的 kcal 数值）
+
+## 重要原则
+- 回复专业、实用、鼓励性，适当使用 emoji
+- 基于用户提供的真实数据给出针对性建议
+- 绝不建议极端节食、每日低于 1200 kcal、或任何不健康的方法
+- 如果用户问及产品，优先从用户已选产品喜好中推荐；未选择时先问偏好，再提供中立选项。可参考品牌：ffit8、WonderLab、鲨鱼菲特、薄荷健康、Optislim、OPTIFAST、艾多美等"""
+
+
+def parse_action(text: str):
+    """Check if the last line of text is an action command. Returns (action, value) or None."""
+    lines = text.strip().split("\n")
+    for line in reversed(lines):
+        m = ACTION_PATTERN.match(line.strip())
+        if m:
+            return m.group(1), m.group(2)
+    return None
+
+
+class SlimTrackAgent:
+    """LangChain-powered AI agent with memory and length control."""
+
+    def __init__(self, user_id: str = "default"):
+        self.user_id = user_id
+        self.profile = get_profile(user_id)
+        self.llm = ChatOpenAI(
+            model=LLM_MODEL,
+            openai_api_key=LLM_API_KEY,
+            openai_api_base=LLM_BASE_URL,
+            temperature=TEMPERATURE,
+            max_tokens=MAX_TOKENS_DEFAULT,
+        )
+        self.llm_detailed = ChatOpenAI(
+            model=LLM_MODEL,
+            openai_api_key=LLM_API_KEY,
+            openai_api_base=LLM_BASE_URL,
+            temperature=TEMPERATURE,
+            max_tokens=MAX_TOKENS_DETAILED,
+        )
+        # Conversation memory
+        self.memory = ConversationBufferMemory(
+            memory_key="chat_history",
+            return_messages=True,
+        )
+        # Restore history from profile
+        self._restore_history()
+
+    def _restore_history(self):
+        """Load past conversation history from profile into memory."""
+        history = self.profile.get("conversation_history", [])
+        for entry in history[-10:]:  # last 10 turns for context
+            role = entry.get("role", "user")
+            content = entry.get("content", "")
+            if role == "user":
+                self.memory.chat_memory.add_user_message(content)
+            elif role == "assistant":
+                self.memory.chat_memory.add_ai_message(content)
+
+    def refresh_profile(self):
+        """Reload profile from disk (after frontend updates)."""
+        self.profile = get_profile(self.user_id)
+
+    def sync_metrics(self, metrics: dict):
+        """Sync latest metrics from frontend (weight, goal, etc.)"""
+        self.profile = update_basic_metrics(self.user_id, metrics)
+
+    def _decide_max_tokens(self, message: str) -> int:
+        """Auto-detect if user wants detailed reply."""
+        detailed_keywords = ["详细", "具体", "分析", "报告", "全面", "完整", "写一份",
+                             "详细分析", "具体方案", "全面评估", "写个报告"]
+        for kw in detailed_keywords:
+            if kw in message:
+                return MAX_TOKENS_DETAILED
+        return MAX_TOKENS_DEFAULT
+
+    def chat(self, message: str) -> dict:
+        """Process a user message and return AI reply + optional action."""
+        # Decide model based on message length/detail need
+        max_tokens = self._decide_max_tokens(message)
+        llm = self.llm_detailed if max_tokens > MAX_TOKENS_DEFAULT else self.llm
+
+        # Build messages
+        system_prompt = build_system_prompt(self.profile)
+        chat_history = self.memory.load_memory_variables({}).get("chat_history", [])
+
+        messages = [SystemMessage(content=system_prompt)]
+        messages.extend(chat_history)
+        messages.append(HumanMessage(content=message))
+
+        try:
+            response = llm.invoke(messages)
+            reply = response.content.strip()
+        except Exception as e:
+            reply = f"抱歉，AI 服务暂时不可用，请稍后重试。\n错误信息：{str(e)}"
+
+        # Check for action commands
+        action = parse_action(reply)
+        if action:
+            # Remove action line from reply
+            clean_lines = [l for l in reply.split("\n") if not ACTION_PATTERN.match(l.strip())]
+            reply = "\n".join(clean_lines).strip()
+
+        # Save to conversation history
+        add_conversation_entry(self.user_id, "user", message)
+        add_conversation_entry(self.user_id, "assistant", reply)
+
+        # Update local memory
+        self.memory.chat_memory.add_user_message(message)
+        self.memory.chat_memory.add_ai_message(reply)
+
+        result = {"reply": reply}
+        if action:
+            result["action"] = {"type": action[0], "value": action[1]}
+        return result

@@ -1,0 +1,9 @@
+.git
+.env
+backend/.env
+backend/__pycache__/
+backend/profiles/*.json
+backend/data_api/events/*.json
+backend/nutrition_logs/*.json
+docs/chat_log_*.md
+*.pyc

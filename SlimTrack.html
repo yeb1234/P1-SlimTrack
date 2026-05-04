@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<!-- SlimTrack 1.1 local build -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SlimTrack — 智能健康管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>if(typeof Chart==='undefined')document.write('<script src="./SlimTrack_files/chart.umd.js"><\/script>')</script>
+<link rel="stylesheet" href="./SlimTrack_files/app.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     ONBOARDING
+═══════════════════════════════════════ -->
+<div id="onboarding" style="display: none;">
+  <div class="ob-card">
+
+    <!-- Step 1: Welcome -->
+    <div class="ob-step active" id="ob1">
+      <div class="ob-top-actions">
+        <span></span>
+        <button class="ob-link-btn ob-cancel-action" onclick="cancelOnboarding()" style="display: inline-block;">取消</button>
+      </div>
+      <div class="ob-logo">
+        <div class="ob-logo-mark">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M3 14 Q6 6 10 5 Q14 4 17 9" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"></path>
+            <circle cx="17" cy="9" r="2" fill="white"></circle>
+          </svg>
+        </div>
+        <div class="ob-logo-text">SlimTrack</div>
+      </div>
+      <div class="ob-step-indicator">
+        <div class="ob-dot active" id="dot1"></div>
+        <div class="ob-dot" id="dot2"></div>
+        <div class="ob-dot" id="dot3"></div>
+        <div class="ob-dot" id="dot4"></div>
+      </div>
+      <span class="ob-emoji">👋</span>
+      <div class="ob-title">你好，欢迎使用</div>
+      <div class="ob-sub">SlimTrack 是你的智能健康管理伙伴，帮助你科学减重、追踪进度、制定饮食和运动方案。<br><br>只需 2 分钟完成设置，让我们开始吧！</div>
+      <button class="ob-btn" onclick="startOnboardingSetup()">开始设置 →</button>
+      <div class="ob-skip" onclick="skipOnboarding()">已有账号，直接进入</div>
+      <div class="ob-reset-note ob-reentry-note" style="display: block;">你正在重新编辑初始设置。取消会恢复进入前的数据；点击最后一步保存后才会覆盖当前目标和今日体重记录。</div>
+    </div>
+
+    <!-- Step 2: Basic Info -->
+    <div class="ob-step" id="ob2">
+      <div class="ob-top-actions">
+        <button class="ob-link-btn" onclick="goStep(1)">← 返回</button>
+        <button class="ob-link-btn ob-cancel-action" onclick="cancelOnboarding()" style="display: inline-block;">取消</button>
+      </div>
+      <div class="ob-step-indicator">
+        <div class="ob-dot active"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+      </div>
+      <span class="ob-emoji">📋</span>
+      <div class="ob-title">基本信息</div>
+      <div class="ob-sub">输入你的身体数据，我们将计算你的个人化热量目标。</div>
+      <div class="ob-form">
+        <div class="ob-input-group">
+          <div class="ob-label">你的名字</div>
+          <input class="ob-input" type="text" placeholder="推荐：李娜" id="ob_name">
+        </div>
+        <div class="ob-row">
+          <div class="ob-input-group">
+            <div class="ob-label">性别</div>
+            <select class="ob-input" id="ob_gender" onchange="autoSuggestObGoal()">
+              <option>男</option><option>女</option>
+            </select>
+          </div>
+          <div class="ob-input-group">
+            <div class="ob-label">年龄</div>
+            <input class="ob-input" type="number" placeholder="推荐：28" id="ob_age">
+          </div>
+        </div>
+        <div class="ob-row">
+          <div class="ob-input-group">
+            <div class="ob-label">身高 (cm)</div>
+            <input class="ob-input" type="number" placeholder="推荐：165" id="ob_height" oninput="autoSuggestObGoal()">
+          </div>
+          <div class="ob-input-group">
+            <div class="ob-label">当前体重 (kg)</div>
+            <input class="ob-input" type="number" placeholder="推荐：68.0" id="ob_weight" oninput="autoSuggestObGoal()">
+          </div>
+        </div>
+        <div class="ob-input-group">
+          <div class="ob-label">目标体重 (kg)</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="ob-input" type="number" placeholder="推荐：56.0" id="ob_goal" style="flex:1;" oninput="markObGoalManual();syncObGoalSlider()">
+            <button class="ob-btn-sm" id="obGoalMode" onclick="applyObGoalSuggestion()" style="font-size:12px;padding:6px 10px;white-space:nowrap;flex-shrink:0;">智能建议</button>
+          </div>
+          <div style="margin-top:8px;">
+            <input type="range" id="ob_goal_slider" min="40" max="200" step="0.5" value="70" style="width:100%;" oninput="syncObGoalInput()">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:2px;">
+              <span>40 kg</span>
+              <span id="obGoalTip" style="color:var(--blue);font-weight:600;">目标体重：待填写</span>
+              <span>200 kg</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ob-btn-row">
+        <button class="ob-btn secondary" onclick="goStep(1)">返回</button>
+        <button class="ob-btn" onclick="goStep(3)">下一步 →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Activity Level -->
+    <div class="ob-step" id="ob3">
+      <div class="ob-top-actions">
+        <button class="ob-link-btn" onclick="goStep(2)">← 返回</button>
+        <button class="ob-link-btn ob-cancel-action" onclick="cancelOnboarding()" style="display: inline-block;">取消</button>
+      </div>
+      <div class="ob-step-indicator">
+        <div class="ob-dot active"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+      </div>
+      <span class="ob-emoji">🏃</span>
+      <div class="ob-title">日常活动量</div>
+      <div class="ob-sub">选择最接近你日常生活的活动水平。</div>
+      <div class="ob-option-grid">
+        <div class="ob-option" onclick="selectActivity(this,0)">
+          <div class="ob-opt-icon">🛋️</div>
+          <div class="ob-opt-label">久坐</div>
+          <div class="ob-opt-sub">几乎不运动</div>
+        </div>
+        <div class="ob-option selected" onclick="selectActivity(this,1)">
+          <div class="ob-opt-icon">🚶</div>
+          <div class="ob-opt-label">轻度活动</div>
+          <div class="ob-opt-sub">每周 1–3 次</div>
+        </div>
+        <div class="ob-option" onclick="selectActivity(this,2)">
+          <div class="ob-opt-icon">🏊</div>
+          <div class="ob-opt-label">中等活动</div>
+          <div class="ob-opt-sub">每周 3–5 次</div>
+        </div>
+        <div class="ob-option" onclick="selectActivity(this,3)">
+          <div class="ob-opt-icon">💪</div>
+          <div class="ob-opt-label">高强度</div>
+          <div class="ob-opt-sub">每天训练</div>
+        </div>
+      </div>
+      <div class="ob-btn-row">
+        <button class="ob-btn secondary" onclick="goStep(2)">返回</button>
+        <button class="ob-btn" onclick="goStep(4)">下一步 →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Goal -->
+    <div class="ob-step" id="ob4">
+      <div class="ob-top-actions">
+        <button class="ob-link-btn" onclick="goStep(3)">← 返回</button>
+        <button class="ob-link-btn ob-cancel-action" onclick="cancelOnboarding()" style="display: inline-block;">取消</button>
+      </div>
+      <div class="ob-step-indicator">
+        <div class="ob-dot active"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+      </div>
+      <span class="ob-emoji">🎯</span>
+      <div class="ob-title">选择减重速度</div>
+      <div class="ob-sub">不同速度适合不同情况，我们推荐循序渐进。</div>
+      <div class="ob-option-grid">
+        <div class="ob-option" onclick="selectSpeed(this,0)">
+          <div class="ob-opt-icon">🐢</div>
+          <div class="ob-opt-label">温和</div>
+          <div class="ob-opt-sub">-0.3 kg/周</div>
+        </div>
+        <div class="ob-option" onclick="selectSpeed(this,1)">
+          <div class="ob-opt-icon">⚡</div>
+          <div class="ob-opt-label">标准</div>
+          <div class="ob-opt-sub">-0.5 kg/周</div>
+        </div>
+        <div class="ob-option selected" onclick="selectSpeed(this,2)">
+          <div class="ob-opt-icon">🚀</div>
+          <div class="ob-opt-label">积极</div>
+          <div class="ob-opt-sub">-0.8 kg/周</div>
+        </div>
+        <div class="ob-option" onclick="selectSpeed(this,3)">
+          <div class="ob-opt-icon">🏆</div>
+          <div class="ob-opt-label">强化</div>
+          <div class="ob-opt-sub">-1.0 kg/周</div>
+        </div>
+      </div>
+      <div class="ob-reset-note ob-reentry-note" style="display: block;">保存会更新档案、预测曲线、报告、饮食热量目标，并把当前体重写入今天的体重记录。</div>
+      <div class="ob-btn-row">
+        <button class="ob-btn secondary" onclick="goStep(3)">返回</button>
+        <button class="ob-btn" onclick="finishOnboarding()">保存并进入</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     NAV
+═══════════════════════════════════════ -->
+<nav class="nav">
+  <a class="logo" href="./SlimTrack.html#">
+    <div class="logo-mark">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M2 13 Q5 5 9 4 Q13 3 16 8" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round"></path>
+        <circle cx="16" cy="8" r="1.8" fill="white"></circle>
+      </svg>
+    </div>
+    <span class="logo-text">Slim<span>Track</span></span>
+  </a>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage(&#39;dashboard&#39;)">概览</button>
+    <button class="nav-btn" onclick="showPage(&#39;profile&#39;)">档案</button>
+    <button class="nav-btn" onclick="showPage(&#39;log&#39;)">记录</button>
+    <button class="nav-btn" onclick="showPage(&#39;diet&#39;)">饮食</button>
+    <button class="nav-btn" onclick="showPage(&#39;exercise&#39;)">运动</button>
+    <button class="nav-btn" onclick="showPage(&#39;products&#39;)">产品</button>
+    <button class="nav-btn" onclick="showPage(&#39;report&#39;)">健康报告</button>
+  </div>
+  <div class="nav-right">
+    <div class="avatar" id="navAvatar" title="重新打开初始设置">李娜</div>
+  </div>
+</nav>
+
+<!-- Bottom Nav Mobile -->
+<div class="bottom-nav">
+  <button class="bn-item active" onclick="showPage(&#39;dashboard&#39;)"><span class="bn-icon">🏠</span>概览</button>
+  <button class="bn-item" onclick="showPage(&#39;log&#39;)"><span class="bn-icon">⚖️</span>记录</button>
+  <button class="bn-item" onclick="showPage(&#39;diet&#39;)"><span class="bn-icon">🥗</span>饮食</button>
+  <button class="bn-item" onclick="showPage(&#39;exercise&#39;)"><span class="bn-icon">🏃</span>运动</button>
+  <button class="bn-item" onclick="showPage(&#39;report&#39;)"><span class="bn-icon">📊</span>报告</button>
+</div>
+
+<main class="main">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="dashboard" class="page active">
+  <div class="hero">
+    <div class="hero-label" id="heroGreeting">下午好，李娜 👋</div>
+    <div class="hero-title">今天是坚持的第 <span id="heroDay">—</span> 天</div>
+    <div class="hero-sub">你已累计减重 <span id="heroLost">0.8</span> kg，继续加油！距离目标还有 <span id="heroLeft">14.8</span> kg</div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="n" id="h_cw">82.8</div><div class="l">当前体重 kg</div></div>
+      <div class="hero-stat"><div class="n" id="h_gw">68.0</div><div class="l">目标体重 kg</div></div>
+      <div class="hero-stat"><div class="n" id="h_bmi">30.4</div><div class="l">BMI 指数</div></div>
+      <div class="hero-stat"><div class="n" id="h_eta">11/27</div><div class="l">预计达标</div></div>
+    </div>
+  </div>
+
+  <div class="metric-grid">
+    <div class="metric-card">
+      <div class="metric-label">本周减重</div>
+      <div class="metric-val" id="dash_weekly_loss">-0.6<span class="unit">kg</span></div>
+      <div class="metric-sub good" id="dash_weekly_sub">达到当前周目标</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">建议摄入</div>
+      <div class="metric-val" id="dash_intake">1,791<span class="unit">kcal</span></div>
+      <div class="metric-sub good" id="dash_intake_sub">今日已摄入 1,791 kcal，目标 1,650 kcal</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">热量赤字</div>
+      <div class="metric-val" id="dash_deficit">700<span class="unit">kcal</span></div>
+      <div class="metric-sub warn" id="dash_deficit_sub">节奏偏快，注意恢复</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">BMI 状态</div>
+      <div class="metric-val" id="dash_bmi">30.4</div>
+      <div class="metric-sub bad" id="dash_bmi_sub">肥胖</div>
+    </div>
+  </div>
+
+  <div class="dashboard-split-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+    <div class="card">
+      <div class="card-title">减肥进度里程碑</div>
+      <div class="milestone-row">
+        <div class="milestone"><div class="m-dot done">✓</div><div class="m-kg">88.0</div><div class="m-lbl">起始</div></div>
+        <div class="milestone"><div class="m-dot done">✓</div><div class="m-kg">85.0</div><div class="m-lbl">3月达成</div></div>
+        <div class="milestone"><div class="m-dot now">●</div><div class="m-kg" id="ms_cw">82.8</div><div class="m-lbl">当前</div></div>
+        <div class="milestone"><div class="m-dot future">○</div><div class="m-kg">78.0</div><div class="m-lbl">6月目标</div></div>
+        <div class="milestone"><div class="m-dot future">○</div><div class="m-kg" id="ms_gw">68.0</div><div class="m-lbl">最终目标</div></div>
+      </div>
+      <div style="margin:16px 0 8px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px;">
+          <span>BMI 指数</span><span style="font-weight:600;color:var(--amber);" id="bmi_label">30.4 — 肥胖</span>
+        </div>
+        <div class="bmi-bar"><div class="bmi-needle" id="bmiNeedle" style="left: 63.0769%;"></div></div>
+        <div class="bmi-labels"><span>偏瘦</span><span>正常</span><span>超重</span><span>肥胖</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日营养摄入 <span id="resetTodayBtn" title="重置今日数据" style="cursor:pointer;font-size:14px;color:var(--text3);margin-left:8px;display:inline-block;opacity:0.5;transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.5">↻</span></div>
+      <div class="cal-row">
+        <div class="cal-item"><div class="cal-num" style="color:var(--blue);" id="cal_intake">1,791</div><div class="cal-lbl">已摄入 kcal</div></div>
+        <div class="cal-div"></div>
+        <div class="cal-item"><div class="cal-num" id="cal_target">2,350</div><div class="cal-lbl">目标 kcal</div></div>
+        <div class="cal-div"></div>
+        <div class="cal-item"><div class="cal-num" style="color:var(--red);" id="cal_deficit">0</div><div class="cal-lbl">剩余 kcal</div></div>
+      </div>
+      <div class="prog-row"><div class="prog-label">蛋白质</div><div class="prog-track"><div class="prog-fill" id="prog_protein" style="width: 95%; background: var(--blue);"></div></div><div class="prog-pct" id="prog_protein_pct">78.9g / 83g</div></div>
+      <div class="prog-row"><div class="prog-label">碳水化合物</div><div class="prog-track"><div class="prog-fill" id="prog_carbs" style="width: 100%; background: var(--amber);"></div></div><div class="prog-pct" id="prog_carbs_pct">211.1g / 206g</div></div>
+      <div class="prog-row"><div class="prog-label">脂肪</div><div class="prog-track"><div class="prog-fill" id="prog_fat" style="width: 100%; background: var(--sky);"></div></div><div class="prog-pct" id="prog_fat_pct">71.9g / 55g</div></div>
+      <div class="prog-row"><div class="prog-label">水分</div><div class="prog-track"><div class="prog-fill" id="prog_water" style="width: 59%; background: var(--green);"></div></div><div class="prog-pct" id="prog_water_pct">1300ml / 2200ml</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">体重预测曲线</div>
+      <div style="display:flex;gap:16px;font-size:12px;color:var(--text3);">
+        <span><span style="display:inline-block;width:20px;height:2px;background:var(--blue);vertical-align:middle;border-radius:2px;margin-right:5px;"></span>实际体重</span>
+        <span><span style="display:inline-block;width:20px;height:2px;background:var(--sky);vertical-align:middle;border-radius:2px;margin-right:5px;"></span>预测轨迹</span>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:230px;"><canvas id="predChart" width="810" height="184" style="display: block; box-sizing: border-box; height: 230px; width: 1013px;"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══ PROFILE ═══ -->
+<div id="profile" class="page">
+  <div class="card">
+    <div class="card-title">基本信息</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">姓名</label><input class="form-input" type="text" id="p_name"></div>
+      <div class="form-group"><label class="form-label">性别</label><select class="form-input" id="p_gender" onchange="autoSuggestProfileGoal();recalcTDEE()"><option>男</option><option>女</option></select></div>
+      <div class="form-group"><label class="form-label">年龄</label><input class="form-input" type="number" id="p_age"></div>
+      <div class="form-group"><label class="form-label">身高 (cm)</label><input class="form-input" type="number" id="p_height" oninput="autoSuggestProfileGoal();recalcTDEE()"></div>
+      <div class="form-group"><label class="form-label">当前体重 (kg)</label><input class="form-input" type="number" id="p_weight" oninput="autoSuggestProfileGoal();recalcTDEE()"><div style="font-size:11px;color:var(--text3);margin-top:4px;">保存后会同步为今天的最新体重记录</div></div>
+      <div class="form-group"><label class="form-label">目标体重 (kg)</label>
+        <input class="form-input" type="number" id="p_goal" oninput="markProfileGoalManual();syncPGoalSlider()">
+        <div style="margin-top:6px;">
+          <input type="range" id="p_goal_slider" min="40" max="200" step="0.5" value="70" style="width:100%;" oninput="syncPGoalInput()">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:2px;">
+            <span>40 kg</span>
+            <span id="pGoalTip" style="color:var(--blue);font-weight:600;">目标体重：待填写</span>
+            <span>200 kg</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-primary" onclick="saveProfile()">更新并重新预测</button>
+      <div style="font-size:12px;color:var(--text3);">修改当前体重、目标体重、身高或年龄后，可直接在这里刷新预测曲线和热量建议。</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">生活方式</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">活动水平</label>
+        <select class="form-input" id="p_activity" onchange="recalcTDEE()">
+          <option>久坐不动（几乎不运动）</option>
+          <option>极少活动（每周&lt;1次）</option>
+          <option selected="">轻度活动（每周 1–3 次）</option>
+          <option>中等活动（每周 3–5 次）</option>
+          <option>活跃生活（每周 4–5 次）</option>
+          <option>非常活跃（每天训练）</option>
+          <option>高强度训练（职业运动员）</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">减肥速度</label>
+        <select class="form-input" id="p_speed">
+          <option>极温和（-0.2 kg/周 · 适合长期坚持）</option>
+          <option>温和（-0.3 kg/周 · 几乎无负担）</option>
+          <option selected="">标准（-0.5 kg/周 · 推荐）</option>
+          <option>积极（-0.8 kg/周 · 需要纪律）</option>
+          <option>强化（-1.0 kg/周 · 需要高强度配合）</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">运动喜好（可多选）</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="有氧"> 🏃 有氧</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="力量"> 🏋️ 力量</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="HIIT"> ⚡ HIIT</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="瑜伽"> 🧘 瑜伽</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="游泳"> 🏊 游泳</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="骑行"> 🚴 骑行</label>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">代餐/食品喜好（可多选）</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="ffit8"> ffit8</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="WonderLab"> WonderLab</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="鲨鱼菲特"> 🐟 鲨鱼菲特</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="Optislim"> Optislim</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="OPTIFAST"> OPTIFAST</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="艾多美"> 🇰🇷 艾多美</label>
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="薄荷健康"> 薄荷健康</label>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">饮食偏好/禁忌</label>
+        <input class="form-input" type="text" id="p_dietary" placeholder="例如：不吃辣，乳糖不耐，海鲜过敏">
+      </div>
+      <div class="form-group"><label class="form-label">喜欢的食物</label>
+        <input class="form-input" type="text" id="p_fav_foods" placeholder="例如：鸡胸肉，西兰花，红薯">
+      </div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="saveProfile()">保存档案并更新预测</button>
+      <button class="btn btn-ghost" onclick="syncProfileToBackend()">📤 同步到云端</button>
+    </div>
+    <div id="profileSyncStatus" style="font-size:11px;color:var(--text3);margin-top:8px;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">每日热量估算（TDEE）</div>
+    <div class="tdee-row"><div class="tdee-icon" style="background:var(--blue-xlight);">🔥</div><div class="tdee-body"><div class="tdee-name">基础代谢率 (BMR)</div><div class="tdee-desc">静息状态下维持生命功能的热量消耗</div></div><div class="tdee-val" id="bmr_val">1,709 kcal</div></div>
+    <div class="tdee-row"><div class="tdee-icon" style="background:#FEF3C7;">⚡</div><div class="tdee-body"><div class="tdee-name">总热量消耗 (TDEE)</div><div class="tdee-desc">含日常活动和运动的总消耗</div></div><div class="tdee-val" id="tdee_val">2,350 kcal</div></div>
+      <div class="tdee-row" style="border:1.5px solid var(--blue);background:var(--blue-xlight);"><div class="tdee-icon" style="background:white;">🎯</div><div class="tdee-body"><div class="tdee-name" style="color:var(--blue-dark);">推荐每日摄入</div><div class="tdee-desc" id="intake_desc" style="color:var(--blue);">建议摄入 1,650 kcal，当前赤字约 700 kcal</div></div><div class="tdee-val" id="intake_val" style="color:var(--blue);">1,650 kcal</div></div>
+    </div>
+
+    <!-- ═══ DATA BACKUP ═══ -->
+    <div class="card backup-card">
+      <div class="card-title">💾 数据备份与恢复</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px;">导出你的全部数据（档案、体重记录、饮食日志、进度照片），或从备份文件恢复。</div>
+      <div class="backup-row">
+        <button class="backup-btn primary" onclick="exportBackup()">📤 导出全部数据</button>
+        <button class="backup-btn" onclick="document.getElementById(&#39;importFileInput&#39;).click()">📥 导入备份</button>
+        <button class="backup-btn" style="color:var(--red);border-color:var(--red-xlight);" onclick="clearAllData()">🗑️ 清除所有数据</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importBackup(event)">
+      </div>
+    </div>
+  </div>
+
+<!-- ═══ LOG ═══ -->
+<div id="log" class="page">
+  <div class="card">
+    <div class="card-title">录入今日体重</div>
+    <div class="add-row">
+      <input class="form-input" type="number" step="0.1" placeholder="体重 (kg)" id="weightInput" style="max-width:150px;">
+      <input class="form-input" type="date" id="dateInput" style="max-width:170px;">
+      <button class="btn btn-primary" onclick="addWeight()">记录体重</button>
+      <button class="btn btn-ghost" onclick="clearWeightLogOnly()">清空体重记录</button>
+    </div>
+    <div style="font-size:12px;color:var(--text3);">建议每天早起空腹测量，保证数据一致性。</div>
+  </div>
+  <div class="card">
+    <div class="card-title">体重变化曲线</div>
+    <div class="chart-wrap" style="height:200px;"><canvas id="logChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">历史记录</div>
+    <div id="weightLogList"><div class="log-item" data-date="2026-05-04">
+      <span class="log-date">2026-05-04</span>
+      <span class="log-weight" id="lw_2026-05-04">82.8 kg</span>
+      <span class="log-delta dn">-0.6 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-05-04&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-05-04&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-04-27">
+      <span class="log-date">2026-04-27</span>
+      <span class="log-weight" id="lw_2026-04-27">83.4 kg</span>
+      <span class="log-delta up">+0.3 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-04-27&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-04-27&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-04-20">
+      <span class="log-date">2026-04-20</span>
+      <span class="log-weight" id="lw_2026-04-20">83.1 kg</span>
+      <span class="log-delta dn">-0.5 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-04-20&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-04-20&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-04-13">
+      <span class="log-date">2026-04-13</span>
+      <span class="log-weight" id="lw_2026-04-13">83.6 kg</span>
+      <span class="log-delta up">+0.4 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-04-13&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-04-13&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-04-06">
+      <span class="log-date">2026-04-06</span>
+      <span class="log-weight" id="lw_2026-04-06">83.2 kg</span>
+      <span class="log-delta dn">-0.3 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-04-06&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-04-06&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-03-30">
+      <span class="log-date">2026-03-30</span>
+      <span class="log-weight" id="lw_2026-03-30">83.5 kg</span>
+      <span class="log-delta up">+0.2 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-03-30&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-03-30&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-03-23">
+      <span class="log-date">2026-03-23</span>
+      <span class="log-weight" id="lw_2026-03-23">83.3 kg</span>
+      <span class="log-delta dn">-0.5 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-03-23&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-03-23&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-03-16">
+      <span class="log-date">2026-03-16</span>
+      <span class="log-weight" id="lw_2026-03-16">83.8 kg</span>
+      <span class="log-delta up">+0.4 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-03-16&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-03-16&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-03-09">
+      <span class="log-date">2026-03-09</span>
+      <span class="log-weight" id="lw_2026-03-09">83.4 kg</span>
+      <span class="log-delta dn">-0.2 kg</span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-03-09&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-03-09&#39;)" title="删除">🗑️</button>
+      </span>
+    </div><div class="log-item" data-date="2026-03-02">
+      <span class="log-date">2026-03-02</span>
+      <span class="log-weight" id="lw_2026-03-02">83.6 kg</span>
+      <span class="log-delta "></span>
+      <span class="log-item-actions">
+        <button onclick="editWeight(&#39;2026-03-02&#39;)" title="编辑">✏️</button>
+        <button class="del-btn" onclick="deleteWeight(&#39;2026-03-02&#39;)" title="删除">🗑️</button>
+      </span>
+    </div></div>
+  </div>
+</div>
+
+<!-- ═══ DIET ═══ -->
+<div id="diet" class="page">
+
+  <!-- Source badge -->
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 16px;background:var(--blue-xlight);border-radius:var(--radius);font-size:12px;color:var(--blue-dark);">
+    <span>📋</span>
+    <span>饮食方案参考 <strong>国家卫健委《成人肥胖食养指南（2024版）》</strong> 与《中国居民膳食指南（2022）》，按中国日常饮食场景控制总能量、保证优质蛋白和蔬菜。</span>
+  </div>
+
+  <!-- Calorie overview -->
+  <div class="card" style="padding:20px 24px;">
+    <div class="card-header">
+      <div class="card-title">今日热量分配</div>
+      <span style="font-size:12px;color:var(--text3);">早3 : 午4 : 晚3 · 外卖/食堂/居家均可执行</span>
+    </div>
+    <div class="diet-kcal-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
+      <div style="text-align:center;padding:14px;background:var(--blue-xlight);border-radius:var(--radius);">
+        <div style="font-size:22px;font-weight:600;font-family:&#39;Playfair Display&#39;,serif;color:var(--blue);" id="diet_breakfast_kcal">537</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">早餐 kcal</div>
+        <div style="font-size:10px;color:var(--text3);">目标 30%</div>
+      </div>
+      <div style="text-align:center;padding:14px;background:#EEF2FF;border-radius:var(--radius);">
+        <div style="font-size:22px;font-weight:600;font-family:&#39;Playfair Display&#39;,serif;color:var(--accent);" id="diet_lunch_kcal">716</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">午餐 kcal</div>
+        <div style="font-size:10px;color:var(--text3);">目标 40%</div>
+      </div>
+      <div style="text-align:center;padding:14px;background:var(--sky-light);border-radius:var(--radius);">
+        <div style="font-size:22px;font-weight:600;font-family:&#39;Playfair Display&#39;,serif;color:var(--teal);" id="diet_dinner_kcal">537</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">晚餐 kcal</div>
+        <div style="font-size:10px;color:var(--text3);">目标 30%</div>
+      </div>
+      <div style="text-align:center;padding:14px;background:#F0FDF4;border-radius:var(--radius);">
+        <div style="font-size:22px;font-weight:600;font-family:&#39;Playfair Display&#39;,serif;color:var(--green);" id="diet_total_kcal">1,791</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:4px;">每日合计</div>
+        <div style="font-size:10px;color:var(--text3);" id="diet_deficit_text">赤字 -700 kcal · 已摄入 1,791 kcal</div>
+      </div>
+    </div>
+    <!-- Macro targets -->
+    <div class="diet-macro-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+      <div style="padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">蛋白质目标 · 15–20%</div>
+        <div style="font-size:16px;font-weight:600;color:var(--blue);" id="macro_protein_g">78.9g / 83g</div>
+        <div style="font-size:11px;color:var(--text3);" id="macro_protein_kcal">= 316 kcal</div>
+        <div style="margin-top:6px;height:5px;background:var(--surface2);border-radius:3px;"><div id="macro_protein_fill" style="width: 95%; height: 100%; background: var(--blue); border-radius: 3px;"></div></div>
+      </div>
+      <div style="padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">碳水化合物 · 50–60%</div>
+        <div style="font-size:16px;font-weight:600;color:var(--amber);" id="macro_carbs_g">211.1g / 206g</div>
+        <div style="font-size:11px;color:var(--text3);" id="macro_carbs_kcal">= 844 kcal · 全谷物为主</div>
+        <div style="margin-top:6px;height:5px;background:var(--surface2);border-radius:3px;"><div id="macro_carbs_fill" style="width: 100%; height: 100%; background: var(--amber); border-radius: 3px;"></div></div>
+      </div>
+      <div style="padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">脂肪 · 20–30%</div>
+        <div style="font-size:16px;font-weight:600;color:var(--sky);" id="macro_fat_g">71.9g / 55g</div>
+        <div style="font-size:11px;color:var(--text3);" id="macro_fat_kcal">= 647 kcal · 优先不饱和</div>
+        <div style="margin-top:6px;height:5px;background:var(--surface2);border-radius:3px;"><div id="macro_fat_fill" style="width: 100%; height: 100%; background: var(--sky); border-radius: 3px;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly meal plan tabs -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">每日食谱方案（点击切换）</div>
+      <span style="font-size:11px;color:var(--text3);">共7天循环 · 中式家常/食堂/外卖友好</span>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:18px;overflow-x:auto;padding-bottom:4px;">
+      <button class="day-tab active" onclick="switchDay(0,this)">周一</button>
+      <button class="day-tab" onclick="switchDay(1,this)">周二</button>
+      <button class="day-tab" onclick="switchDay(2,this)">周三</button>
+      <button class="day-tab" onclick="switchDay(3,this)">周四</button>
+      <button class="day-tab" onclick="switchDay(4,this)">周五</button>
+      <button class="day-tab" onclick="switchDay(5,this)" style="color:var(--amber);">周六</button>
+      <button class="day-tab" onclick="switchDay(6,this)">周日</button>
+    </div>
+    <div id="mealPlanContainer">
+    <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;">周一 · 中式高蛋白启动日</div>
+    <div class="meal-plan-grid">
+      <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);">
+    <div style="font-size:11px;font-weight:600;color:#3B82F6;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">🌅 早餐</div>
+    <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px;">豆浆鸡蛋杂粮早餐</div>
+    <div style="font-size:12px;color:#3B82F6;font-weight:600;margin-bottom:10px;">430 kcal</div>
+    <div style="font-size:12px;color:var(--text2);line-height:2;">• 无糖豆浆 300ml<br>• 水煮蛋 2个（蛋白质约13g）<br>• 玉米/红薯 150g（二选一）<br>• 无糖酸奶 100g<br>• 黄瓜或小番茄 1份</div>
+  </div>
+      <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);">
+    <div style="font-size:11px;font-weight:600;color:#6366F1;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">☀️ 午餐</div>
+    <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px;">食堂鸡腿杂粮定食</div>
+    <div style="font-size:12px;color:#6366F1;font-weight:600;margin-bottom:10px;">590 kcal</div>
+    <div style="font-size:12px;color:var(--text2);line-height:2;">• 杂粮饭/半份米饭 120g<br>• 去皮鸡腿或鸡胸 150g<br>• 清炒绿叶菜 250g（少油）<br>• 番茄蛋花汤 1碗<br>• 酱汁另放，少喝汤底</div>
+  </div>
+      <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);">
+    <div style="font-size:11px;font-weight:600;color:#0EA5E9;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">🌙 晚餐</div>
+    <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px;">清蒸鱼豆腐晚餐</div>
+    <div style="font-size:12px;color:#0EA5E9;font-weight:600;margin-bottom:10px;">450 kcal</div>
+    <div style="font-size:12px;color:var(--text2);line-height:2;">• 清蒸鱼 150g（少酱油）<br>• 嫩豆腐 150g<br>• 蒜蓉娃娃菜/菠菜 250g<br>• 紫薯 80g 或玉米半根<br>• 晚餐建议 17:00-19:00 完成</div>
+  </div>
+    </div>
+    <div style="padding:12px 16px;background:linear-gradient(135deg,var(--blue-xlight),#EEF2FF);border-radius:var(--radius);display:flex;align-items:center;gap:12px;">
+      <div style="font-size:20px;">🌿</div>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">加餐建议 · 无糖酸奶/蛋白棒二选一 <span style="color:var(--blue);">160 kcal</span></div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px;">10:30 或 16:00 加餐，避免奶茶和甜食</div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- Food rules -->
+  <div class="diet-food-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="card">
+      <div class="card-title">✅ 推荐多吃</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#F0FDF4;border-radius:var(--radius);">
+          <span style="font-size:18px;">🌾</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">粗细搭配主食</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">杂粮饭、玉米、红薯、燕麦、荞麦面、全麦馒头。主食不必戒掉，优先把精米面减半。</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#F0FDF4;border-radius:var(--radius);">
+          <span style="font-size:18px;">🥦</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">高纤维蔬菜</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">绿叶菜、菌菇、海带、冬瓜、番茄、黄瓜。每餐先吃蔬菜，再吃蛋白质和主食，更容易控制总量。</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#F0FDF4;border-radius:var(--radius);">
+          <span style="font-size:18px;">🐟</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">鱼禽蛋奶豆</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">鸡蛋、鱼虾、去皮鸡肉、瘦牛肉、豆腐、无糖酸奶/牛奶。每餐先确定一掌心蛋白质。</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#F0FDF4;border-radius:var(--radius);">
+          <span style="font-size:18px;">🫒</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">少量好脂肪</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">原味坚果、深海鱼、亚麻籽、少量植物油。炒菜控油比完全不吃油更现实，少用勾芡和红油。</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">❌ 严格限制</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#FFF1F2;border-radius:var(--radius);">
+          <span style="font-size:18px;">🍟</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">高油高糖零食</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">薯片、炸鸡、蛋糕、奶油面包、糖果、巧克力。小包装也可能高热量，先看营养标签。</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#FFF1F2;border-radius:var(--radius);">
+          <span style="font-size:18px;">🧂</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">重口味外卖</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">麻辣香锅、干锅、烧烤、炸串、重油盖饭。可选清汤麻辣烫、黄焖鸡去皮少油、兰州拉面少汤少油。</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#FFF1F2;border-radius:var(--radius);">
+          <span style="font-size:18px;">🍺</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">酒精和含糖饮料</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">啤酒、白酒、奶茶、果茶、可乐都会抬高总能量。减脂期优先白水、茶水、无糖咖啡。</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:10px;background:#FFF1F2;border-radius:var(--radius);">
+          <span style="font-size:18px;">🌙</span>
+          <div><div style="font-size:13px;font-weight:500;color:var(--text);">夜宵 &amp; 情绪性进食</div><div style="font-size:12px;color:var(--text3);line-height:1.5;">晚餐建议 17:00–19:00。加班饿了先选牛奶、鸡蛋、豆腐或无糖酸奶，少用烧烤外卖收尾。</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hydration plan -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">每日饮水计划</div><span style="font-size:12px;color:var(--text3);">基础 1500–1700 ml · 运动/减脂日约 2000 ml</span></div>
+    <div class="hydration-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;">
+      <div style="text-align:center;padding:12px;background:var(--blue-xlight);border-radius:var(--radius);">
+        <div style="font-size:20px;margin-bottom:4px;">🌅</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">起床后</div>
+        <div style="font-size:18px;font-weight:600;color:var(--blue);">300 ml</div>
+        <div style="font-size:11px;color:var(--text3);">温水空腹</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--blue-xlight);border-radius:var(--radius);">
+        <div style="font-size:20px;margin-bottom:4px;">🍳</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">餐前 15 分钟</div>
+        <div style="font-size:18px;font-weight:600;color:var(--blue);">200 ml</div>
+        <div style="font-size:11px;color:var(--text3);">三餐前各喝</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--blue-xlight);border-radius:var(--radius);">
+        <div style="font-size:20px;margin-bottom:4px;">💪</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">运动中/后</div>
+        <div style="font-size:18px;font-weight:600;color:var(--blue);">400 ml</div>
+        <div style="font-size:11px;color:var(--text3);">少量多次补</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--blue-xlight);border-radius:var(--radius);">
+        <div style="font-size:20px;margin-bottom:4px;">☀️</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">下午加班时</div>
+        <div style="font-size:18px;font-weight:600;color:var(--blue);">500 ml</div>
+        <div style="font-size:11px;color:var(--text3);">替代含糖饮料</div>
+      </div>
+      <div style="text-align:center;padding:12px;background:var(--blue-xlight);border-radius:var(--radius);">
+        <div style="font-size:20px;margin-bottom:4px;">🌙</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">睡前 1 小时</div>
+        <div style="font-size:18px;font-weight:600;color:var(--blue);">200 ml</div>
+        <div style="font-size:11px;color:var(--text3);">温水少量</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ EXERCISE ═══ -->
+<div id="exercise" class="page">
+
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 16px;background:var(--blue-xlight);border-radius:var(--radius);font-size:12px;color:var(--blue-dark);">
+    <span>🏆</span>
+    <span>运动方案依据 <strong>《体重管理指导原则（2024版）》</strong> 与身体活动指南：每周 150–300 分钟中等强度有氧运动 + 每周 2–3 次抗阻训练，优先培养可长期坚持的活动习惯。</span>
+  </div>
+
+  <!-- Weekly overview -->
+  <div class="metric-grid" style="margin-bottom:18px;">
+    <div class="metric-card"><div class="metric-label">本周总消耗</div><div class="metric-val">1,780<span class="unit">kcal</span></div><div class="metric-sub good">达标 ✓</div></div>
+    <div class="metric-card"><div class="metric-label">有氧时长</div><div class="metric-val">170<span class="unit">min</span></div><div class="metric-sub good">目标≥150 min</div></div>
+    <div class="metric-card"><div class="metric-label">抗阻训练</div><div class="metric-val">3<span class="unit">次</span></div><div class="metric-sub good">达标 ✓</div></div>
+    <div class="metric-card"><div class="metric-label">HIIT 后燃</div><div class="metric-val">6–8<span class="unit">小时</span></div><div class="metric-sub neutral">持续燃脂</div></div>
+  </div>
+
+  <!-- Weekly calendar -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">本周训练日历</div><span style="font-size:12px;color:var(--text3);">点击查看详细动作</span></div>
+    <div class="exercise-calendar-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px;">
+      <div class="day-cal-card active-day" onclick="showExDetail(&#39;mon&#39;, this)">
+        <div class="day-cal-label">周一</div>
+        <div class="day-cal-icon">🏃</div>
+        <div class="day-cal-name">有氧</div>
+        <div class="day-cal-kcal">-350</div>
+      </div>
+      <div class="day-cal-card" onclick="showExDetail(&#39;tue&#39;, this)">
+        <div class="day-cal-label">周二</div>
+        <div class="day-cal-icon">🏋️</div>
+        <div class="day-cal-name">力量</div>
+        <div class="day-cal-kcal">-280</div>
+      </div>
+      <div class="day-cal-card" onclick="showExDetail(&#39;wed&#39;, this)">
+        <div class="day-cal-label">周三</div>
+        <div class="day-cal-icon">⚡</div>
+        <div class="day-cal-name">HIIT</div>
+        <div class="day-cal-kcal">-400</div>
+      </div>
+      <div class="day-cal-card" onclick="showExDetail(&#39;thu&#39;, this)">
+        <div class="day-cal-label">周四</div>
+        <div class="day-cal-icon">🏃</div>
+        <div class="day-cal-name">有氧</div>
+        <div class="day-cal-kcal">-350</div>
+      </div>
+      <div class="day-cal-card" onclick="showExDetail(&#39;fri&#39;, this)">
+        <div class="day-cal-label">周五</div>
+        <div class="day-cal-icon">🏋️</div>
+        <div class="day-cal-name">力量</div>
+        <div class="day-cal-kcal">-280</div>
+      </div>
+      <div class="day-cal-card" onclick="showExDetail(&#39;sat&#39;, this)">
+        <div class="day-cal-label">周六</div>
+        <div class="day-cal-icon">🧘</div>
+        <div class="day-cal-name">拉伸</div>
+        <div class="day-cal-kcal">-120</div>
+      </div>
+      <div class="day-cal-card rest" onclick="showExDetail(&#39;sun&#39;, this)">
+        <div class="day-cal-label">周日</div>
+        <div class="day-cal-icon">😴</div>
+        <div class="day-cal-name">休息</div>
+        <div class="day-cal-kcal">-80</div>
+      </div>
+    </div>
+    <!-- Detail panel -->
+    <div id="exDetailPanel" style="margin-top:12px;padding:16px;background:var(--surface2);border-radius:var(--radius);">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <div style="font-size:15px;font-weight:600;color:var(--blue);">周一 · 快走/慢跑有氧</div>
+        <span style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--blue)18;color:var(--blue);">45 min</span>
+        <span style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--text2);">约 330 kcal</span>
+        <span style="padding:3px 10px;border-radius:20px;font-size:11px;background:var(--surface2);color:var(--text2);">心率 125–140 bpm</span>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px;">适合上班族起步的中等强度有氧，快走、坡走、通勤骑车或轻慢跑都可以，重点是稳定完成。</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 12px;background:white;border-radius:8px;font-size:13px;color:var(--text2);">
+          <span style="color:var(--blue);font-weight:600;min-width:18px;">1.</span><span>热身：快走 5 分钟 + 髋膝踝动态活动</span>
+        </div><div style="display:flex;gap:10px;align-items:flex-start;padding:8px 12px;background:white;border-radius:8px;font-size:13px;color:var(--text2);">
+          <span style="color:var(--blue);font-weight:600;min-width:18px;">2.</span><span>主训练：快走或慢跑 35 分钟，能说话但略喘</span>
+        </div><div style="display:flex;gap:10px;align-items:flex-start;padding:8px 12px;background:white;border-radius:8px;font-size:13px;color:var(--text2);">
+          <span style="color:var(--blue);font-weight:600;min-width:18px;">3.</span><span>可选：跑步机坡走、公园快走、通勤骑车、椭圆机</span>
+        </div><div style="display:flex;gap:10px;align-items:flex-start;padding:8px 12px;background:white;border-radius:8px;font-size:13px;color:var(--text2);">
+          <span style="color:var(--blue);font-weight:600;min-width:18px;">4.</span><span>冷静：慢走 5 分钟 + 小腿和大腿拉伸</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three pillars -->
+  <div class="exercise-pillars-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+    <!-- Cardio -->
+    <div class="card" style="border-top:3px solid var(--blue);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <span style="font-size:24px;">🏃</span>
+        <div><div style="font-weight:600;color:var(--text);">有氧训练</div><div style="font-size:11px;color:var(--text3);">中低强度 · 燃烧脂肪</div></div>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8;">
+        <div style="margin-bottom:8px;"><strong style="color:var(--text);">目标心率</strong><br>最大心率 65–75%<br>= (220-年龄) × 0.7 ≈ <strong style="color:var(--blue);">134 bpm</strong></div>
+        <div style="margin-bottom:8px;"><strong style="color:var(--text);">推荐项目</strong><br>快走 · 通勤骑车 · 爬楼 · 游泳 · 椭圆机</div>
+        <div style="margin-bottom:8px;"><strong style="color:var(--text);">每次时长</strong><br>≥30 分钟，建议 40–50 分钟<br>可分段进行，效果相同</div>
+        <div style="padding:8px;background:var(--blue-xlight);border-radius:8px;font-size:12px;color:var(--blue-dark);">💡 做不到整段训练时，可拆成 10–15 分钟多次完成，累计效果同样有价值。</div>
+      </div>
+    </div>
+
+    <!-- Strength -->
+    <div class="card" style="border-top:3px solid var(--accent);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <span style="font-size:24px;">🏋️</span>
+        <div><div style="font-weight:600;color:var(--text);">抗阻力量训练</div><div style="font-size:11px;color:var(--text3);">每周 2–3 次 · 保护肌肉</div></div>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7;">
+        <div style="margin-bottom:10px;"><strong style="color:var(--text);">核心动作（器械版/居家版都可）</strong></div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:8px;">
+            <span>深蹲 / 椅子起立</span><span style="color:var(--accent);">4×12</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:8px;">
+            <span>硬拉 / 弹力带髋铰链</span><span style="color:var(--accent);">3×10</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:8px;">
+            <span>卧推 / 跪姿俯卧撑</span><span style="color:var(--accent);">4×12</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:8px;">
+            <span>划船 / 弹力带拉伸</span><span style="color:var(--accent);">3×12</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:8px;">
+            <span>平板支撑 Plank</span><span style="color:var(--accent);">3×60s</span>
+          </div>
+        </div>
+        <div style="margin-top:10px;padding:8px;background:#EEF2FF;border-radius:8px;font-size:12px;color:var(--accent);">💡 新手先把动作做稳，再逐步加重量、弹力带阻力或组数。</div>
+      </div>
+    </div>
+
+    <!-- HIIT -->
+    <div class="card" style="border-top:3px solid var(--amber);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <span style="font-size:24px;">⚡</span>
+        <div><div style="font-weight:600;color:var(--text);">HIIT 高强度间歇</div><div style="font-size:11px;color:var(--text3);">每周 1–2 次 · 后燃 6–8 小时</div></div>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7;">
+        <div style="margin-bottom:10px;"><strong style="color:var(--text);">标准 Tabata 方案</strong><br>20s 发力 + 10s 休息 × 8组 = 4分钟/轮</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+          <div style="padding:6px 10px;background:var(--amber-light);border-radius:8px;display:flex;justify-content:space-between;">
+            <span>低冲击开合步</span><span style="color:var(--amber);">发力×20s</span>
+          </div>
+          <div style="padding:6px 10px;background:var(--amber-light);border-radius:8px;display:flex;justify-content:space-between;">
+            <span>原地高抬腿走</span><span style="color:var(--amber);">发力×20s</span>
+          </div>
+          <div style="padding:6px 10px;background:var(--amber-light);border-radius:8px;display:flex;justify-content:space-between;">
+            <span>深蹲推举</span><span style="color:var(--amber);">发力×20s</span>
+          </div>
+          <div style="padding:6px 10px;background:var(--amber-light);border-radius:8px;display:flex;justify-content:space-between;">
+            <span>登山跑 / 靠墙支撑版</span><span style="color:var(--amber);">发力×20s</span>
+          </div>
+        </div>
+        <div style="padding:8px;background:var(--amber-light);border-radius:8px;font-size:12px;color:#92400E;">⚠️ 体重较大、膝踝不适或久未运动者，先用低冲击版本，别把 HIIT 当作每天必做。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warm-up / cool-down -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">标准训练流程</div><span style="font-size:12px;color:var(--text3);">完整版 45–70 分钟，忙时也可拆分执行</span></div>
+    <div style="display:flex;align-items:center;gap:0;overflow-x:auto;">
+      <div style="text-align:center;padding:16px 20px;flex-shrink:0;">
+        <div style="width:44px;height:44px;border-radius:50%;background:var(--blue-xlight);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:20px;">🔥</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">热身</div>
+        <div style="font-size:11px;color:var(--blue);font-weight:600;">5–10 min</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;max-width:80px;">动态拉伸<br>关节唤醒</div>
+      </div>
+      <div style="color:var(--border2);font-size:20px;flex-shrink:0;">→</div>
+      <div style="text-align:center;padding:16px 20px;flex-shrink:0;">
+        <div style="width:44px;height:44px;border-radius:50%;background:#EEF2FF;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:20px;">🏋️</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">力量训练</div>
+        <div style="font-size:11px;color:var(--accent);font-weight:600;">15–25 min</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;max-width:80px;">复合动作<br>大肌群优先</div>
+      </div>
+      <div style="color:var(--border2);font-size:20px;flex-shrink:0;">→</div>
+      <div style="text-align:center;padding:16px 20px;flex-shrink:0;">
+        <div style="width:44px;height:44px;border-radius:50%;background:var(--blue-xlight);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:20px;">🏃</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">有氧训练</div>
+        <div style="font-size:11px;color:var(--blue);font-weight:600;">20–35 min</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;max-width:80px;">慢跑/骑行<br>心率 65–75%</div>
+      </div>
+      <div style="color:var(--border2);font-size:20px;flex-shrink:0;">→</div>
+      <div style="text-align:center;padding:16px 20px;flex-shrink:0;">
+        <div style="width:44px;height:44px;border-radius:50%;background:#DCFCE7;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:20px;">🧘</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);">静态拉伸</div>
+        <div style="font-size:11px;color:var(--green);font-weight:600;">5–10 min</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;max-width:80px;">加速恢复<br>减少酸痛</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding:12px 16px;background:var(--surface2);border-radius:var(--radius);font-size:12px;color:var(--text2);line-height:1.7;">
+      ⚠️ <strong>大体重人群注意：</strong>BMI ≥28 建议先用快走、骑行、游泳、椭圆机等低冲击项目，适应后再尝试慢跑或跳绳。久坐工作者每小时起身活动 3–5 分钟，爬楼、步行通勤也算有效活动。
+    </div>
+  </div>
+
+  <!-- Weekly stats chart -->
+  <div class="card"><div class="card-title">本周消耗统计</div><div class="chart-wrap" style="height:200px;"><canvas id="exChart"></canvas></div></div>
+
+</div>
+
+<!-- ═══ PRODUCTS ═══ -->
+<div id="products" class="page">
+
+  <!-- Filter row -->
+  <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center;">
+    <span style="font-size:12px;color:var(--text3);font-weight:600;white-space:nowrap;">品牌筛选：</span>
+    <button class="filter-btn active" onclick="filterProducts(&#39;all&#39;,this)">全部</button>
+    <button class="filter-btn" onclick="filterProducts(&#39;cn&#39;,this)">🇨🇳 中国大陆</button>
+    <button class="filter-btn" onclick="filterProducts(&#39;au&#39;,this)">🇦🇺 澳大利亚</button>
+    <button class="filter-btn" onclick="filterProducts(&#39;atomy&#39;,this)">🇰🇷 艾多美 Atomy</button>
+    <span style="width:1px;height:20px;background:var(--border);margin:0 4px;"></span>
+    <button class="filter-btn" onclick="filterProducts(&#39;shake&#39;,this)">🥤 奶昔/代餐饮</button>
+    <button class="filter-btn" onclick="filterProducts(&#39;bar&#39;,this)">🍫 代餐棒</button>
+    <button class="filter-btn" onclick="filterProducts(&#39;supp&#39;,this)">💊 营养补剂</button>
+    <button class="filter-btn" onclick="filterProducts(&#39;food&#39;,this)">🍗 轻食速食</button>
+  </div>
+
+  <!-- ───── 中国大陆品牌 ───── -->
+  <div class="brand-section" data-section="cn">
+    <div class="section-header cn">
+      <div class="brand-flag">🇨🇳</div>
+      <div>
+        <div class="brand-section-title">中国大陆常见减脂食品</div>
+        <div class="brand-section-sub">更贴近日常食堂/外卖/办公室场景 · 以高蛋白、低糖、便携为核心</div>
+      </div>
+    </div>
+    <div class="product-grid" id="gridCN">
+
+      <div class="product-card" data-cat="cn shake" onclick="addToCart(&#39;ffit8 轻体代餐蛋白瓶&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#FF6B35;">ffit8</div>
+          <span class="p-badge best" style="margin-bottom:0;">即饮便携</span>
+        </div>
+        <div class="p-name">ffit8 轻体代餐蛋白瓶</div>
+        <div class="p-desc">即饮型蛋白代餐，主打乳清蛋白和办公室便携场景。适合早会、通勤、加班时替代奶茶零食；作为一餐替代时建议搭配一份水果或蔬菜。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">WPI乳清蛋白</span>
+          <span class="tag green">乳糖不耐友好</span>
+          <span class="tag gray">即饮便携</span>
+        </div>
+        <div class="p-price">约 ¥25–49 <span class="unit">/ 瓶</span></div>
+        <div class="p-why">适合不想冲泡的人群，放在公司比临时点奶茶更可控，注意看糖和能量标签。</div>
+      </div>
+
+      <div class="product-card" data-cat="cn bar" onclick="addToCart(&#39;ffit8 蛋白棒&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#FF6B35;">ffit8</div>
+          <span class="p-badge hot" style="margin-bottom:0;">加餐替代</span>
+        </div>
+        <div class="p-name">ffit8 轻体代餐蛋白棒</div>
+        <div class="p-desc">高蛋白棒更适合下午加餐、运动后或出差路上使用。它不是“越吃越瘦”的零食，建议替代饼干甜点，而不是额外叠加热量。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">高蛋白</span>
+          <span class="tag green">替代甜点</span>
+          <span class="tag gray">办公室常备</span>
+        </div>
+        <div class="p-price">约 ¥70–99 <span class="unit">/ 7根</span></div>
+        <div class="p-why">适合嘴馋又需要控热量的人群；每天 0–1 根即可，优先保证正餐蛋白质。</div>
+      </div>
+
+      <div class="product-card" data-cat="cn shake" onclick="addToCart(&#39;WonderLab 益生菌代餐奶昔&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#7C3AED;">WonderLab</div>
+          <span class="p-badge best" style="margin-bottom:0;background:#7C3AED;">口味友好</span>
+        </div>
+        <div class="p-name">WonderLab 益生菌代餐奶昔</div>
+        <div class="p-desc">国内用户熟悉的冲泡/瓶装代餐奶昔，口味更接近奶茶甜品，降低代餐心理门槛。适合早餐赶时间或晚餐需要轻量控制时使用。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">奶茶化口味</span>
+          <span class="tag green">膳食纤维</span>
+          <span class="tag gray">每瓶约 400ml</span>
+        </div>
+        <div class="p-price">约 ¥15–29 <span class="unit">/ 瓶</span></div>
+        <div class="p-why">适合刚开始控糖的人群，从奶茶过渡到低能量代餐更容易坚持。</div>
+      </div>
+
+      <div class="product-card" data-cat="cn food" onclick="addToCart(&#39;鲨鱼菲特 即食鸡胸肉&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#0EA5E9;">鲨鱼菲特</div>
+          <span class="p-badge default" style="margin-bottom:0;">正餐蛋白</span>
+        </div>
+        <div class="p-name">鲨鱼菲特 即食鸡胸肉</div>
+        <div class="p-desc">常温即食鸡胸肉，适合食堂蛋白质不足、外卖只有主食和油菜时补一包。也可搭配杂粮饭、玉米、沙拉做成一顿完整轻食。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">22g蛋白/包</span>
+          <span class="tag green">约100 kcal</span>
+          <span class="tag gray">常温即食</span>
+        </div>
+        <div class="p-price">约 ¥8–13 <span class="unit">/ 包</span></div>
+        <div class="p-why">比只吃沙拉更抗饿，适合“午餐半份饭 + 双份菜 + 一包蛋白”的中国式轻食组合。</div>
+      </div>
+
+      <div class="product-card" data-cat="cn shake food" onclick="addToCart(&#39;王饱饱 低温烘焙燕麦片&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#F59E0B;">王饱饱</div>
+          <span class="p-badge hot" style="margin-bottom:0;">早餐主食</span>
+        </div>
+        <div class="p-name">王饱饱 低温烘焙麦片</div>
+        <div class="p-desc">燕麦适合替代油条、甜面包等高油早餐。烘焙麦片口感好，但要注意果干、酸奶块和添加糖；更推荐搭配牛奶/无糖酸奶控制份量。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">低温烘焙</span>
+          <span class="tag green">复合碳水</span>
+          <span class="tag gray">控量食用</span>
+        </div>
+        <div class="p-price">约 ¥30–45 <span class="unit">/ 400g</span></div>
+        <div class="p-why">适合早餐主食升级：燕麦 40g + 牛奶/酸奶 + 鸡蛋，比甜面包更稳。</div>
+      </div>
+
+      <div class="product-card" data-cat="cn shake" onclick="addToCart(&#39;薄荷健康 每日燃代餐奶昔&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#10B981;">薄荷健康</div>
+          <span class="p-badge default" style="margin-bottom:0;">记录友好</span>
+        </div>
+        <div class="p-name">薄荷健康 每日燃代餐奶昔</div>
+        <div class="p-desc">薄荷健康更适合和热量记录习惯一起使用：先记录，再决定是否用代餐替换一餐。对需要长期管理的人，比单纯买产品更重要的是持续记录。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">App热量追踪</span>
+          <span class="tag green">高纤维饱腹</span>
+          <span class="tag gray">生态闭环</span>
+        </div>
+        <div class="p-price">约 ¥20–30 <span class="unit">/ 瓶</span></div>
+        <div class="p-why">适合“记录热量 + 一餐替换”的人群，能把产品纳入可追踪计划，而不是靠感觉吃。</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ───── 澳大利亚品牌 ───── -->
+  <div class="brand-section" data-section="au" style="margin-top:20px;">
+    <div class="section-header au">
+      <div class="brand-flag">🇦🇺</div>
+      <div>
+        <div class="brand-section-title">海外吸引力产品</div>
+        <div class="brand-section-sub">澳洲/欧美代餐与运动营养 · 适合对进口配方、临床感和口味多样性敏感的用户</div>
+      </div>
+    </div>
+    <div class="product-grid">
+
+      <div class="product-card" data-cat="au shake" onclick="addToCart(&#39;Optislim VLCD Classic 奶昔&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#E8420F;">Optislim</div>
+          <span class="p-badge best" style="margin-bottom:0;background:#E8420F;">高性价比</span>
+        </div>
+        <div class="p-name">Optislim® VLCD Classic 奶昔</div>
+        <div class="p-desc">澳洲常见 VLCD 代餐品牌，主打低能量、维生素矿物质补充和多口味奶昔。适合短期启动期替代部分正餐，长期使用建议关注总能量和医生/营养师建议。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">17g蛋白质</span>
+          <span class="tag green">仅165 kcal</span>
+          <span class="tag gray">25种维矿</span>
+        </div>
+        <div class="p-price">约 ¥130–180 <span class="unit">/ 21袋</span></div>
+        <div class="p-why">进口品牌感强，适合想要标准化“早餐/晚餐替换”的用户；不要与正餐叠加。</div>
+      </div>
+
+      <div class="product-card" data-cat="au shake" onclick="addToCart(&#39;Optislim VLCD Platinum Plus 奶昔&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#E8420F;">Optislim</div>
+          <span class="p-badge default" style="margin-bottom:0;">升级版</span>
+        </div>
+        <div class="p-name">Optislim® VLCD Platinum Plus</div>
+        <div class="p-desc">升级款更强调配方质感、口味和无麸质等卖点。适合对普通代餐口味疲劳、愿意为进口体验付费的人群。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">人参提取物</span>
+          <span class="tag green">无麸质</span>
+          <span class="tag gray">进口体验</span>
+        </div>
+        <div class="p-price">约 ¥160–220 <span class="unit">/ 21袋</span></div>
+        <div class="p-why">适合作为“更好喝、更有海外感”的代餐选择，重点仍是替代一餐而非额外加餐。</div>
+      </div>
+
+      <div class="product-card" data-cat="au bar" onclick="addToCart(&#39;Optislim VLCD 代餐棒&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#E8420F;">Optislim</div>
+          <span class="p-badge default" style="margin-bottom:0;">便携首选</span>
+        </div>
+        <div class="p-name">Optislim® VLCD 代餐棒</div>
+        <div class="p-desc">进口代餐棒适合出差、长途通勤和健身包常备。相比奶昔更有咀嚼感，也更容易在外出时坚持一餐替换。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">高纯蛋白</span>
+          <span class="tag green">低碳低糖</span>
+          <span class="tag gray">60g/条</span>
+        </div>
+        <div class="p-price">约 ¥100–140 <span class="unit">/ 5条</span></div>
+        <div class="p-why">适合外出应急，不适合把“代餐棒 + 正餐 + 零食”全部叠加。</div>
+      </div>
+
+      <div class="product-card" data-cat="au shake" onclick="addToCart(&#39;OPTIFAST VLCD ProteinPlus 奶昔&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#005BAC;">OPTIFAST</div>
+          <span class="p-badge best" style="margin-bottom:0;">临床定位</span>
+        </div>
+        <div class="p-name">OPTIFAST® VLCD™ ProteinPlus 奶昔</div>
+        <div class="p-desc">雀巢健康科学旗下 VLCD 产品，品牌定位更接近临床体重管理。适合对“高蛋白、标准化、严肃减重方案”有兴趣的人群，明显肥胖或慢病人群建议先咨询医生。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">28g蛋白质</span>
+          <span class="tag green">27种维矿</span>
+          <span class="tag gray">约220 kcal</span>
+        </div>
+        <div class="p-price">约 ¥180–240 <span class="unit">/ 12袋</span></div>
+        <div class="p-why">海外临床感强，适合需要严格结构化代餐的人群；不建议自行长期极低热量饮食。</div>
+      </div>
+
+      <div class="product-card" data-cat="au bar" onclick="addToCart(&#39;OPTIFAST VLCD 代餐棒&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#005BAC;">OPTIFAST</div>
+          <span class="p-badge hot" style="margin-bottom:0;">🔥 热销</span>
+        </div>
+        <div class="p-name">OPTIFAST® VLCD™ 代餐棒</div>
+        <div class="p-desc">同系列代餐棒，适合没有条件冲泡时替换奶昔。用户体验更像零食，但仍应按一餐替换逻辑使用。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">高蛋白高纤</span>
+          <span class="tag green">即食便携</span>
+          <span class="tag gray">与奶昔同营养</span>
+        </div>
+        <div class="p-price">约 ¥120–160 <span class="unit">/ 6条</span></div>
+        <div class="p-why">适合商务差旅、开会日和通勤场景，减少临时点高油外卖的概率。</div>
+      </div>
+
+      <div class="product-card" data-cat="au shake" onclick="addToCart(&#39;OPTIFAST VLCD 代餐汤&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#005BAC;">OPTIFAST</div>
+          <span class="p-badge default" style="margin-bottom:0;">热食形态</span>
+        </div>
+        <div class="p-name">OPTIFAST® VLCD™ 代餐汤 + 甜点</div>
+        <div class="p-desc">热汤和甜点形态能减少“天天喝奶昔”的疲劳感。对中国用户来说，晚餐吃热的更有满足感，也更接近日常饮食习惯。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">多形态选择</span>
+          <span class="tag green">营养完整</span>
+          <span class="tag gray">减少单调</span>
+        </div>
+        <div class="p-price">约 ¥130–170 <span class="unit">/ 8袋</span></div>
+        <div class="p-why">适合冬天或晚餐替换，保留“喝热汤”的中国饮食习惯。</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ───── 艾多美 Atomy ───── -->
+  <div class="brand-section" data-section="atomy" style="margin-top:20px;">
+    <div class="section-header atomy">
+      <div class="brand-flag">🇰🇷</div>
+      <div>
+        <div class="brand-section-title">艾多美 Atomy · 韩国品牌</div>
+        <div class="brand-section-sub">韩国品牌补充选项 · 会员制购买 · 作为营养支持而非减脂药</div>
+      </div>
+    </div>
+    <div style="padding:10px 14px;background:#FFF7E6;border-radius:var(--radius);font-size:12px;color:#92400E;margin-bottom:14px;display:flex;gap:8px;align-items:flex-start;">
+      <span>ℹ️</span>
+      <span>艾多美产品采用会员制，需免费注册成为会员后通过官网购买，享受出厂价直供。以下价格仅供参考，实际以官网为准。</span>
+    </div>
+    <div class="product-grid">
+
+      <div class="product-card" data-cat="atomy shake" onclick="addToCart(&#39;艾多美 纤活食代 2.0 代餐奶昔&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#1A56DB;">艾多美</div>
+          <span class="p-badge best" style="margin-bottom:0;">明星产品</span>
+        </div>
+        <div class="p-name">艾多美 纤活食代 2.0 代餐奶昔</div>
+        <div class="p-desc">大豆分离蛋白代餐，含膳食纤维和多种谷物蔬果成分。适合不偏好乳清蛋白、想要植物蛋白路线的人群，口味更接近谷物奶昔。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">23–25g蛋白质</span>
+          <span class="tag green">12g膳食纤维</span>
+          <span class="tag gray">杜邦DuPont蛋白</span>
+        </div>
+        <div class="p-price">会员价 ~¥180 <span class="unit">/ 盒(15包)</span></div>
+        <div class="p-why">植物蛋白路线对部分中国消费者更容易接受，可用于早餐或晚餐替换。</div>
+      </div>
+
+      <div class="product-card" data-cat="atomy supp" onclick="addToCart(&#39;艾多美 HemoHIM 植物萃取饮&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#1A56DB;">艾多美</div>
+          <span class="p-badge best" style="margin-bottom:0;">健康支持</span>
+        </div>
+        <div class="p-name">艾多美 HemoHIM 植物萃取饮</div>
+        <div class="p-desc">植物萃取饮，品牌传播重点是韩国健康食品定位。减脂期可作为日常营养支持选择，但不应替代均衡饮食、睡眠和运动，也不作为疾病治疗用途。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">植物萃取</span>
+          <span class="tag green">健康食品定位</span>
+          <span class="tag gray">20ml/包×60包</span>
+        </div>
+        <div class="p-price">会员价 ~¥750 <span class="unit">/ 套(60包)</span></div>
+        <div class="p-why">适合作为“健康支持型”补充品展示，话术上避免承诺治疗或直接减脂效果。</div>
+      </div>
+
+      <div class="product-card" data-cat="atomy supp" onclick="addToCart(&#39;艾多美 阿拉斯加E-Omega 3&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#1A56DB;">艾多美</div>
+          <span class="p-badge default" style="margin-bottom:0;">脂肪酸补充</span>
+        </div>
+        <div class="p-name">艾多美 Alaska E-Omega 3</div>
+        <div class="p-desc">鱼油类补充品，主要提供 EPA/DHA。适合日常鱼类摄入不足的人群，减脂期定位为膳食脂肪酸补充，而不是燃脂产品。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">高纯EPA+DHA</span>
+          <span class="tag green">鱼类摄入补充</span>
+          <span class="tag gray">阿拉斯加深海</span>
+        </div>
+        <div class="p-price">会员价 ~¥180 <span class="unit">/ 瓶</span></div>
+        <div class="p-why">适合鱼虾吃得少的人群，和均衡饮食配合使用更合理。</div>
+      </div>
+
+      <div class="product-card" data-cat="atomy supp" onclick="addToCart(&#39;艾多美 天然彩色复合维生素&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#1A56DB;">艾多美</div>
+          <span class="p-badge default" style="margin-bottom:0;">基础必备</span>
+        </div>
+        <div class="p-name">艾多美 天然彩色食物复合维生素</div>
+        <div class="p-desc">复合维生素矿物质补充品，适合低热量饮食、外卖蔬菜不足或出差期作为基础补充。优先级仍低于每天足量蔬菜水果。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">12维生素+13矿物质</span>
+          <span class="tag green">天然蔬果来源</span>
+          <span class="tag gray">彩色食物萃取</span>
+        </div>
+        <div class="p-price">会员价 ~¥120 <span class="unit">/ 瓶</span></div>
+        <div class="p-why">适合演示“营养缺口补足”逻辑，不把补剂包装成减肥核心。</div>
+      </div>
+
+      <div class="product-card" data-cat="atomy supp" onclick="addToCart(&#39;艾多美 益生菌&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#1A56DB;">艾多美</div>
+          <span class="p-badge default" style="margin-bottom:0;">肠道健康</span>
+        </div>
+        <div class="p-name">艾多美 益生菌粉</div>
+        <div class="p-desc">益生菌粉可作为肠道舒适度支持。若减脂期突然增加蛋白粉、代餐或膳食纤维，部分用户会有肠胃不适，可先从饮水和蔬菜调整。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">多菌株配方</span>
+          <span class="tag green">含益生元</span>
+          <span class="tag gray">肠道微生态</span>
+        </div>
+        <div class="p-price">会员价 ~¥150 <span class="unit">/ 盒</span></div>
+        <div class="p-why">适合肠胃敏感、饮食结构变化大的用户，建议从小剂量观察反应。</div>
+      </div>
+
+      <div class="product-card" data-cat="atomy supp" onclick="addToCart(&#39;艾多美 螺旋藻&#39;)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+          <div class="brand-pill" style="background:#1A56DB;">艾多美</div>
+          <span class="p-badge default" style="margin-bottom:0;">超级食物</span>
+        </div>
+        <div class="p-name">艾多美 夏威夷螺旋藻</div>
+        <div class="p-desc">螺旋藻属于营养补充品，卖点是营养密度和植物来源。适合作为品牌丰富度展示，不建议把它放在减脂方案的核心位置。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="tag blue">植物来源</span>
+          <span class="tag green">营养补充</span>
+          <span class="tag gray">夏威夷产地</span>
+        </div>
+        <div class="p-price">会员价 ~¥200 <span class="unit">/ 瓶</span></div>
+        <div class="p-why">适合对天然植物补充品感兴趣的用户，仍应以正餐蛋白质和蔬菜为主。</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bundle -->
+  <div class="bundle-bar" style="margin-top:20px;">
+    <div class="bundle-info">
+      <h3>SlimTrack 跨品牌减脂启动套餐</h3>
+      <p>鲨鱼菲特鸡胸肉×10包 + ffit8蛋白棒×7根 + Optislim/OPTIFAST代餐×14份 + 王饱饱燕麦 + 艾多美复合维生素 · 30天演示方案</p>
+    </div>
+    <div class="bundle-price">
+      <div><span class="old">¥516</span><span class="price"> ¥419</span></div>
+      <button class="btn" style="background:white;color:var(--blue-dark);margin-top:10px;" onclick="toast(&#39;已加入购物车，开始你的减脂旅程 🎉&#39;)">立即订购套餐</button>
+    </div>
+  </div>
+
+</div>
+<!-- ═══ REPORT ═══ -->
+<div id="report" class="page">
+
+  <div id="reportGenArea" class="card" style="text-align: center; padding: 48px 32px; display: block;">
+    <div style="font-size:56px;margin-bottom:16px;">📊</div>
+    <div style="font-family:&#39;Playfair Display&#39;,serif;font-size:24px;margin-bottom:10px;">生成你的专属健康报告</div>
+    <div style="font-size:14px;color:var(--text2);margin-bottom:32px;max-width:400px;margin-left:auto;margin-right:auto;line-height:1.7;">基于你的体重记录、BMI 变化、饮食热量和运动数据，生成一份完整的月度健康分析报告。</div>
+    <div class="report-mode-actions">
+      <button class="report-gen-btn" id="genAiBtn" onclick="generateReport(&#39;llm&#39;)">查看你的专属报告</button>
+      <button class="report-gen-btn secondary" id="genLocalBtn" onclick="generateReport(&#39;local&#39;)">生成普通报告</button>
+    </div>
+    <div id="reportGenStatus" style="font-size:12px;color:var(--text3);margin-top:14px;">当前展示专属报告</div>
+  </div>
+
+  <div id="reportContent" style="display:none;">
+
+    <!-- Header -->
+    <div class="report-header">
+      <div class="report-avatar" id="reportAvatar">李娜</div>
+      <div class="report-info">
+        <h2 id="reportName">李娜 的健康报告</h2>
+        <p>生成时间：<span id="reportDate">2026/5/4</span> · 数据周期：32 天</p>
+      </div>
+      <div class="report-badge" id="reportMonth">5月专属报告</div>
+    </div>
+
+    <!-- Deep summary -->
+    <div class="card report-ai-card" id="aiReportCard" style="display:none;margin-bottom:18px;">
+      <div class="card-title">✨ 专属深度报告</div>
+      <div id="aiReportText" class="report-ai-text"></div>
+    </div>
+
+    <!-- Score -->
+    <div class="report-score">
+      <div class="score-ring">
+        <div class="score-num" id="scoreNum">51</div>
+        <div class="score-label">综合健康评分</div>
+      </div>
+      <div class="score-desc">
+        <h3 id="scoreTitle">状态预警，建议重新启动计划</h3>
+        <p id="scoreText">⚠️ 整体状态：需要重新启动。 你已启动减重计划两个月，但 仅下降0.8kg，几乎停滞。今日摄入1,791 kcal，超标141 kcal，且 饮水严重不足（59%），全天 蔬菜为0。</p>
+      </div>
+    </div>
+
+    <!-- Key metrics -->
+    <div class="metric-grid" style="margin-bottom:18px;">
+      <div class="metric-card">
+        <div class="metric-label">本月减重</div>
+        <div class="metric-val" id="rpt_lost">0.8<span class="unit">kg</span></div>
+        <div class="metric-sub good" id="rpt_lost_sub">稳步减重中</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">当前 BMI</div>
+        <div class="metric-val" id="rpt_bmi">30.4</div>
+        <div class="metric-sub warn" id="rpt_bmi_sub">肥胖</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">记录次数</div>
+        <div class="metric-val" id="rpt_days">10<span class="unit">次</span></div>
+        <div class="metric-sub neutral">坚持记录</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">预计还需</div>
+        <div class="metric-val" id="rpt_weeks">30<span class="unit">周</span></div>
+        <div class="metric-sub neutral" id="rpt_weeks_sub">按0.5kg/周速度</div>
+      </div>
+    </div>
+
+    <!-- Insights -->
+    <div class="report-insights-grid" style="display:grid;grid-template-columns:1fr;gap:18px;margin-bottom:18px;">
+      <div class="card">
+        <div class="card-title">📉 体重趋势分析</div>
+        <div id="insightWeight">
+    <div class="report-insight-row">
+      <div class="report-insight" style="background:var(--blue-xlight);">
+        <div class="insight-icon" style="background:var(--blue-light);">📉</div>
+        <div class="insight-body">
+          <div class="insight-title">减重趋势良好</div>
+          <div class="insight-text">共记录 10 次，累计减重 0.8kg，平均每周约 0.16kg，处于当前目标节奏内。</div>
+        </div>
+      </div>
+      <div class="report-insight" style="background:#FEF3C7;"><div class="insight-icon" style="background:#FDE68A;">⚠️</div><div class="insight-body"><div class="insight-title">检测到体重反弹</div><div class="insight-text">记录中出现体重回升，可能与周末饮食放松或水分波动有关。建议周末保持记录习惯，避免暴食。</div></div></div>
+    </div>
+  <div class="report-insight-row">
+    <div class="report-insight" style="background:#DCFCE7;">
+      <div class="insight-icon" style="background:#BBF7D0;">✅</div>
+      <div class="insight-body">
+        <div class="insight-title">整体状态</div>
+        <div class="insight-text">⚠️ 整体状态：需要重新启动。 你已启动减重计划两个月，但 仅下降0.8kg，几乎停滞。今日摄入1,791 kcal，超标141 kcal，且 饮水严重不足（59%），…<br>核心问题非常清晰：<br>🧋 奶茶+零食 占据全天35%的热量（630 kcal），但几乎没有营养</div>
+      </div>
+    </div>
+  
+    <div class="report-insight" style="background:var(--blue-xlight);">
+      <div class="insight-icon" style="background:var(--blue-light);">🧭</div>
+      <div class="insight-body">
+        <div class="insight-title">专属趋势补充</div>
+        <div class="insight-text">·  阶段  ·  体重  ·  BMI  ·  状态  ·<br>·  起始  ·  83.6 kg  ·  30.7  ·  肥胖  ·<br>·  当前  ·  82.8 kg  ·  30.4  ·  肥胖范围  ·</div>
+      </div>
+    </div>
+  </div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🥗 营养与饮食评估</div>
+        <div id="insightNutrition">
+    <div class="report-insight" style="background:#DCFCE7;">
+      <div class="insight-icon" style="background:#BBF7D0;">✅</div>
+      <div class="insight-body">
+        <div class="insight-title">热量与宏量营养</div>
+        <div class="insight-text">当前每日推荐摄入约 1,650 kcal，赤字约 700 kcal。今日已记录 1,791 kcal，还可安排约 0 kcal；蛋白质 78.9g / 83g（95%），碳水 211.1g / 206g，脂肪 71.9g / 55g。</div>
+      </div>
+    </div>
+    <div class="report-insight" style="background:var(--blue-xlight);margin-bottom:10px;">
+      <div class="insight-icon" style="background:var(--blue-light);">🍱</div>
+      <div class="insight-body">
+        <div class="insight-title">餐次结构与个人偏好</div>
+        <div class="insight-text">已记录饮食偏好：工作日压力大，经常外卖；喜欢奶茶和甜口零食，晚餐容易吃多；不太能接受太粉感的代餐。 偏好食物可继续围绕 米饭、面条、奶茶、鸡肉、鸡蛋、番茄、酸奶 做低油低糖组合。 早餐守住蛋白质，午餐控制主食和油脂，晚餐以蔬菜+优质蛋白收口，避免用极低热量硬扛导致夜间补偿性进食。</div>
+      </div>
+    </div>
+    <div class="report-insight" style="background:#FEF3C7;margin-bottom:10px;">
+      <div class="insight-icon" style="background:#FDE68A;">💧</div>
+      <div class="insight-body">
+        <div class="insight-title">水分摄入建议加强</div>
+        <div class="insight-text">今日饮水 1300ml / 2200ml（59%）。若当天运动、出汗、外卖偏咸或体重短期上浮，优先复核盐分、饮水、睡眠和排便，不要立刻用断食或过量运动补偿。</div>
+      </div>
+    </div>
+    <div class="report-insight" style="background:#F0FDF4;">
+      <div class="insight-icon" style="background:#BBF7D0;">🛒</div>
+      <div class="insight-body">
+        <div class="insight-title">产品与执行补充</div>
+        <div class="insight-text">产品偏好可优先参考 WonderLab、鲨鱼菲特、薄荷健康，作为控热量或补蛋白工具。 它们更适合作为早餐、加班晚餐、运动后补给或外卖日的结构化替代，不应替代长期正餐能力。</div>
+      </div>
+    </div>
+  <div class="report-insight-row">
+    <div class="report-insight" style="background:#DCFCE7;">
+      <div class="insight-icon" style="background:#BBF7D0;">🥗</div>
+      <div class="insight-body">
+        <div class="insight-title">专属饮食补充</div>
+        <div class="insight-text">热量与结构<br>·  餐次  ·  食物  ·  热量  ·  评价  ·<br>·  🌅 早餐  ·  鸡蛋1个+牛奶250ml  ·  213 kcal  ·  蛋白质偏低，建议加1个蛋或半片全麦面包  ·</div>
+      </div>
+    </div>
+  
+    <div class="report-insight" style="background:var(--sky-light);">
+      <div class="insight-icon" style="background:#BFDBFE;">🏃</div>
+      <div class="insight-body">
+        <div class="insight-title">运动与恢复</div>
+        <div class="insight-text">今日运动记录：无<br>分析：<br>⚠️ 活动水平为 极少活动，且今日无运动记录</div>
+      </div>
+    </div>
+  </div></div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-title">本月体重走势</div>
+      <div class="chart-wrap" style="height:200px;"><canvas id="reportChart" height="320" style="display: block; box-sizing: border-box; height: 200px; width: 1013px;" width="1621"></canvas></div>
+    </div>
+
+    <!-- Progress to goal -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-title">目标达成进度</div>
+      <div style="margin-bottom:8px;display:flex;justify-content:space-between;font-size:13px;color:var(--text2);">
+        <span>起始 <strong id="rpt_start_w">83.6</strong> kg</span>
+        <span>当前 <strong id="rpt_cur_w" style="color:var(--blue);">82.8</strong> kg</span>
+        <span>目标 <strong id="rpt_goal_w">68</strong> kg</span>
+      </div>
+      <div style="height:12px;background:var(--surface2);border-radius:6px;overflow:hidden;margin-bottom:6px;">
+        <div id="rpt_progress_bar" style="height: 100%; background: linear-gradient(90deg,var(--blue),var(--accent)); border-radius: 6px; transition: width 1s; width: 5%;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);">
+        <span>已完成 <strong id="rpt_pct" style="color:var(--blue);">5%</strong></span>
+        <span>还差 <strong id="rpt_remaining">14.8</strong> kg</span>
+      </div>
+    </div>
+
+    <!-- Next month suggestions -->
+    <div class="card">
+      <div class="card-title">下月行动建议</div>
+      <div class="report-actions-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+    <div style="padding:16px;background:var(--blue-xlight);border-radius:var(--radius);text-align:center;">
+      <div style="font-size:28px;margin-bottom:8px;">🏃</div>
+      <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px;">今日运动记录</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7;">无</div>
+    </div>
+  
+    <div style="padding:16px;background:var(--sky-light);border-radius:var(--radius);text-align:center;">
+      <div style="font-size:28px;margin-bottom:8px;">🏃</div>
+      <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px;">重点动作 2</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7;">分析：</div>
+    </div>
+  
+    <div style="padding:16px;background:#DCFCE7;border-radius:var(--radius);text-align:center;">
+      <div style="font-size:28px;margin-bottom:8px;">🏃</div>
+      <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px;">重点动作 3</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7;">⚠️ 活动水平为 极少活动，且今日无运动记录</div>
+    </div>
+  </div>
+    </div>
+
+    <!-- Recommended products -->
+    <div class="card">
+      <div class="card-title">基于报告的产品推荐</div>
+      <div class="report-products-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);display:flex;gap:12px;align-items:flex-start;cursor:pointer;" onclick="showPage(&#39;products&#39;)">
+      <span style="font-size:24px;">🥤</span>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;">Optislim VLCD Classic 奶昔</div>
+        <div style="font-size:12px;color:var(--text3);">进口代餐感强 · 适合早餐/晚餐替换</div>
+        <div style="font-size:12px;color:var(--blue);margin-top:4px;">→ 查看产品</div>
+      </div>
+    </div>
+  
+    <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);display:flex;gap:12px;align-items:flex-start;cursor:pointer;" onclick="showPage(&#39;products&#39;)">
+      <span style="font-size:24px;">💊</span>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;">薄荷健康 每日燃代餐奶昔</div>
+        <div style="font-size:12px;color:var(--text3);">适合边记录边控热量的长期管理用户</div>
+        <div style="font-size:12px;color:var(--blue);margin-top:4px;">→ 查看产品</div>
+      </div>
+    </div>
+  
+    <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);display:flex;gap:12px;align-items:flex-start;cursor:pointer;" onclick="showPage(&#39;products&#39;)">
+      <span style="font-size:24px;">🍗</span>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;">鲨鱼菲特 即食鸡胸肉</div>
+        <div style="font-size:12px;color:var(--text3);">正餐补蛋白更实用 · 食堂外卖友好</div>
+        <div style="font-size:12px;color:var(--blue);margin-top:4px;">→ 查看产品</div>
+      </div>
+    </div>
+  
+    <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);display:flex;gap:12px;align-items:flex-start;cursor:pointer;" onclick="showPage(&#39;products&#39;)">
+      <span style="font-size:24px;">🌿</span>
+      <div>
+        <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px;">OPTIFAST VLCD ProteinPlus 奶昔</div>
+        <div style="font-size:12px;color:var(--text3);">高蛋白临床定位 · 适合结构化替餐</div>
+        <div style="font-size:12px;color:var(--blue);margin-top:4px;">→ 查看产品</div>
+      </div>
+    </div>
+  </div>
+    </div>
+
+    <div style="text-align:center;margin-top:8px;">
+      <button class="btn btn-ghost" onclick="resetReport()">重新生成报告</button>
+    </div>
+
+  </div>
+</div>
+
+
+</main>
+
+<!-- ═══════════════════════════════════════
+     CHAT BUBBLE & PANEL
+═══════════════════════════════════════ -->
+<div class="chat-bubble" id="chatBubble" onclick="toggleChat()">
+  💬
+  <div class="badge" id="chatBadge" style="display:none;">1</div>
+</div>
+
+<div class="chat-panel" id="chatPanel" style="width: 0px; height: 0px; right: 24px; bottom: 160px;">
+  <div class="chat-resize-handle n" data-dir="n"></div>
+  <div class="chat-resize-handle s" data-dir="s"></div>
+  <div class="chat-resize-handle e" data-dir="e"></div>
+  <div class="chat-resize-handle w" data-dir="w"></div>
+  <div class="chat-resize-handle ne" data-dir="ne"></div>
+  <div class="chat-resize-handle nw" data-dir="nw"></div>
+  <div class="chat-resize-handle se" data-dir="se"></div>
+  <div class="chat-resize-handle sw" data-dir="sw"></div>
+  <div class="chat-header">
+    <h3>🧠 SlimTrack 健康助手</h3>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <button class="chat-header-btn" onclick="toggleChatFullscreen()" title="全屏">⛶</button>
+      <button class="chat-close" onclick="toggleChat()">×</button>
+    </div>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chatInput" placeholder="输入你的饮食/运动情况..." onkeydown="if(event.key===&#39;Enter&#39;) sendChat()">
+    <button class="chat-send-btn" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<div class="toast" id="toastEl"></div>
+
+<script src="./SlimTrack_files/app.js"></script>
+</body></html>
