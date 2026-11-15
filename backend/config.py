@@ -42,3 +42,9 @@ TEMPERATURE = 0.7
 # extra_body={"chat_template_kwargs": {"thinking": False}}.
 ENABLE_THINKING = os.getenv("ENABLE_THINKING", "false").lower() in ("1", "true", "yes")
 REASONING_EFFORT = os.getenv("REASONING_EFFORT", "low")  # low / medium / high
+
+# Auth — JWT secret MUST be provided via env in production.
+# The dev default is only here so the demo boots without setup.
+JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-insecure-secret-change-me")
+JWT_TTL_SECONDS = int(os.getenv("JWT_TTL_SECONDS", "86400"))
+PBKDF2_ROUNDS = int(os.getenv("PBKDF2_ROUNDS", "200000"))
