@@ -690,6 +690,23 @@ def list_user_events(user_id: str, event_type: str = "", limit: int = 100):
     return {"success": True, "user_id": user_id, "events": events}
 
 
+# ─── WEATHER (outdoor training suitability) ───
+
+@app.get("/api/v1/weather")
+def current_weather(city: str = "", date: str = "", user_id: str = ""):
+    """Conditions plus a good/caution/avoid verdict for outdoor training.
+
+    City falls back to the user's profile when not supplied. When no
+    WEATHER_API_KEY is configured the response is marked `source: "simulated"`.
+    """
+    from backend.weather import get_outdoor_conditions
+
+    target = city.strip()
+    if not target and user_id:
+        target = (get_profile(user_id).get("city") or "").strip()
+    return get_outdoor_conditions(target, date)
+
+
 # ─── DEMO SCENARIOS ───
 
 class DemoLoadRequest(BaseModel):

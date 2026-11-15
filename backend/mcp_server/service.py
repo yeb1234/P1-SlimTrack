@@ -417,6 +417,34 @@ def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution"
     )
 
 
+def build_outdoor_conditions(user_id: str, city: str = "", date: str = "") -> "OutdoorConditions":
+    """Weather is an input to training advice, not a separate topic."""
+    from .schemas import OutdoorConditions
+
+    params: dict = {"user_id": user_id}
+    if city:
+        params["city"] = city
+    if date:
+        params["date"] = date
+    data = client().get("/api/v1/weather", params)
+    return OutdoorConditions(
+        city=data.get("city", ""),
+        date=data.get("date", ""),
+        temperature_c=num(data.get("temperature_c")) or 0,
+        feels_like_c=num(data.get("feels_like_c")) or 0,
+        humidity=int(num(data.get("humidity")) or 0),
+        precipitation_mm=num(data.get("precipitation_mm")) or 0,
+        wind_kph=num(data.get("wind_kph")) or 0,
+        aqi=int(num(data.get("aqi"))) if data.get("aqi") is not None else None,
+        uv_index=num(data.get("uv_index")),
+        suitability=data.get("suitability", ""),
+        best_window=data.get("best_window", ""),
+        reasons=data.get("reasons") or [],
+        source=data.get("source", ""),
+        summary=data.get("summary", ""),
+    )
+
+
 def build_training_load(user_id: str, days: int) -> "TrainingLoad":
     from .schemas import TrainingLoad
 

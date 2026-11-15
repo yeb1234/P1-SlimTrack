@@ -196,6 +196,18 @@ def build_report_context(user_id: str, days: int = 14) -> str:
             f"{last_payload.get('dose_mg') or '-'}mg，最近{last_day}，共{len(meds)}次记录"
         )
 
+    # ---- weather (an input to the training part of the report) ----
+    try:
+        from backend.weather import get_outdoor_conditions
+        w = get_outdoor_conditions((profile.get("city") or "").strip(), _today())
+        line = (f"[天气] {w['city']} {w['temperature_c']:.0f}°C"
+                f"（体感 {w['feels_like_c']:.0f}°C），{w['suitability']}，最佳时段 {w['best_window']}")
+        if w["source"] == "simulated":
+            line += "（演示数据，未接实时天气）"
+        lines.append(line)
+    except Exception:
+        pass
+
     # ---- data quality ----
     weight_days = len([d for d in dates if d in weight_points])
     lines.append(

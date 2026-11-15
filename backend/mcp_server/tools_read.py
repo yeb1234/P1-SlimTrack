@@ -10,8 +10,8 @@ from . import service
 from .context import resolve_date, resolve_days, resolve_user_id
 from .schemas import (
     DailyContext, DietaryConstraints, EventList, GlucoseContext, MedicationContext,
-    NutritionHistory, PeriodComparison, PlateauDiagnosis, ProfileBrief,
-    ProteinDistribution, RecoveryStatus, SleepPattern, TrainingLoad,
+    NutritionHistory, OutdoorConditions, PeriodComparison, PlateauDiagnosis,
+    ProfileBrief, ProteinDistribution, RecoveryStatus, SleepPattern, TrainingLoad,
     WeightRecommendation, WeightTrend,
 )
 from .server import mcp
@@ -154,6 +154,21 @@ def get_protein_distribution(date: str = "", user_id: str = "") -> ProteinDistri
         user_id: 租户 ID
     """
     return service.build_protein_distribution(resolve_user_id(user_id), resolve_date(date))
+
+
+@mcp.tool(title="户外运动条件", annotations=READ_ONLY, structured_output=True)
+def get_outdoor_conditions(city: str = "", date: str = "", user_id: str = "") -> OutdoorConditions:
+    """给户外运动建议前必须调用：返回天气 + good/caution/avoid 判定 + 最佳时段。
+
+    不要凭记忆回答天气。高温、降水、空气质量不达标时，应改给室内替代方案。
+    未接入实时天气时返回 source="simulated"，要如实告诉用户这是演示数据。
+
+    Args:
+        city: 城市，留空则用用户档案里的城市
+        date: 日期 YYYY-MM-DD，默认今天
+        user_id: 租户 ID
+    """
+    return service.build_outdoor_conditions(resolve_user_id(user_id), city, resolve_date(date) if date else "")
 
 
 @mcp.tool(title="训练负荷", annotations=READ_ONLY, structured_output=True)

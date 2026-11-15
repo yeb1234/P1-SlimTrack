@@ -58,7 +58,7 @@ def main():
         send({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
         tools = recv()
         names = [t["name"] for t in (tools.get("result") or {}).get("tools", [])]
-        check("tools/list returns 24 tools", len(names) == 24, names)
+        check("tools/list returns 25 tools", len(names) == 25, names)
         check("includes get_daily_context", "get_daily_context" in names, names)
 
         send({"jsonrpc": "2.0", "id": 3, "method": "resources/templates/list", "params": {}})
