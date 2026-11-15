@@ -1,20 +1,19 @@
 """Security middleware — interview-demo grade hardening.
 
-- Rate limiting (in-memory, per client IP) to blunt brute-force / abuse.
-- Security response headers (X-Content-Type-Options, X-Frame-Options, HSTS, etc.).
-- Lightweight structured audit logging for auth & tenant actions.
-- CORS is intentionally tightened at the gateway (Nginx / CLB) in production.
-
-Note: in-memory rate limiting is per-process. For multi-replica production,
-swap the store for Redis — documented in DEPLOY_TENCENT_CLOUD.md. This is a
-deliberate, explainable trade-off for a single-node demo.
+- Rate limiting: sliding window, per client IP. Uses Redis when available so
+  the quota is shared across replicas; falls back to an in-process deque for
+  L1-only mode (single node). Auth endpoints get a stricter quota.
+- Security response headers (nosniff, DENY framing, HSTS, etc.).
+- Structured audit logging for auth & tenant actions.
+- CORS is tightened at the gateway (Nginx / CLB) in production.
 """
 
 import logging
 import time
 from collections import defaultdict, deque
-from typing import Deque
+from typing import Deque, Optional
 
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -24,22 +23,27 @@ audit_log = logging.getLogger("slimtrack.audit")
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Sliding-window rate limiter keyed by client IP.
-
-    Exempts /health and static assets. Auth endpoints get a stricter limit.
-    """
-
     def __init__(self, app, max_requests: int = 120, window_seconds: int = 60,
-                 auth_max: int = 10):
+                 auth_max: int = 10, remote_limiter=None):
         super().__init__(app)
         self.max_requests = max_requests
         self.window_seconds = window_seconds
         self.auth_max = auth_max
+        self.remote_limiter = remote_limiter
         self._hits: dict[str, Deque[float]] = defaultdict(deque)
+
+    def _allow_local(self, key: str, limit: int) -> bool:
+        now = time.time()
+        bucket = self._hits[key]
+        while bucket and bucket[0] <= now - self.window_seconds:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            return False
+        bucket.append(now)
+        return True
 
     async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path
-        # Exempt health checks, favicon and static/frontend assets.
         if path in ("/health", "/favicon.ico", "/") or not path.startswith("/api/"):
             return await call_next(request)
 
@@ -48,18 +52,20 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         limit = self.auth_max if is_auth else self.max_requests
         key = f"{client_ip}:{'auth' if is_auth else 'api'}"
 
-        now = time.time()
-        bucket = self._hits[key]
-        while bucket and bucket[0] <= now - self.window_seconds:
-            bucket.popleft()
-        if len(bucket) >= limit:
+        if self.remote_limiter is not None:
+            allowed, _count = await run_in_threadpool(
+                self.remote_limiter.allow, key, limit, self.window_seconds
+            )
+        else:
+            allowed = self._allow_local(key, limit)
+
+        if not allowed:
             audit_log.warning("rate_limit_exceeded ip=%s path=%s", client_ip, path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests"},
                 headers={"Retry-After": str(self.window_seconds)},
             )
-        bucket.append(now)
         return await call_next(request)
 
 
@@ -73,7 +79,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault(
             "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
         )
-        # HSTS only meaningful over HTTPS; gateway also sets this.
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
