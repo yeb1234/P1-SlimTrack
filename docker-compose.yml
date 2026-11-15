@@ -61,6 +61,10 @@ services:
       # Both tunable from the shell for load tests: a benchmark run needs the
       # limiter out of the way and several workers to show scaling.
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      # 结构化日志落盘（10MB × 3 轮转）；文本到控制台，JSON 便于采集
+      LOG_FILE: /app/logs/app.log
+      LOG_FORMAT: ${LOG_FORMAT:-text}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
       # Set to true only behind a proxy that overwrites X-Forwarded-For.
       TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}

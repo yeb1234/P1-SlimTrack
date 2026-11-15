@@ -21,7 +21,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+# No basicConfig here: it runs at import time and would race uvicorn's own
+# logging setup. backend.logging_setup owns the root configuration.
 audit_log = logging.getLogger("slimtrack.audit")
 
 
