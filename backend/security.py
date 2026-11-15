@@ -14,6 +14,7 @@ from collections import defaultdict, deque
 from typing import Deque, Optional
 
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -44,7 +45,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path
-        if path in ("/health", "/favicon.ico", "/") or not path.startswith("/api/"):
+        # /metrics is scraped every few seconds by monitoring — never throttle it.
+        if path in ("/health", "/ready", "/metrics", "/favicon.ico", "/") or not path.startswith("/api/"):
             return await call_next(request)
 
         client_ip = request.client.host if request.client else "unknown"
@@ -83,6 +85,41 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
         return response
+
+
+class StaticCacheMiddleware:
+    """Cache policy for the frontend assets.
+
+    Assets are served by name (no content hash), so they get a short TTL plus
+    mandatory revalidation instead of a long immutable cache — otherwise a
+    deploy would leave users on stale JS. HTML must never be cached.
+    """
+
+    ASSET_PREFIX = "/SlimTrack_files/"
+    HTML_PATHS = ("/", "/interview")
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        path = scope.get("path", "")
+        if path.startswith(self.ASSET_PREFIX):
+            cache_control = "public, max-age=300, must-revalidate"
+        elif path in self.HTML_PATHS:
+            cache_control = "no-cache"
+        else:
+            return await self.app(scope, receive, send)
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["Cache-Control"] = cache_control
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
 
 
 def audit(action: str, user_id: str = "-", **extra) -> None:

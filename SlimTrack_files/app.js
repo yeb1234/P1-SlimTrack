@@ -711,8 +711,121 @@ function queueProfileSync(delay = 600) {
   profileSyncTimer = setTimeout(() => syncProfileToBackend({ silent: true }), delay);
 }
 
+/* ═══════════════════════════════════════
+   AUTH · v2 多租户
+   未登录：沿用演示账号 default，功能不变。
+   已登录：所有请求的 user_id 来自 token；聊天改走 v2（带真鉴权）。
+   说明：其余数据接口仍是 v1（兼容旧 demo），但 user_id 已按账号隔离。
+═══════════════════════════════════════ */
+const AUTH_KEY = 'slimtrack.auth';
+let authState = { token: '', userId: '', username: '' };
+
+function loadAuthState() {
+  try {
+    const raw = localStorage.getItem(AUTH_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.token && parsed.userId) authState = parsed;
+    }
+  } catch (e) { /* 本地数据损坏 → 退回未登录 */ }
+  renderAuthUI();
+}
+
+function persistAuth() {
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(authState)); } catch (e) {}
+  renderAuthUI();
+}
+
+function renderAuthUI() {
+  const btn = document.getElementById('authBtn');
+  if (!btn) return;
+  if (authState.token) {
+    btn.textContent = `${authState.username || authState.userId} · 退出`;
+    btn.title = '点击退出登录';
+    btn.onclick = logout;
+  } else {
+    btn.textContent = '登录';
+    btn.title = '登录后你的记录归属自己的账号';
+    btn.onclick = openAuthDialog;
+  }
+}
+
+function openAuthDialog() {
+  const modal = document.getElementById('authModal');
+  const msg = document.getElementById('authMsg');
+  if (msg) msg.textContent = '';
+  if (modal) modal.style.display = 'flex';
+  const user = document.getElementById('authUser');
+  if (user) user.focus();
+}
+
+function closeAuthDialog() {
+  const modal = document.getElementById('authModal');
+  if (modal) modal.style.display = 'none';
+  const pass = document.getElementById('authPass');
+  if (pass) pass.value = '';
+}
+
+function authHeaders() {
+  return authState.token ? { 'Authorization': 'Bearer ' + authState.token } : {};
+}
+
+async function doAuth(action) {
+  const userEl = document.getElementById('authUser');
+  const passEl = document.getElementById('authPass');
+  const msgEl = document.getElementById('authMsg');
+  const username = ((userEl && userEl.value) || '').trim();
+  const password = (passEl && passEl.value) || '';
+
+  if (!username || !password) {
+    if (msgEl) msgEl.textContent = '请填写用户名和密码';
+    return;
+  }
+  if (msgEl) msgEl.textContent = '处理中…';
+
+  try {
+    const res = await fetch(`/api/v2/auth/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (msgEl) msgEl.textContent = data.detail || `请求失败（${res.status}）`;
+      return;
+    }
+    authState = { token: data.access_token, userId: data.user_id, username };
+    persistAuth();
+    closeAuthDialog();
+    if (typeof toast === 'function') toast(`已登录：${username}`);
+    // 账号变了，后续写入要归属新账号；重载让所有视图按新身份初始化。
+    setTimeout(() => location.reload(), 600);
+  } catch (err) {
+    if (msgEl) msgEl.textContent = '网络错误：' + err.message;
+  }
+}
+
+async function logout() {
+  try {
+    if (authState.token) {
+      await fetch('/api/v2/auth/logout', { method: 'POST', headers: authHeaders() });
+    }
+  } catch (e) { /* 服务端失败也要清掉本地凭证 */ }
+  authState = { token: '', userId: '', username: '' };
+  try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  renderAuthUI();
+  if (typeof toast === 'function') toast('已退出登录');
+  setTimeout(() => location.reload(), 500);
+}
+
 function getApiUserId() {
-  return 'default';
+  return authState.userId || 'default';
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', loadAuthState);
+} else {
+  loadAuthState();
 }
 
 function buildIsoFromLocalDate(dateStr) {
@@ -3067,7 +3180,7 @@ async function generateReport(mode = 'llm') {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        user_id: 'default',
+        user_id: getApiUserId(),
         detailed: true,
         user_context: userContext,
         metrics: getCurrentProfilePayload(),
@@ -3207,7 +3320,7 @@ async function syncProfileToBackend(options = {}) {
     const res = await fetch('/profile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: 'default', data })
+      body: JSON.stringify({ user_id: getApiUserId(), data })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const result = await res.json();
@@ -4141,15 +4254,20 @@ async function sendChat() {
     // Try the local LangChain backend first
     const chatController = new AbortController();
     const chatTimeout = setTimeout(() => chatController.abort(), 30000);
-    const response = await fetch('/chat', {
+    // 已登录走 v2（身份来自 token，客户端无法伪造 user_id）；未登录沿用 v1 演示路径。
+    const loggedIn = !!authState.token;
+    const chatBody = loggedIn
+      ? { message: augmentedMessage, user_context: userContext }
+      : {
+          user_id: getApiUserId(),
+          message: augmentedMessage,
+          user_context: userContext,
+          metrics: getCurrentProfilePayload()
+        };
+    const response = await fetch(loggedIn ? '/api/v2/chat' : '/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: 'default',
-        message: augmentedMessage,
-        user_context: userContext,
-        metrics: getCurrentProfilePayload()
-      }),
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(chatBody),
       signal: chatController.signal
     });
     clearTimeout(chatTimeout);
