@@ -123,6 +123,7 @@ def readiness():
     """Readiness: dependencies (Postgres / Redis) are actually usable."""
     from fastapi.responses import JSONResponse
     from backend.cache import stats as cache_stats
+    from backend.cache import bootstrap as cache_bootstrap
     from backend.storage import get_storage
 
     storage = get_storage().health()
@@ -131,7 +132,7 @@ def readiness():
         "status": "ready" if ready else "degraded",
         "storage": storage,
         "cache": cache_stats(),
-        "redis_roles": CACHE_STATE,
+        "redis_roles": cache_bootstrap.snapshot(),
     }
     if not ready:
         return JSONResponse(status_code=503, content=body)

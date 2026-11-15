@@ -198,7 +198,7 @@ def cache_stats(user_id: str = Depends(current_user_id)):
     return {
         "user_id": user_id,
         "cache": cache_mod.stats(),
-        "redis": cache_bootstrap.STATE,
+        "redis": cache_bootstrap.snapshot(),
         "storage": get_storage().health(),
     }
 
