@@ -27,10 +27,17 @@ SlimTrack_files/app.js          拆分后的前端应用逻辑
 SlimTrack_files/chart.umd.js    本地 Chart.js 兜底依赖
 backend/main.py                 FastAPI 后端入口（同时托管前端页面）
 backend/agent.py                健康助手与报告生成逻辑
-backend/user_profiles.py        用户档案 JSON 存储
-backend/data_store.py           结构化数据接口存储层
-backend/config.py               后端 LLM 配置
+backend/user_profiles.py        用户档案业务层（委托存储抽象 + 缓存）
+backend/data_store.py           结构化数据接口层（事件/快照，带缓存）
+backend/storage/                存储抽象：base / file(迁移用) / postgres
+backend/cache/                  L1 TTL+LRU / Redis L2 / singleflight / 启动引导
+backend/auth.py                 JWT + PBKDF2 + 身份存储（走存储抽象）
+backend/api_v2.py               v2 多租户鉴权 API（面试重点）
+backend/security.py             限流 / 安全响应头 / 审计日志
+backend/config.py               后端配置（LLM / DB / Redis / 缓存）
 backend/mcp_server.py           MCP 服务端（向 Claude/Codex 暴露工具）
+scripts/migrate_to_pg.py        file(JSON+SQLite) → PostgreSQL 迁移脚本
+tests/                          存储/缓存/PG/鉴权/安全/端到端测试
 slimtrack_mcp.py                MCP 服务端独立启动入口
 start_backend.bat               一键启动后端脚本
 start_mcp.bat                   一键启动 MCP 服务端脚本
@@ -42,17 +49,27 @@ encoding_incident.md            编码事故记录和安全编辑规范
 
 ## 本地启动
 
-方式一：双击启动
+推荐用 Docker Compose，一条命令起全栈（PostgreSQL + Redis + 应用）：
 
-```text
-start_backend.bat
+```bash
+docker compose up -d --build
 ```
 
-方式二：手动启动
+首次启动后如需演示数据，把历史 JSON/sqlite 数据灌入 PG：
+
+```bash
+DATABASE_ADMIN_URL=postgresql://slimtrack:slimtrack@localhost:5433/slimtrack \
+DATABASE_URL=postgresql://slimtrack_app:slimtrack_app_pw@localhost:5433/slimtrack \
+python scripts/migrate_to_pg.py
+```
+
+也可以单独跑应用（需先有可用的 PG 与 Redis，配置见 `backend/.env.example`）：
 
 ```powershell
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8001
 ```
+
+> 注：默认后端已是 PostgreSQL，不再使用 SQLite 存业务数据；`backend/storage/file_store.py` 仅保留给迁移脚本读取历史数据。
 
 访问：
 
@@ -68,11 +85,36 @@ http://127.0.0.1:8001/
 start_mcp.bat
 ```
 
+## 存储与缓存
+
+| 层 | 实现 | 说明 |
+|----|------|------|
+| 主存储 | PostgreSQL 16 | `user_profiles` / `health_events` / `app_users`，JSONB + GIN 索引 |
+| 租户隔离 | 行级安全 RLS | 应用用非超管角色连接，`FORCE ROW LEVEL SECURITY` 兜底 |
+| L1 缓存 | 进程内 TTL + LRU | 零依赖，命中率/淘汰数可观测 |
+| L2 缓存 | Redis | 跨副本共享，`allkeys-lru` 淘汰 |
+| 防击穿 | singleflight | 同 key 并发 miss 只回源一次 |
+| 限流 | Redis 滑动窗口 | ZSET 实现，多副本配额一致 |
+| 登出 | Token 黑名单 | TTL = 剩余有效期，自动清理 |
+
+可观测端点：
+
+```text
+GET /health            liveness（进程存活，不查依赖）
+GET /ready             readiness（检查 PG / Redis，报告 rls_enforced）
+GET /api/v2/cache/stats 缓存命中率、合并次数、L2 key 数（需 Bearer token）
+POST /api/v2/cache/warmup 预热当前租户热点 key
+```
+
+切换/降级行为：Redis 不可用时自动降级为 L1-only + 进程内限流，接口仍可用。
+
 ## 文档
 
 - [English README](README.md)
 - [文档索引](docs/README.md)
 - [1.2 发布记录](release_1_2.md)
+- [数据库与缓存改造：决策、踩坑与面试清单](docs/DB_AND_CACHE_LEARNING.md)
+- [腾讯云上线方案](docs/DEPLOY_TENCENT_CLOUD.md)
 - [MCP 工具参考](docs/mcp-tools.md)
 - [下一阶段改进方向](improvements.md)
 - [编码事故记录](encoding_incident.md)
