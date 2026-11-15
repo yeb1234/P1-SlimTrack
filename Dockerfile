@@ -14,4 +14,8 @@ COPY . /app
 
 EXPOSE 8001
 
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8001"]
+# WEB_CONCURRENCY defaults to 1: a single process handles ~600 req/s here, which
+# is far past what this app needs, and extra workers each carry their own
+# connection pool and L1 cache. Raise it when serving real traffic — measured
+# near-linear scaling, see docs/PERFORMANCE.md.
+CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port 8001 --workers ${WEB_CONCURRENCY:-1}"]

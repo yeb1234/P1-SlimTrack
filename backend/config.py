@@ -77,6 +77,17 @@ CACHE_SNAPSHOT_TTL = int(os.getenv("CACHE_SNAPSHOT_TTL", "60"))
 REDIS_ENABLED = os.getenv("REDIS_ENABLED", "true").lower() in ("1", "true", "yes")
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
+# Rate limiting. 600/min per IP is the practical ceiling for one person with a
+# couple of tabs open (a page load alone fires 6-8 API calls); /auth keeps its
+# own much lower budget because that endpoint is about credential stuffing.
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "600"))
+
+# Behind the production gateway every socket peer is the gateway itself. Without
+# this, rate limiting collapses into one global bucket and audit logs record the
+# gateway's IP for every user. Off by default: X-Forwarded-For is client
+# controllable, so it must only be trusted when a proxy actually sets it.
+TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "false").lower() in ("1", "true", "yes")
+
 # CORS allowlist (comma-separated). Never use "*" together with credentials.
 CORS_ALLOW_ORIGINS = [
     o.strip() for o in os.getenv(

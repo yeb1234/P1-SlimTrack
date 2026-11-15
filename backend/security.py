@@ -13,6 +13,8 @@ import time
 from collections import defaultdict, deque
 from typing import Deque, Optional
 
+from backend.config import TRUST_PROXY_HEADERS
+
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -23,8 +25,38 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 audit_log = logging.getLogger("slimtrack.audit")
 
 
+def client_ip(request) -> str:
+    """Resolve the caller's IP, honouring X-Forwarded-For only when configured.
+
+    In production the socket peer is always the gateway, so using
+    `request.client.host` directly gives one shared bucket for the whole site
+    and writes the gateway's address into the audit log. XFF is settable by any
+    client, hence the opt-in flag — and only the leftmost entry is taken.
+    """
+    if TRUST_PROXY_HEADERS:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, max_requests: int = 120, window_seconds: int = 60,
+    """Per-IP sliding window.
+
+    120/min used to be the limit, which a normal session can exceed: a page load
+    fires 6-8 API calls and three open tabs triple that. 600 keeps the shape of
+    the protection while not punishing ordinary use; /auth stays at 10 because
+    that one is about credential stuffing.
+
+    Two costs are avoided on the rejection path. A local deque rejects anything
+    past 2x the limit without touching Redis, and Redis itself is a ZSET
+    transaction (4 commands) per *admitted* request, run in a worker thread. At
+    100 concurrent requests the thread pool is the bottleneck: p99 was 380ms,
+    almost all of it queueing behind limiter calls for requests that were going
+    to be rejected anyway.
+    """
+
+    def __init__(self, app, max_requests: int = 600, window_seconds: int = 60,
                  auth_max: int = 10, remote_limiter=None):
         super().__init__(app)
         self.max_requests = max_requests
@@ -32,10 +64,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.auth_max = auth_max
         self.remote_limiter = remote_limiter
         self._hits: dict[str, Deque[float]] = defaultdict(deque)
+        # Separate bucket from _hits: this one only answers "is this caller so
+        # far past the limit that asking Redis is pointless".
+        self._guard: dict[str, Deque[float]] = defaultdict(deque)
 
-    def _allow_local(self, key: str, limit: int) -> bool:
+    def _allow_local(self, key: str, limit: int, bucket_map=None) -> bool:
         now = time.time()
-        bucket = self._hits[key]
+        buckets = bucket_map if bucket_map is not None else self._hits
+        bucket = buckets[key]
         while bucket and bucket[0] <= now - self.window_seconds:
             bucket.popleft()
         if len(bucket) >= limit:
@@ -49,12 +85,17 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if path in ("/health", "/ready", "/metrics", "/favicon.ico", "/") or not path.startswith("/api/"):
             return await call_next(request)
 
-        client_ip = request.client.host if request.client else "unknown"
+        caller_ip = client_ip(request)
         is_auth = path.startswith("/api/v2/auth")
         limit = self.auth_max if is_auth else self.max_requests
-        key = f"{client_ip}:{'auth' if is_auth else 'api'}"
+        key = f"{caller_ip}:{'auth' if is_auth else 'api'}"
 
-        if self.remote_limiter is not None:
+        # Cheap local screen first: a caller at 2x the limit is rejected here,
+        # which keeps a burst from spending a thread-pool slot and a Redis
+        # transaction each just to be told 429.
+        if not self._allow_local(key, limit * 2, self._guard):
+            allowed = False
+        elif self.remote_limiter is not None:
             allowed, _count = await run_in_threadpool(
                 self.remote_limiter.allow, key, limit, self.window_seconds
             )
@@ -62,7 +103,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             allowed = self._allow_local(key, limit)
 
         if not allowed:
-            audit_log.warning("rate_limit_exceeded ip=%s path=%s", client_ip, path)
+            audit_log.warning("rate_limit_exceeded ip=%s path=%s", caller_ip, path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests"},

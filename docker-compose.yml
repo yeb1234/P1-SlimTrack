@@ -58,6 +58,12 @@ services:
       CACHE_SNAPSHOT_TTL: ${CACHE_SNAPSHOT_TTL:-60}
       REDIS_ENABLED: "true"
       REDIS_URL: redis://redis:6379/0
+      # Both tunable from the shell for load tests: a benchmark run needs the
+      # limiter out of the way and several workers to show scaling.
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      # Set to true only behind a proxy that overwrites X-Forwarded-For.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
     volumes:
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs
