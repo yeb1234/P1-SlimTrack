@@ -136,8 +136,14 @@ def _build_stored_event(user_id: str, event: dict) -> dict:
 
 
 def append_event(user_id: str, event: dict) -> dict:
+    # Per-tenant ceiling: one runaway client must not grow the shared table
+    # without bound. Checked before the write, so the rejection is clean.
+    from backend.quotas import ensure_event_quota, note_event_written
+    ensure_event_quota(user_id)
+
     stored = _build_stored_event(user_id, event)
     get_storage().events.append(user_id, stored)
+    note_event_written(user_id)
     cache.delete(cache.events_key(user_id))
     apply_event_to_profile(user_id, stored)
     cache.delete(cache.snapshot_key(user_id))
@@ -151,8 +157,13 @@ def append_events_batch(user_id: str, raw_events: list[dict]) -> list[dict]:
     for *each* row. For a 20-row batch that is 20 round trips and up to 20
     profile writes; here the patch is accumulated and written once.
     """
+    from backend.quotas import ensure_event_quota, note_event_written
+    ensure_event_quota(user_id)
+
     stored = [_build_stored_event(user_id, raw) for raw in raw_events]
     get_storage().events.append_many(user_id, stored)
+    for _ in stored:
+        note_event_written(user_id)
     cache.delete(cache.events_key(user_id))
     cache.delete(cache.snapshot_key(user_id))
 
