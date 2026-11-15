@@ -27,6 +27,17 @@ def attach_l2(l2) -> None:
     _l2 = l2
 
 
+def detach_l2() -> None:
+    """Release the L2 connection on shutdown."""
+    global _l2
+    if _l2 is not None:
+        try:
+            _l2.client.close()
+        except Exception:
+            pass
+        _l2 = None
+
+
 def profile_key(uid: str) -> str:
     return f"slimtrack:v1:profile:{uid}"
 
