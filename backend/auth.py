@@ -3,26 +3,21 @@
 Design goals (interview-friendly):
 - JWT signed with HS256 implemented via hmac + base64 (no third-party dep).
 - Passwords hashed with PBKDF2-HMAC-SHA256 + per-user random salt.
-- SQLite user store; user_id is generated server-side, never trusted from client.
-- Access token carries user_id; downstream APIs derive identity from the token,
-  NOT from request params — this is the core of tenant isolation.
+- Identity store accessed via the storage abstraction (SQLite locally, PG in prod).
+- user_id is generated server-side, never trusted from client. Access tokens
+  carry user_id; downstream APIs derive identity from the token.
 """
 
 import base64
 import hashlib
 import hmac
 import json
-import os
 import secrets
-import sqlite3
 import time
 from typing import Optional
 
 from .config import JWT_SECRET, JWT_TTL_SECONDS, PBKDF2_ROUNDS
-
-DB_DIR = os.path.join(os.path.dirname(__file__), "auth_db")
-os.makedirs(DB_DIR, exist_ok=True)
-DB_PATH = os.path.join(DB_DIR, "users.sqlite3")
+from .storage import get_storage
 
 
 # ---------- JWT (HS256) ----------
@@ -51,7 +46,6 @@ def issue_token(user_id: str, ttl: int = JWT_TTL_SECONDS) -> str:
 
 
 def verify_token(token: str) -> Optional[str]:
-    """Return user_id if token is valid and unexpired, else None."""
     try:
         parts = token.split(".")
         if len(parts) != 3:
@@ -83,21 +77,7 @@ def verify_password(password: str, salt_b64: str, hash_b64: str) -> bool:
         return False
 
 
-# ---------- SQLite user store ----------
-
-def _connect() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            user_id TEXT PRIMARY KEY,
-            username TEXT UNIQUE NOT NULL,
-            salt TEXT NOT NULL,
-            password_hash TEXT NOT NULL,
-            created_at INTEGER NOT NULL
-        )
-    """)
-    return conn
-
+# ---------- Identity store (delegated) ----------
 
 def create_user(username: str, password: str) -> tuple[str, str]:
     """Return (user_id, token). Raises ValueError if username exists."""
@@ -107,25 +87,19 @@ def create_user(username: str, password: str) -> tuple[str, str]:
     if len(password) < 6:
         raise ValueError("password must be at least 6 characters")
     salt_b64, hash_b64 = hash_password(password)
-    user_id = "u_" + secrets.token_hex(8)
     try:
-        with _connect() as conn:
-            conn.execute(
-                "INSERT INTO users (user_id, username, salt, password_hash, created_at) VALUES (?,?,?,?,?)",
-                (user_id, username, salt_b64, hash_b64, int(time.time())),
-            )
-    except sqlite3.IntegrityError:
-        raise ValueError("username already exists")
+        user_id = get_storage().users.create_user(username, hash_b64, salt_b64)
+    except ValueError as exc:
+        msg = str(exc).lower()
+        if "already exists" in msg or "duplicate" in msg or "unique" in msg:
+            raise ValueError("username already exists")
+        raise
     return user_id, issue_token(user_id)
 
 
 def authenticate(username: str, password: str) -> Optional[str]:
-    """Return token on success, None on failure (uniform failure to avoid user enumeration)."""
     username = username.strip().lower()
-    with _connect() as conn:
-        row = conn.execute(
-            "SELECT user_id, salt, password_hash FROM users WHERE username=?", (username,)
-        ).fetchone()
+    row = get_storage().users.get_credential(username)
     if not row:
         # Constant-time-ish dummy check to reduce timing oracle.
         verify_password(password, _b64url_encode(b"0" * 16), _b64url_encode(b"0" * 32))
@@ -137,6 +111,4 @@ def authenticate(username: str, password: str) -> Optional[str]:
 
 
 def list_users() -> list[dict]:
-    with _connect() as conn:
-        rows = conn.execute("SELECT user_id, username, created_at FROM users ORDER BY created_at").fetchall()
-    return [{"user_id": r[0], "username": r[1], "created_at": r[2]} for r in rows]
+    return get_storage().users.list_users()
