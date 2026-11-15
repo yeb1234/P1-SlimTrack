@@ -102,9 +102,9 @@ def generate_health_report(
 
 @mcp.tool()
 def log_nutrition(
-    date: str,
     meal_type: str,
     foods: list[dict],
+    date: str = "",
     user_id: str = "default",
     water_ml: int = 0,
     notes: str = "",
@@ -112,13 +112,15 @@ def log_nutrition(
     """记录一餐饮食。
 
     Args:
-        date: 日期 YYYY-MM-DD
         meal_type: 餐型 breakfast/lunch/dinner/snack
         foods: 食物列表，每项含 name, amount, unit, kcal, protein, carbs, fat
+        date: 日期 YYYY-MM-DD，默认今天
         user_id: 用户 ID
         water_ml: 饮水量 ml
         notes: 备注
     """
+    from datetime import date as dt_date
+    date = date or dt_date.today().isoformat()
     data = _post("/nutrition-log", {
         "user_id": user_id,
         "date": date,
@@ -528,8 +530,8 @@ def get_today_overview(user_id: str = "default") -> str:
 
 @mcp.tool()
 def log_sleep(
-    date: str,
     sleep_hours: float,
+    date: str = "",
     user_id: str = "default",
     quality: str = "",
     bed_time: str = "",
@@ -539,14 +541,16 @@ def log_sleep(
     """记录睡眠数据。
 
     Args:
-        date: 日期 YYYY-MM-DD
         sleep_hours: 睡眠时长（小时），如 7.5
+        date: 日期 YYYY-MM-DD，默认今天
         user_id: 用户 ID
         quality: 睡眠质量 good/fair/poor，可选
         bed_time: 入睡时间 HH:MM，可选
         wake_time: 起床时间 HH:MM，可选
         notes: 备注
     """
+    from datetime import date as dt_date
+    date = date or dt_date.today().isoformat()
     data = _post("/sleep-log", {
         "user_id": user_id,
         "date": date,

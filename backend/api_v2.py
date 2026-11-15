@@ -92,15 +92,9 @@ class EventIn(BaseModel):
     # user_id deliberately not accepted — tenant is derived from token.
 
 
-# ---------- Agent cache (per tenant) ----------
+# ---------- Agent registry (shared, bounded TTL+LRU) ----------
 
-_agents: dict[str, SlimTrackAgent] = {}
-
-
-def _agent_for(user_id: str) -> SlimTrackAgent:
-    if user_id not in _agents:
-        _agents[user_id] = SlimTrackAgent(user_id)
-    return _agents[user_id]
+from .agent_cache import get_agent as _agent_for, refresh as _refresh_agent
 
 
 # ---------- Auth endpoints ----------
@@ -169,8 +163,7 @@ def get_profile_me(user_id: str = Depends(current_user_id)):
 @router.put("/profile", response_model=ProfileOut)
 def update_profile_me(body: MetricsIn, user_id: str = Depends(current_user_id)):
     profile = update_basic_metrics(user_id, body.data)
-    if user_id in _agents:
-        _agents[user_id].refresh_profile()
+    _refresh_agent(user_id)
     return ProfileOut(user_id=user_id, profile=profile)
 
 

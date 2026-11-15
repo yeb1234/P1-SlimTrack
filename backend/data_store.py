@@ -96,7 +96,6 @@ def summarize_events(events: list[dict]) -> dict:
 
 
 def update_profile_section(user_id: str, section: str, data: dict) -> dict:
-    profile = get_profile(user_id)
     if section == "profile":
         mapping = {"height_cm": "height"}
         allowed = PROFILE_INFO_KEYS
@@ -112,11 +111,14 @@ def update_profile_section(user_id: str, section: str, data: dict) -> dict:
         allowed = HABIT_KEYS
     else:
         raise ValueError(f"Unsupported profile section: {section}")
+    patch = {}
     for key, value in data.items():
         target_key = mapping.get(key, key)
         if target_key in allowed:
-            profile[target_key] = value
-    return save_profile(user_id, profile)
+            patch[target_key] = value
+    if not patch:
+        return get_profile(user_id)
+    return save_profile(user_id, patch)      # atomic merge, not full overwrite
 
 
 def append_event(user_id: str, event: dict) -> dict:
@@ -142,7 +144,16 @@ def apply_event_to_profile(user_id: str, event: dict) -> None:
     payload = event.get("payload", {})
     event_type = event.get("event_type")
     if event_type == "weight_recorded" and "value_kg" in payload:
-        save_profile(user_id, {"weight": payload["value_kg"]})
+        patch = {"weight": payload["value_kg"]}
+        # Keep BMI consistent: a weight event that only updates weight leaves
+        # the profile displaying a stale BMI (observed: 70.4kg with BMI 25.4).
+        height = get_profile(user_id).get("height")
+        try:
+            if height:
+                patch["bmi"] = round(float(payload["value_kg"]) / (float(height) / 100) ** 2, 1)
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass
+        save_profile(user_id, patch)
     elif event_type == "goal_updated" and "goal_weight_kg" in payload:
         save_profile(user_id, {"goal_weight": payload["goal_weight_kg"]})
     elif event_type == "habit_updated":
