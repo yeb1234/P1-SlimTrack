@@ -33,6 +33,7 @@ SUITES = [
     ("性能与稳定性", "tests/test_performance.py", True, False, 180),
     ("多租户隔离与配额", "tests/test_multi_tenant.py", True, False, 300),
     ("管理端租户操作", "tests/test_admin.py", True, False, 300),
+    ("数据库迁移状态", "tests/test_migrations.py", False, False, 120),
     ("v2 鉴权隔离", "tests/test_v2_auth.py", False, False, 120),
     ("安全中间件", "tests/test_security.py", False, False, 120),
     ("容器端到端", "tests/test_e2e_container.py", True, False, 120),
