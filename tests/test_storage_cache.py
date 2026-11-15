@@ -5,6 +5,7 @@ import uuid
 sys.path.insert(0, ".")
 
 from backend import cache
+from backend.config import STORAGE_BACKEND
 from backend.storage import get_storage
 from backend.user_profiles import get_profile, save_profile
 from backend.data_store import build_user_snapshot, read_events, append_event
@@ -20,7 +21,7 @@ def check(name, cond):
 
 
 def main():
-    check("backend selected = file", get_storage().name == "file")
+    check("backend follows config", get_storage().name == STORAGE_BACKEND)
 
     uid = "st_" + uuid.uuid4().hex[:8]
     other = "st_" + uuid.uuid4().hex[:8]
