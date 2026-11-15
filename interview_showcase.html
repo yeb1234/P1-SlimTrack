@@ -47,12 +47,6 @@
   .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
   .card h4{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
   .card p{font-size:13.5px;margin-bottom:0}
-  .card .q{font-size:13.5px;color:var(--ink);font-weight:600;margin-bottom:9px;line-height:1.5}
-  .card ul{margin:0;padding-left:17px}
-  .card li{font-size:12.8px;color:var(--muted);line-height:1.65;margin-bottom:5px}
-  .card .out{font-size:12.5px;color:var(--brand);margin-top:11px;font-weight:500}
-  .onepage{display:inline-block;font-size:11.5px;color:var(--muted);border:1px solid var(--line);
-    border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:middle}
   .ic{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
     font-size:15px;font-weight:700;flex:none}
   .ic.b{background:var(--brand-soft);color:var(--brand)}
@@ -128,7 +122,6 @@
 
 <nav><div class="wrap">
   <a href="#overview">项目概览</a>
-  <a href="#method">研究方法</a>
   <a href="#arch">系统架构</a>
   <a href="#features">核心能力</a>
   <a href="#scenarios">现代场景</a>
@@ -153,92 +146,6 @@
     <div class="card"><h4><span class="ic b">G</span>Git 工程化</h4><p>每个功能独立分支开发、测试通过后 --no-ff 合并，保留清晰 PR 历史。密钥零入库，.env 分离。</p></div>
     <div class="card"><h4><span class="ic g">A</span>Agent 能力</h4><p>LangChain 驱动的健康助手，能从自然语言识别体重/睡眠变化并落库；MCP Server 向 Claude/Codex 暴露 18 个工具。</p></div>
   </div>
-</div></section>
-
-<section id="method"><div class="wrap">
-  <div class="eyebrow">Method</div>
-  <h2>每个项目先做「全面研究」</h2>
-  <p class="lead">
-    开工前先写三页纸，每页只回答一个问题。目的不是产出文档，是逼自己在写代码前把错误答案排除掉——
-    这三页里任何一页想不清楚，后面都会变成返工。
-    一页是刻意的约束：写不下，说明还没想清楚。
-  </p>
-
-  <div class="grid g3">
-    <div class="card">
-      <h4><span class="ic b">01</span>架构拆解<span class="onepage">1 页</span></h4>
-      <p class="q">这个产品要拆成哪几层，数据怎么流？</p>
-      <ul>
-        <li>分层与边界：哪些必须自建，哪些直接接现成</li>
-        <li>关键约束：延迟、成本、合规、团队规模，哪个才是真瓶颈</li>
-        <li>写清「不做什么」——比列功能清单更有用</li>
-      </ul>
-      <p class="out">产出：一页架构图 + 一句边界说明</p>
-    </div>
-    <div class="card">
-      <h4><span class="ic p">02</span>竞品对照<span class="onepage">1 页</span></h4>
-      <p class="q">同类产品有谁，它们绕过了什么？</p>
-      <ul>
-        <li>不列功能表，先找它们的<b>核心假设</b>（假设用户愿意手动记 / 假设数据留在平台）</li>
-        <li>标出它们做到哪一步、又在哪一步主动放弃</li>
-        <li>差异不是「更好」，是「不同取舍」</li>
-      </ul>
-      <p class="out">产出：一页对比矩阵 + 一处空白区</p>
-    </div>
-    <div class="card">
-      <h4><span class="ic g">03</span>评测口径<span class="onepage">1 页</span></h4>
-      <p class="q">怎么算「做成了」，达不到就算失败？</p>
-      <ul>
-        <li>指标先于功能：先定成功标准，再决定做什么</li>
-        <li>每个指标都要有测法、数据源、判定阈值</li>
-        <li>基线写死，否则上线后没法证明有效</li>
-      </ul>
-      <p class="out">产出：一页评测表（指标 / 目标 / 测法 / 阈值）</p>
-    </div>
-  </div>
-
-  <h3 style="margin-top:34px">落到这个项目上</h3>
-  <div class="grid g3">
-    <div class="card">
-      <h4>架构拆解</h4>
-      <p>
-        四层：网关 / 应用 / 数据 / Agent。<br><br>
-        <b>自建</b>：多租户隔离、缓存一致性、Agent 工具层。<br>
-        <b>不建</b>：模型、对象存储、CDN——直接接。<br>
-        <b>不做</b>：社交、电商、医疗诊断。
-      </p>
-    </div>
-    <div class="card">
-      <h4>竞品对照</h4>
-      <p>
-        MyFitnessPal / 薄荷 / 妙健康，共同假设是「数据在平台手里，用户只看结论」。<br><br>
-        <b>空白区</b>：数据归属用户，且能被用户自己的 Agent 调用。<br>
-        所以我把 MCP 做成一等公民，而不是在产品里加一个聊天框。
-      </p>
-    </div>
-    <div class="card">
-      <h4>评测口径</h4>
-      <p>
-        不看功能多少，只看四件事：<br><br>
-        ① 数据不丢（并发 12/12）<br>
-        ② 越权不发生（RLS 实测生效）<br>
-        ③ 模型不胡说（结构化输出 + 服务端归因）<br>
-        ④ 能上线（一键起、可扩容、成本可算）
-      </p>
-    </div>
-  </div>
-
-  <h3 style="margin-top:30px">为什么必须先写这三页</h3>
-  <div class="grid g3">
-    <div class="card"><p>没有架构拆解，写到一半发现存储选错，返工两周。</p></div>
-    <div class="card"><p>没有竞品对照，做完才发现别人免费做了，或者这个需求根本不成立。</p></div>
-    <div class="card"><p>没有评测口径，上线后无法证明「有效」，也判断不了下次改动对不对。</p></div>
-  </div>
-
-  <p style="margin-top:20px;color:var(--muted);font-size:13px">
-    完整周期：<b>研究</b>（这三页）→ 上线 → 评估（对照评测口径）→ 测试（把口径变成可重复的断言）。
-    评估和测试不是两件事——评估是人的判断，测试是把那个判断固化成 CI。
-  </p>
 </div></section>
 
 <section id="arch"><div class="wrap">
@@ -501,7 +408,14 @@ CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
   <div class="eyebrow">Interview Q&A</div>
   <h2>面试高频问题准备</h2>
 
-  <details open><summary>Q1 · 如何防止用户 A 访问用户 B 的数据？（水平越权）</summary>
+  <details open><summary>Q0 · 你怎么保证一个项目不是拍脑袋做的？</summary>
+    <p class="ans">开工前先写三页纸，每页只回答一个问题。一页是硬约束——写不下，说明还没想清楚。<br><br>
+    <b>① 架构拆解</b>：拆成哪几层、数据怎么流、哪些自建哪些直接接，还要写清「不做什么」。这个项目拆四层（网关/应用/数据/Agent），自建多租户隔离、缓存一致性和 Agent 工具层；模型、对象存储、CDN 直接接；社交、电商、医疗诊断一概不做。<br>
+    <b>② 竞品对照</b>：不列功能表，先找它们的核心假设。MyFitnessPal、薄荷、妙健康的共同假设是「数据在平台手里、用户只看结论」，空白区就是「数据归属用户、且能被用户自己的 Agent 调用」——所以我把 MCP 做成一等公民，而不是在产品里加个聊天框。<br>
+    <b>③ 评测口径</b>：先定什么算成功，再决定做什么。我只看四件事：数据不丢（并发 12/12）、越权不发生（RLS 实测生效）、模型不胡说（结构化输出 + 服务端规则归因）、能上线（一键起、可扩容、成本可算）。<br><br>
+    顺序不能反：没架构拆解会返工，没竞品对照会做别人已经做完的事，没评测口径则上线后无法证明有效。完整周期是 <b>研究 → 上线 → 评估 → 测试</b>——评估是人的判断，测试是把那个判断固化成 CI。</p></details>
+
+  <details><summary>Q1 · 如何防止用户 A 访问用户 B 的数据？（水平越权）</summary>
     <p class="ans">不信任客户端传来的 user_id。登录时服务端签发 JWT，里面带 sub=user_id；所有业务接口用一个 FastAPI 依赖 current_user_id 从 token 解析身份，写入/查询数据时强制用这个 id。测试里专门造了"A 带 token 却把请求体的 user_id 改成 B"的场景，落库后仍归 A，证明越权无效。生产上再加一层：数据库查询强制带 tenant_id 过滤（或用行级安全 RLS）。</p></details>
 
   <details><summary>Q2 · 密码为什么要 PBKDF2 + salt，而不是 MD5？</summary>
@@ -525,14 +439,14 @@ CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
   <details><summary>Q8 · 缓存怎么保证一致性？热点 key 过期会不会打穿数据库？</summary>
     <p class="ans">一致性用 cache-aside：写库成功后才删缓存（不是先删），删 L1 + L2 两级，靠 TTL 兜底最终一致。打穿用 singleflight：同一 key 并发 miss 时只放一个请求回源，其余等它回填后直接读缓存——测试里 10 个并发只触发 1 次 loader。另外 L2 用 allkeys-lru 限制内存，缓存写失败只记日志不影响主流程，Redis 整体不可用时自动降级为 L1-only + 进程内限流，保证接口可用。</p></details>
 
-  <details><summary>Q11 · MCP 工具你会怎么设计？</summary>
-    <p class="ans">核心原则是「一个工具对应一个问题，不是一张表」。旧版我按数据库操作拆了 18 个工具，Agent 想回答"我今天状态怎么样"得串行调四五个再自己拼，而且返回是给人看的字符串，模型没法算。重写时先把业务问题列出来——今天状态、最近瘦没瘦、这周吃得怎样、能不能吃某样东西——再倒推每个问题需要哪些数据，在服务端聚合成一个 get_daily_context，连预警（摄入不足、掉秤过快、BMI 偏低）都用规则算好一起返回。然后用上 MCP 规范里的能力：读取类标 readOnlyHint 让客户端敢并行调，写入类标 idempotentHint 并对同一天同值去重（LLM 重试很常见），所有工具返回结构化 schema 而不是纯文本，背景数据放 Resources 让客户端挂载，常用任务做成带真实数据的 Prompt。最终是 17 个业务化工具 + 6 个资源模板 + 4 个 Prompt，并写了真实 stdio 握手的端到端测试。</p></details>
+  <details><summary>Q9 · 已经用应用层过滤 user_id 了，为什么还要 RLS？</summary>
+    <p class="ans">纵深防御。应用层过滤靠人写对每条 SQL，一旦某个新接口忘加 where user_id 就是越权事故；RLS 把规则下沉到数据库，用 current_setting('app.current_user_id') 做策略，漏写条件也查不到别人的行。关键是踩过一个坑：表 owner 和超级用户默认绕过 RLS，所以必须 FORCE ROW LEVEL SECURITY，并且应用要用单独的非超管最小权限角色连接，DDL 才用 owner。现在 /ready 会直接报告 rls_enforced 是否为 true。</p></details>
 
   <details><summary>Q10 · 讲一次你排查得最深的 bug</summary>
     <p class="ans">上线前做全链路审计时，发现"运动建议"必现 503，但上游 LLM 明明返回 200。日志只有一行 empty response——模型没报错，只是什么都没输出。往上追发现：这个请求被判定成"短回复"，只给了 300 token；而提示词是"生成一份运动方案"，恰好不含代码里那几个"详细/分析/报告"关键词，于是推理模型在 300 token 内产不出完整答案就直接空了。修法是给调用方一个显式的 detailed 开关，不再靠关键词猜意图，并加"空回复时用大预算重试一次"的兜底。同一轮审计还用并发探针抓到两个数据丢失问题：营养日志 12 并发只存 5 条（无锁写 JSON 文件），画像 8 并发只保住 1 个字段（读-改-写覆盖），分别用迁 PG 和 JSONB 原子合并解决。</p></details>
 
-  <details><summary>Q9 · 已经用应用层过滤 user_id 了，为什么还要 RLS？</summary>
-    <p class="ans">纵深防御。应用层过滤靠人写对每条 SQL，一旦某个新接口忘加 where user_id 就是越权事故；RLS 把规则下沉到数据库，用 current_setting('app.current_user_id') 做策略，漏写条件也查不到别人的行。关键是踩过一个坑：表 owner 和超级用户默认绕过 RLS，所以必须 FORCE ROW LEVEL SECURITY，并且应用要用单独的非超管最小权限角色连接，DDL 才用 owner。现在 /ready 会直接报告 rls_enforced 是否为 true。</p></details>
+  <details><summary>Q11 · MCP 工具你会怎么设计？</summary>
+    <p class="ans">核心原则是「一个工具对应一个问题，不是一张表」。旧版我按数据库操作拆了 18 个工具，Agent 想回答"我今天状态怎么样"得串行调四五个再自己拼，而且返回是给人看的字符串，模型没法算。重写时先把业务问题列出来——今天状态、最近瘦没瘦、这周吃得怎样、能不能吃某样东西——再倒推每个问题需要哪些数据，在服务端聚合成一个 get_daily_context，连预警（摄入不足、掉秤过快、BMI 偏低）都用规则算好一起返回。然后用上 MCP 规范里的能力：读取类标 readOnlyHint 让客户端敢并行调，写入类标 idempotentHint 并对同一天同值去重（LLM 重试很常见），所有工具返回结构化 schema 而不是纯文本，背景数据放 Resources 让客户端挂载，常用任务做成带真实数据的 Prompt。最终是 17 个业务化工具 + 6 个资源模板 + 4 个 Prompt，并写了真实 stdio 握手的端到端测试。</p></details>
 </div></section>
 
 <footer><div class="wrap">
