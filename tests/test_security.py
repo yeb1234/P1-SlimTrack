@@ -25,9 +25,15 @@ def test_security_headers():
 
 
 def test_auth_rate_limit():
-    """Auth endpoint allows 10 req/min; the 11th from same IP gets 429."""
+    """Auth has its own budget; the request past it must return 429.
+
+    Reads the limit from config instead of hardcoding 10 — the budget moved to
+    30 and a fixed count silently turned this into a no-op assertion.
+    """
+    from backend.config import AUTH_RATE_LIMIT_PER_MINUTE
+
     statuses = []
-    for _ in range(12):
+    for _ in range(AUTH_RATE_LIMIT_PER_MINUTE + 2):
         r = client.post("/api/v2/auth/login", json={"username": "nobody", "password": "x"})
         statuses.append(r.status_code)
     assert 429 in statuses, f"no 429 observed: {statuses}"

@@ -211,13 +211,81 @@ class FileUserRepository(UserRepository):
                 created_at INTEGER NOT NULL
             )
         """)
+        # SQLite has no ADD COLUMN IF NOT EXISTS; the failure is the check.
+        # This backend is legacy (migration only), so paying it per connect is fine.
+        for column, ddl in (
+            ("status", "TEXT NOT NULL DEFAULT 'active'"),
+            ("deleted_at", "TEXT"),
+            ("last_seen_at", "TEXT"),
+            ("event_quota", "INTEGER"),
+            ("llm_daily_quota", "INTEGER"),
+        ):
+            try:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {column} {ddl}")
+            except sqlite3.OperationalError:
+                pass
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tenant_audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                detail TEXT NOT NULL DEFAULT '{}',
+                at TEXT NOT NULL
+            )
+        """)
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_audit_user_time ON tenant_audit (user_id, at DESC)"
+        )
         return conn
+
+    def get_record(self, user_id: str) -> Optional[dict]:
+        conn = self._connect()
+        conn.row_factory = sqlite3.Row
+        try:
+            row = conn.execute("SELECT * FROM users WHERE user_id=?", (user_id,)).fetchone()
+        finally:
+            conn.close()
+        return dict(row) if row else None
+
+    def set_status(self, user_id: str, status: str) -> None:
+        with _LOCK:
+            conn = self._connect()
+            try:
+                if status == "deleted":
+                    conn.execute(
+                        "UPDATE users SET status=?, deleted_at=? WHERE user_id=?",
+                        (status, datetime.now().isoformat(timespec="seconds"), user_id),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE users SET status=?, deleted_at=NULL WHERE user_id=?",
+                        (status, user_id),
+                    )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def purge(self, user_id: str) -> None:
+        self.delete_user(user_id)
+
+    def record_audit(self, user_id: str, action: str, detail: dict) -> None:
+        with _LOCK:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO tenant_audit (user_id, action, detail, at) VALUES (?,?,?,?)",
+                    (user_id, action, json.dumps(detail or {}, ensure_ascii=False),
+                     datetime.now().isoformat(timespec="seconds")),
+                )
+                conn.commit()
+            finally:
+                conn.close()
 
     def exists(self, user_id: str) -> bool:
         conn = self._connect()
         try:
             row = conn.execute(
-                "SELECT 1 FROM users WHERE user_id=? LIMIT 1", (user_id,)
+                "SELECT 1 FROM users WHERE user_id=? AND status='active' LIMIT 1", (user_id,)
             ).fetchone()
         finally:
             conn.close()

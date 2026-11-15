@@ -81,6 +81,9 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 # couple of tabs open (a page load alone fires 6-8 API calls); /auth keeps its
 # own much lower budget because that endpoint is about credential stuffing.
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "600"))
+# Auth is a separate budget: 30/min still stops credential stuffing, while
+# leaving room for a test suite or an office NAT to register a few tenants.
+AUTH_RATE_LIMIT_PER_MINUTE = int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "30"))
 
 # Behind the production gateway every socket peer is the gateway itself. Without
 # this, rate limiting collapses into one global bucket and audit logs record the

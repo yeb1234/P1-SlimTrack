@@ -113,6 +113,30 @@ ALTER TABLE nutrition_logs FORCE ROW LEVEL SECURITY;
 ALTER TABLE sleep_logs     FORCE ROW LEVEL SECURITY;
 ALTER TABLE conversation_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE conversation_messages FORCE ROW LEVEL SECURITY;
+-- ── 租户生命周期与按租户配额（小型多用户场景）─────────────────────
+-- 这些信息原先全是 Python 常量：所有租户共用一套上限、删除是物理删除、
+-- 没有地方记录"谁在什么时候被删了"。挪进表里之后单个租户可以单独调整，
+-- 删除可追溯、可恢复。ADD COLUMN IF NOT EXISTS 让这段可以每次启动重跑。
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active';
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
+-- NULL = 用全局默认；非 NULL = 该租户单独覆盖
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS event_quota INTEGER;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS llm_daily_quota INTEGER;
+
+-- 管理后台与清理任务都按 status 过滤（'deleted' 的账号等着被物理清理）
+CREATE INDEX IF NOT EXISTS idx_users_status ON app_users (status);
+
+-- 租户审计：注册 / 登录失败 / 注销 / 物理清理 / 配额超限
+CREATE TABLE IF NOT EXISTS tenant_audit (
+    id      BIGSERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    action  TEXT NOT NULL,
+    detail  JSONB NOT NULL DEFAULT '{}',
+    at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_audit_user_time ON tenant_audit (user_id, at DESC);
+
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='user_profiles' AND policyname='tenant_isolation_profile') THEN
@@ -152,8 +176,10 @@ END $$;
 GRANT USAGE ON SCHEMA public TO {role};
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     user_profiles, health_events, app_users, nutrition_logs, sleep_logs,
-    conversation_messages TO {role};
+    conversation_messages, tenant_audit TO {role};
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {role};
+-- tenant_audit.id is BIGSERIAL: the app role needs the sequence or inserts fail
+GRANT USAGE, SELECT ON SEQUENCE tenant_audit_id_seq TO {role};
 """
 
 
@@ -410,10 +436,47 @@ class PostgresUserRepository(UserRepository):
     def __init__(self, pool: ConnectionPool):
         self.pool = pool
 
-    def exists(self, user_id: str) -> bool:
+    def get_record(self, user_id: str) -> Optional[dict]:
         with self.pool.connection() as conn:
             row = conn.execute(
-                "SELECT 1 FROM app_users WHERE user_id=%s LIMIT 1", (user_id,)
+                """SELECT user_id, username, status, deleted_at, last_seen_at,
+                          event_quota, llm_daily_quota, created_at
+                   FROM app_users WHERE user_id=%s""",
+                (user_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def set_status(self, user_id: str, status: str) -> None:
+        with self.pool.connection() as conn:
+            if status == "deleted":
+                conn.execute(
+                    "UPDATE app_users SET status=%s, deleted_at=now() WHERE user_id=%s",
+                    (status, user_id),
+                )
+            else:
+                conn.execute(
+                    "UPDATE app_users SET status=%s, deleted_at=NULL WHERE user_id=%s",
+                    (status, user_id),
+                )
+
+    def purge(self, user_id: str) -> None:
+        with self.pool.connection() as conn:
+            conn.execute("DELETE FROM app_users WHERE user_id=%s", (user_id,))
+
+    def record_audit(self, user_id: str, action: str, detail: dict) -> None:
+        with self.pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO tenant_audit (user_id, action, detail) VALUES (%s, %s, %s)",
+                (user_id, action, Json(detail or {})),
+            )
+
+    def exists(self, user_id: str) -> bool:
+        # Only active tenants count: a soft-deleted account must not pass the
+        # token check in current_user_id.
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM app_users WHERE user_id=%s AND status='active' LIMIT 1",
+                (user_id,),
             ).fetchone()
         return row is not None
 

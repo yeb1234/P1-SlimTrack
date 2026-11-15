@@ -44,6 +44,40 @@ def _today() -> str:
     return datetime.now(BUSINESS_TZ).date().isoformat()
 
 
+def limits_for(user_id: str) -> tuple[int, int]:
+    """Per-tenant ceilings: (event_quota, llm_daily_quota).
+
+    Read from app_users so a single tenant can be raised or capped without a
+    deploy — NULL means "use the global default". Cached 5 minutes because it
+    is read on every write and every AI call.
+    """
+    key = f"quota:limits:{user_id}"
+    cached = cache.get(key)
+    if cached:
+        return int(cached[0]), int(cached[1])
+
+    from backend.storage import get_storage
+
+    try:
+        record = get_storage().users.get_record(user_id) or {}
+    except Exception:
+        record = {}
+    event_limit = int(record.get("event_quota") or MAX_EVENTS_PER_USER)
+    llm_limit = int(record.get("llm_daily_quota") or LLM_CALLS_PER_DAY)
+    cache.set(key, (event_limit, llm_limit), ttl=300)
+    return event_limit, llm_limit
+
+
+def _audit(user_id: str, action: str, detail: dict) -> None:
+    """Audit must never break the request that triggered it."""
+    try:
+        from backend.storage import get_storage
+
+        get_storage().users.record_audit(user_id, action, detail)
+    except Exception:
+        pass
+
+
 def event_count(user_id: str, refresh: bool = False) -> int:
     """Cached row count for one tenant (60s TTL)."""
     from backend.storage import get_storage
@@ -68,16 +102,24 @@ def note_event_written(user_id: str) -> None:
 
 def ensure_event_quota(user_id: str) -> None:
     """Raise QuotaExceeded before the write, not after."""
+    limit, _llm = limits_for(user_id)
     used = event_count(user_id)
-    if used >= MAX_EVENTS_PER_USER:
-        raise QuotaExceeded(used, MAX_EVENTS_PER_USER)
+    if used >= limit:
+        _audit(user_id, "event_quota_exceeded", {"used": used, "limit": limit})
+        raise QuotaExceeded(used, limit)
 
 
-def llm_quota(user_id: str, limit: int = LLM_CALLS_PER_DAY) -> tuple[bool, int, int]:
-    """Consume one LLM call from today's budget. Returns (allowed, used, limit)."""
+def llm_quota(user_id: str, limit: int = 0) -> tuple[bool, int, int]:
+    """Consume one LLM call from today's budget. Returns (allowed, used, limit).
+
+    `limit` defaults to the tenant's own ceiling from app_users.
+    """
+    if not limit:
+        _event_limit, limit = limits_for(user_id)
     key = f"quota:llm:{user_id}:{_today()}"
     used = int(cache.get(key) or 0)
     if used >= limit:
+        _audit(user_id, "llm_quota_exceeded", {"used": used, "limit": limit})
         return False, used, limit
     cache.set(key, used + 1, ttl=86400)
     return True, used + 1, limit
