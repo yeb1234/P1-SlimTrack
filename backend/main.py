@@ -683,6 +683,12 @@ def serve_index():
     """Serve the main SlimTrack frontend page."""
     return FileResponse(os.path.join(PROJECT_ROOT, "SlimTrack.html"), media_type="text/html")
 
+@app.get("/interview")
+def serve_interview_showcase():
+    """Serve the interview showcase page."""
+    return FileResponse(os.path.join(PROJECT_ROOT, "interview_showcase.html"), media_type="text/html")
+
+
 @app.get("/favicon.ico")
 def favicon():
     """Suppress browser favicon 404."""
