@@ -399,7 +399,7 @@ def ai_health_report(req: ReportRequest):
     if req.base_report:
         prompt = f"{prompt}\n\n[普通报告基底]\n{req.base_report}"
 
-    result = agent.chat(prompt)
+    result = agent.chat(prompt, detailed=True)
     reply = result["reply"]
     if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
         raise HTTPException(status_code=503, detail="AI service unavailable or empty response")
@@ -416,8 +416,8 @@ def exercise_advice(req: ExerciseRequest):
     agent = get_agent(req.user_id)
     
     prompt = "请根据我的身体数据和运动喜好，生成一份专业的运动方案建议。包括：本周运动计划、推荐运动类型、强度建议、卡路里消耗预估和注意事项。同时考虑我的活动水平和减重速度目标。"
-    
-    result = agent.chat(prompt)
+
+    result = agent.chat(prompt, detailed=True)
     reply = (result.get("reply") or "").strip()
     if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
         raise HTTPException(status_code=503, detail="AI service unavailable")

@@ -56,4 +56,16 @@ def update_basic_metrics(user_id: str, metrics: dict):
     patch = {k: metrics[k] for k in ALLOWED_METRIC_KEYS if k in metrics}
     if not patch:
         return get_profile(user_id)
+
+    # Derive BMI when only weight/height is supplied — API callers (MCP, scripts)
+    # don't compute it, and a stale BMI leaks into every generated report.
+    if "bmi" not in patch and ("weight" in patch or "height" in patch):
+        height = patch.get("height") or get_profile(user_id).get("height")
+        weight = patch.get("weight") or get_profile(user_id).get("weight")
+        try:
+            if height and weight:
+                patch["bmi"] = round(float(weight) / (float(height) / 100) ** 2, 1)
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass
+
     return save_profile(user_id, patch)
