@@ -21,12 +21,21 @@ from backend.data_store import (
     update_profile_section,
 )
 from backend.security import RateLimitMiddleware, SecurityHeadersMiddleware
+from backend.cache.bootstrap import init_cache
+
+# Bootstrap cache tiers first: the rate limiter shares the Redis connection
+# so quotas stay consistent across replicas. Degrades to L1-only if Redis is down.
+CACHE_STATE = init_cache()
 
 app = FastAPI(title="SlimTrack AI Backend", version="1.2.0")
 
 # Security headers + rate limiting (order: last added runs first).
 app.add_middleware(SecurityHeadersMiddleware)
-app.add_middleware(RateLimitMiddleware, max_requests=120, window_seconds=60, auth_max=10)
+app.add_middleware(
+    RateLimitMiddleware,
+    max_requests=120, window_seconds=60, auth_max=10,
+    remote_limiter=CACHE_STATE.get("limiter"),
+)
 
 # CORS: explicit allowlist from env. "*" + credentials is an unsafe combo,
 # so the demo defaults to localhost origins and production sets its domain.
@@ -105,7 +114,28 @@ class UserEventsBatchRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
+    """Liveness: process is up. Deliberately dependency-free and cheap."""
     return {"status": "ok", "service": "SlimTrack AI Backend"}
+
+
+@app.get("/ready")
+def readiness():
+    """Readiness: dependencies (Postgres / Redis) are actually usable."""
+    from fastapi.responses import JSONResponse
+    from backend.cache import stats as cache_stats
+    from backend.storage import get_storage
+
+    storage = get_storage().health()
+    ready = storage.get("status") == "ok"
+    body = {
+        "status": "ready" if ready else "degraded",
+        "storage": storage,
+        "cache": cache_stats(),
+        "redis_roles": CACHE_STATE,
+    }
+    if not ready:
+        return JSONResponse(status_code=503, content=body)
+    return body
 
 
 # ─── NUTRITION LOG ───

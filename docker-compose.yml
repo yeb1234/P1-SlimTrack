@@ -17,11 +17,27 @@ services:
       retries: 12
     restart: unless-stopped
 
+  redis:
+    image: docker.m.daocloud.io/library/redis:7-alpine
+    container_name: slimtrack-redis
+    # allkeys-lru: a cache should evict, never OOM the node.
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6381:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   slimtrack-mcp:
     build: .
     container_name: slimtrack-mcp
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     ports:
       - "8001:8001"
@@ -39,6 +55,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
       CACHE_L1_MAXSIZE: ${CACHE_L1_MAXSIZE:-256}
       CACHE_L1_TTL: ${CACHE_L1_TTL:-120}
+      CACHE_SNAPSHOT_TTL: ${CACHE_SNAPSHOT_TTL:-60}
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs

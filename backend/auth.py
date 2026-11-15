@@ -45,6 +45,15 @@ def issue_token(user_id: str, ttl: int = JWT_TTL_SECONDS) -> str:
     return f"{signing_input}.{_sign(signing_input)}"
 
 
+def token_remaining_seconds(token: str) -> int:
+    """Seconds until expiry — used as the revocation denylist TTL."""
+    try:
+        payload = json.loads(_b64url_decode(token.split(".")[1]))
+        return max(0, int(payload.get("exp", 0) - time.time()))
+    except Exception:
+        return 0
+
+
 def verify_token(token: str) -> Optional[str]:
     try:
         parts = token.split(".")
