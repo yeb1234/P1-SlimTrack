@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SlimTrack — 智能健康管理</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>if(typeof Chart==='undefined')document.write('<script src="./SlimTrack_files/chart.umd.js"><\/script>')</script>
+<!-- 本地 Chart.js：之前先拉 CDN 再 document.write 兜底，国内网络下 CDN 不通会
+     把首屏卡到超时，而本地副本一直就在仓库里。defer 同时解决解析阻塞。 -->
+<script src="./SlimTrack_files/chart.umd.js" defer></script>
 <link rel="stylesheet" href="./SlimTrack_files/app.css">
 <style>
   .nav-auth-btn{background:#eef1f5;color:#1f2937;border:none;border-radius:2px;
@@ -1712,5 +1713,5 @@
 
 <div class="toast" id="toastEl"></div>
 
-<script src="./SlimTrack_files/app.js"></script>
+<script src="./SlimTrack_files/app.js" defer></script>
 </body></html>

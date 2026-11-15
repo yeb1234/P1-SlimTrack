@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS health_events (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_user_type ON health_events (user_id, event_type, event_time DESC);
+-- Timeline reads are WHERE user_id = ... ORDER BY event_time DESC with no
+-- event_type predicate. B-tree cannot use event_time for ordering when the
+-- middle column of idx_events_user_type is unconstrained, so the planner fell
+-- back to a bitmap scan + sort. This two-column index removes the sort.
+-- (On a large live table: CREATE INDEX CONCURRENTLY outside bootstrap.)
+CREATE INDEX IF NOT EXISTS idx_events_user_time ON health_events (user_id, event_time DESC);
 CREATE INDEX IF NOT EXISTS idx_events_payload ON health_events USING GIN (payload);
 
 CREATE TABLE IF NOT EXISTS nutrition_logs (

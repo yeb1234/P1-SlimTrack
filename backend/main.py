@@ -47,11 +47,22 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(_app):
-    """Close pooled connections on shutdown.
+    """Warm storage on startup, release it on shutdown.
 
-    Without this the process exits with unclosed Redis/Postgres pools, which
-    shows up as warnings in logs and, in tests, as leaking connections.
+    Storage is lazy: schema DDL, role bootstrap and index creation run on first
+    access. That means the first request after a cold start pays for it —
+    measured 311ms on /ready — and on a rolling deploy every new instance hands
+    that cost to whichever user arrives first. Do it here instead.
+
+    Shutdown closes the Postgres pool and all Redis clients; without it the
+    process exits with unclosed pools (log warnings, leaking connections).
     """
+    try:
+        from backend.storage import get_storage
+        get_storage()
+    except Exception as exc:          # never block startup on this
+        print(f"[startup] storage warmup failed: {exc}")
+
     yield
     try:
         from backend import cache
@@ -97,6 +108,12 @@ app.add_middleware(StaticCacheMiddleware)
 # Registered last so it wraps everything: 4xx/5xx and rate-limited responses
 # are measured too.
 app.add_middleware(metrics.MetricsMiddleware)
+# Outermost: compress on the way out. app.js + chart.umd.js + the HTML page are
+# ~550KB uncompressed on first load; gzip takes that to roughly a quarter.
+# In production the gateway also compresses, but local runs and direct-to-app
+# clients get it here.
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # v2 multi-tenant authenticated API (interview-focused surface)
 from backend.api_v2 import router as v2_router
@@ -757,12 +774,14 @@ def load_demo_scenario(demo_id: str, req: DemoLoadRequest):
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-@app.get("/")
+# GET + HEAD: uptime checks and CDNs routinely probe with HEAD, and a bare
+# @app.get returns 405 for it.
+@app.api_route("/", methods=["GET", "HEAD"])
 def serve_index():
     """Serve the main SlimTrack frontend page."""
     return FileResponse(os.path.join(PROJECT_ROOT, "SlimTrack.html"), media_type="text/html")
 
-@app.get("/interview")
+@app.api_route("/interview", methods=["GET", "HEAD"])
 def serve_interview_showcase():
     """Serve the interview showcase page."""
     return FileResponse(os.path.join(PROJECT_ROOT, "interview_showcase.html"), media_type="text/html")

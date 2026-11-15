@@ -107,7 +107,10 @@ class StaticCacheMiddleware:
 
         path = scope.get("path", "")
         if path.startswith(self.ASSET_PREFIX):
-            cache_control = "public, max-age=300, must-revalidate"
+            # stale-while-revalidate instead of must-revalidate: after 5 minutes
+            # the browser serves the cached copy instantly and refreshes in the
+            # background, so a deploy never blocks a page load on a round trip.
+            cache_control = "public, max-age=300, stale-while-revalidate=86400"
         elif path in self.HTML_PATHS:
             cache_control = "no-cache"
         else:
