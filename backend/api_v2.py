@@ -15,6 +15,7 @@ from . import auth
 from .agent import SlimTrackAgent
 from .data_store import build_user_snapshot, append_event, read_events
 from .user_profiles import get_profile, save_profile, update_basic_metrics
+from .security import audit
 
 router = APIRouter(prefix="/api/v2", tags=["v2 · multi-tenant"])
 
@@ -97,6 +98,7 @@ def register(body: RegisterIn):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     # New tenant starts from a clean profile copy.
     save_profile(user_id, get_profile("default"))
+    audit("register", user_id, username=body.username)
     return TokenOut(access_token=token, user_id=user_id)
 
 
@@ -104,8 +106,10 @@ def register(body: RegisterIn):
 def login(body: LoginIn):
     token = auth.authenticate(body.username, body.password)
     if not token:
+        audit("login_failed", username=body.username)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     user_id = auth.verify_token(token)
+    audit("login_success", user_id, username=body.username)
     return TokenOut(access_token=token, user_id=user_id)
 
 

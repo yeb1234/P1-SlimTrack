@@ -48,3 +48,11 @@ REASONING_EFFORT = os.getenv("REASONING_EFFORT", "low")  # low / medium / high
 JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-insecure-secret-change-me")
 JWT_TTL_SECONDS = int(os.getenv("JWT_TTL_SECONDS", "86400"))
 PBKDF2_ROUNDS = int(os.getenv("PBKDF2_ROUNDS", "200000"))
+
+# CORS allowlist (comma-separated). Never use "*" together with credentials.
+CORS_ALLOW_ORIGINS = [
+    o.strip() for o in os.getenv(
+        "CORS_ALLOW_ORIGINS",
+        "http://localhost:8001,http://127.0.0.1:8001",
+    ).split(",") if o.strip()
+]

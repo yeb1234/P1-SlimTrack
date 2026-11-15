@@ -13,10 +13,19 @@ services:
       - slimtrack_mcp_events:/app/backend/data_api/events
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs
+      - slimtrack_mcp_auth:/app/backend/auth_db
+    networks:
+      default:
+        aliases:
+          - app
     restart: unless-stopped
+
+networks:
+  default:
 
 volumes:
   slimtrack_mcp_profiles:
   slimtrack_mcp_events:
   slimtrack_mcp_nutrition:
   slimtrack_mcp_sleep:
+  slimtrack_mcp_auth:

@@ -1,0 +1,19 @@
+# Production overlay: adds Nginx gateway in front of the app.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  slimtrack-mcp:
+    # Do not publish app port directly in production; only gateway is exposed.
+    ports: []
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: slimtrack-gateway
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # - ./gateway/certs:/etc/nginx/certs:ro   # TLS certs when terminating at Nginx
+    depends_on:
+      - slimtrack-mcp
+    restart: unless-stopped

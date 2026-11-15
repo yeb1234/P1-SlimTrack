@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional, List
 
-from backend.config import HOST, PORT
+from backend.config import HOST, PORT, CORS_ALLOW_ORIGINS
 from backend.agent import SlimTrackAgent
 from backend.user_profiles import get_profile, save_profile, update_basic_metrics
 from backend.data_store import (
@@ -20,16 +20,22 @@ from backend.data_store import (
     read_events,
     update_profile_section,
 )
+from backend.security import RateLimitMiddleware, SecurityHeadersMiddleware
 
-app = FastAPI(title="SlimTrack AI Backend", version="1.1.0")
+app = FastAPI(title="SlimTrack AI Backend", version="1.2.0")
 
-# Allow frontend from any origin
+# Security headers + rate limiting (order: last added runs first).
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware, max_requests=120, window_seconds=60, auth_max=10)
+
+# CORS: explicit allowlist from env. "*" + credentials is an unsafe combo,
+# so the demo defaults to localhost origins and production sets its domain.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # v2 multi-tenant authenticated API (interview-focused surface)
