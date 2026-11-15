@@ -32,6 +32,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# v2 multi-tenant authenticated API (interview-focused surface)
+from backend.api_v2 import router as v2_router
+app.include_router(v2_router)
+
 # Agent instances cache (user_id -> agent)
 _agents: dict[str, SlimTrackAgent] = {}
 
