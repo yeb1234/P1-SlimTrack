@@ -54,6 +54,22 @@ def current_user_id(authorization: Optional[str] = Header(default=None)) -> str:
     return user_id
 
 
+def _token_only(authorization: Optional[str] = Header(default=None)) -> str:
+    """Verify the signature only — no tenant existence check.
+
+    purge needs this: after a soft delete the tenant is `deleted`, so
+    current_user_id would 401 the very call that finishes the job. The token is
+    still cryptographically valid, and purge is idempotent and destructive only
+    for its own user_id.
+    """
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer token")
+    user_id = auth.verify_token(authorization.split(" ", 1)[1].strip())
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+    return user_id
+
+
 def _tenant_exists(user_id: str) -> bool:
     from backend import cache as cache_mod
 
@@ -129,6 +145,7 @@ def register(body: RegisterIn):
     # New tenant starts from a clean profile copy.
     save_profile(user_id, get_profile("default"))
     audit("register", user_id, username=body.username)
+    get_storage().users.record_audit(user_id, "register", {"username": body.username})
     return TokenOut(access_token=token, user_id=user_id)
 
 
@@ -139,6 +156,18 @@ def login(body: LoginIn):
         audit("login_failed", username=body.username)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     user_id = auth.verify_token(token)
+
+    # A soft-deleted account keeps its rows (recoverable) but must not be able
+    # to log back in — authenticate() only checks the password hash.
+    record = get_storage().users.get_record(user_id)
+    tenant_status = (record or {}).get("status", "active")
+    if tenant_status != "active":
+        audit("login_blocked", user_id, reason=tenant_status)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"账号状态为 {tenant_status}，无法登录",
+        )
+
     audit("login_success", user_id, username=body.username)
     return TokenOut(access_token=token, user_id=user_id)
 
@@ -186,32 +215,76 @@ def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
 
 @router.delete("/me")
 def delete_account(user_id: str = Depends(current_user_id)):
-    """Permanently delete the caller's account and everything under it.
+    """Soft-delete the caller's account.
 
-    user_id comes from the token, so there is no id to spoof — this can only
-    ever remove the caller's own tenant. Order matters: business data first,
-    then the credential, then the cache, so a failure halfway leaves an
-    account that can still log in and retry.
+    Two-stage on purpose. This call flips the tenant to `deleted`, which blocks
+    login and invalidates issued tokens immediately, but leaves every row in
+    place — a mistaken deletion is recoverable by an operator, and the audit
+    trail still points at real data. The irreversible part is POST /me/purge.
+
+    user_id comes from the token, so this can only ever affect the caller.
     """
     from backend import cache as cache_mod
     from backend.storage import get_storage
 
     storage = get_storage()
-    removed = storage.events.count(user_id)
+    record = storage.users.get_record(user_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    if record.get("status") == "deleted":
+        return {"deleted": True, "user_id": user_id, "already_deleted": True}
 
-    storage.events.replace(user_id, [])
-    storage.nutrition.clear(user_id)
-    storage.sleep.clear(user_id)
-    storage.conversations.clear(user_id)
-    storage.profiles.delete(user_id)
-    storage.users.delete_user(user_id)
+    event_count = storage.events.count(user_id)
+    storage.users.set_status(user_id, "deleted")
+    storage.users.record_audit(user_id, "account_deleted", {"events": event_count})
 
     cache_mod.invalidate_user(user_id)
     # Remember the deletion so already-issued tokens stop working immediately
     # rather than at expiry.
     cache_mod.set(f"tenant:exists:{user_id}", False, ttl=3600)
     _drop_agent(user_id)
-    return {"deleted": True, "user_id": user_id, "events_removed": removed}
+    return {
+        "deleted": True,
+        "soft": True,
+        "user_id": user_id,
+        "events_retained": event_count,
+        "next": "数据仍保留；如需不可恢复地清除，调用 POST /api/v2/me/purge",
+    }
+
+
+@router.post("/me/purge")
+def purge_account(user_id: str = Depends(_token_only)):
+    """Irreversibly erase the caller's data. Only valid after a soft delete.
+
+    Requiring the soft delete first is a guard against an accidental call:
+    by the time this runs, the account is already unusable, so the only thing
+    lost is the ability to recover.
+    """
+    from backend import cache as cache_mod
+    from backend.storage import get_storage
+
+    storage = get_storage()
+    record = storage.users.get_record(user_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="账号不存在")
+    if record.get("status") != "deleted":
+        raise HTTPException(
+            status_code=400,
+            detail="请先调用 DELETE /api/v2/me 注销，再执行物理清理",
+        )
+
+    removed = storage.events.count(user_id)
+    storage.events.replace(user_id, [])
+    storage.nutrition.clear(user_id)
+    storage.sleep.clear(user_id)
+    storage.conversations.clear(user_id)
+    storage.profiles.delete(user_id)
+    storage.users.purge(user_id)
+
+    cache_mod.invalidate_user(user_id)
+    cache_mod.set(f"tenant:exists:{user_id}", False, ttl=3600)
+    _drop_agent(user_id)
+    return {"purged": True, "user_id": user_id, "events_removed": removed}
 
 
 @router.get("/profile", response_model=ProfileOut)

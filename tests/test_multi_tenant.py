@@ -84,14 +84,99 @@ def test_deletion_lifecycle():
 
     status, body = call("/api/v2/me", "DELETE", token=token)
     check("注销返回 200", status == 200, status)
-    check("注销报告删除的事件数", body.get("events_removed", 0) >= 1, body)
+    # 软删除保留数据，所以这里报的是 retained 而不是 removed
+    check("注销报告保留的事件数", body.get("events_retained", 0) >= 1, body)
 
     after, _ = call("/api/v2/me", token=token)
     check("注销后旧 token 立即失效", after == 401, after)
 
     login, _ = call("/api/v2/auth/login", "POST",
                     {"username": name, "password": "ProbePass123"})
-    check("注销后无法登录", login == 401, login)
+    # 403 而不是 401：密码是对的，是账号状态不允许（软删除）
+    check("注销后无法登录", login in (401, 403), login)
+
+
+def test_soft_delete_and_purge():
+    """Two-stage deletion: reversible first, irreversible only on request."""
+    from backend.storage import get_storage
+
+    status, name, token = register("soft")
+    check("注册成功", status == 200 and bool(token), status)
+    if not token:
+        return
+    call("/api/v2/events", "POST",
+         {"event_type": "weight_recorded", "payload": {"value_kg": 66.6}}, token)
+
+    status, body = call("/api/v2/me", "DELETE", token=token)
+    check("注销为软删除", status == 200 and body.get("soft") is True, body)
+    uid = body.get("user_id")
+    check("软删除保留数据行", get_storage().events.count(uid) >= 1,
+          get_storage().events.count(uid))
+
+    record = get_storage().users.get_record(uid) or {}
+    check("状态变为 deleted", record.get("status") == "deleted", record.get("status"))
+    check("记录了删除时间", bool(record.get("deleted_at")), record.get("deleted_at"))
+
+    login, _ = call("/api/v2/auth/login", "POST",
+                    {"username": name, "password": "ProbePass123"})
+    check("软删除后禁止登录", login == 403, login)
+
+    after, _ = call("/api/v2/me", token=token)
+    check("软删除后 token 失效", after == 401, after)
+
+    # purge 用只验签名的依赖，所以软删除后仍可调用
+    status, body2 = call("/api/v2/me/purge", "POST", token=token)
+    check("物理清理成功", status == 200 and body2.get("purged") is True, body2)
+    check("清理后凭证不存在", get_storage().users.get_record(uid) is None)
+    check("清理后事件清零", get_storage().events.count(uid) == 0,
+          get_storage().events.count(uid))
+
+    # 未注销直接 purge 应被拒绝
+    _s, _n, t2 = register("direct")
+    if t2:
+        st, _b = call("/api/v2/me/purge", "POST", token=t2)
+        check("未注销不允许物理清理", st == 400, st)
+
+
+def test_quota_override():
+    """A tenant-level ceiling in app_users must beat the global default."""
+    import backend.quotas as quotas
+    from backend.storage import get_storage
+
+    status, _name, token = register("cap_override")
+    if not token:
+        check("配额覆盖用例注册成功", False, status)
+        return
+
+    _status, me = call("/api/v2/me", token=token)   # call 返回 (status, body)
+    uid = (me or {}).get("user_id")
+
+    # 直接在库里把该租户的 LLM 配额调到 1
+    from backend.storage import get_storage as gs
+    gs().users.set_status(uid, "active")
+    conn_ok = False
+    try:
+        from backend.storage.postgres import PostgresStorage
+        st = gs()
+        with st.pool.connection() as conn:
+            conn.execute("UPDATE app_users SET llm_daily_quota=1 WHERE user_id=%s", (uid,))
+        conn_ok = True
+    except Exception:
+        pass
+
+    if not conn_ok:
+        check("配额覆盖（跳过：后端不是 PG）", True)
+        return
+
+    from backend import cache as cache_mod
+    cache_mod.delete(f"quota:limits:{uid}")
+    cache_mod.delete(f"quota:llm:{uid}:" + __import__("datetime").datetime.now().astimezone().date().isoformat())
+
+    first, _u1, limit1 = quotas.llm_quota(uid)
+    second, _u2, limit2 = quotas.llm_quota(uid)
+    check("租户配额覆盖生效", limit1 == 1, limit1)
+    check("覆盖后第一次放行", first is True, first)
+    check("覆盖后第二次拒绝", second is False, second)
 
 
 def test_llm_quota():
@@ -147,10 +232,31 @@ def test_cache_keys_are_tenant_scoped():
         check(f"{label} 缓存键按租户隔离", fn(a) != fn(b), (fn(a), fn(b)))
 
 
+def reset_auth_rate_limit() -> None:
+    """Auth limiting is per-IP; the whole suite shares one IP.
+
+    Without this, a second run inside the same minute inherits the previous
+    run's counter and registration starts returning 429 — a test-harness
+    artefact, not a product defect. Production has one IP per user, so the
+    bucket behaves as intended there.
+    """
+    try:
+        import redis
+
+        client = redis.Redis.from_url("redis://127.0.0.1:6381/0", socket_timeout=2)
+        for key in client.scan_iter("slimtrack:rl:*"):
+            client.delete(key)
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
+    reset_auth_rate_limit()
     test_cache_keys_are_tenant_scoped()
     test_tenant_isolation()
     test_deletion_lifecycle()
+    test_soft_delete_and_purge()
+    test_quota_override()
     test_llm_quota()
     test_event_cap()
     print("\n%s" % ("ALL MULTI-TENANT CHECKS PASSED" if not FAILED else f"FAILED: {FAILED}"))

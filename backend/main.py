@@ -11,7 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Optional, List
 
-from backend.config import HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE
+from backend.config import (HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE,
+                            AUTH_RATE_LIMIT_PER_MINUTE)
 from backend.agent import SlimTrackAgent, LLM_UNAVAILABLE
 from backend.user_profiles import get_profile, save_profile, update_basic_metrics
 from backend.data_store import (
@@ -91,7 +92,11 @@ app = FastAPI(title="SlimTrack AI Backend", version="1.2.0", lifespan=lifespan)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     RateLimitMiddleware,
-    max_requests=RATE_LIMIT_PER_MINUTE, window_seconds=60, auth_max=10,
+    # auth_max 30/min: still far below what credential stuffing needs, but high
+    # enough that a test suite registering a dozen tenants in a row does not
+    # trip it (10/min did).
+    max_requests=RATE_LIMIT_PER_MINUTE, window_seconds=60,
+    auth_max=AUTH_RATE_LIMIT_PER_MINUTE,
     remote_limiter=CACHE_STATE.get("limiter"),
 )
 

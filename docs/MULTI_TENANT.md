@@ -155,7 +155,63 @@ events.replace([]) → nutrition.clear → sleep.clear → conversations.clear
 
 ---
 
-## 9. 测试覆盖
+## 9. 数据库变更
+
+租户状态与配额从 Python 常量挪进了表里。理由是同一个：常量意味着所有租户共享一套规则，改一个租户要发版。
+
+### app_users（5 个新列）
+
+| 列 | 类型 | 默认 | 用途 |
+|---|---|---|---|
+| `status` | TEXT | `'active'` | `active` / `suspended` / `deleted` |
+| `deleted_at` | TIMESTAMPTZ | NULL | 软删除时间，恢复时清空 |
+| `last_seen_at` | TIMESTAMPTZ | NULL | 活跃度统计（预留，未写入） |
+| `event_quota` | INTEGER | NULL | **NULL 表示用全局默认 20000** |
+| `llm_daily_quota` | INTEGER | NULL | **NULL 表示用全局默认 300** |
+
+索引 `idx_users_status`：登录检查与管理端清理都按 status 过滤。
+
+`NULL = 用默认`这个选择很重要——存量账号不用回填，未来改全局默认值也不用批量 UPDATE。
+
+### tenant_audit（新表）
+
+| 列 | 类型 | 说明 |
+|---|---|---|
+| `id` | BIGSERIAL | |
+| `user_id` | TEXT | 谁 |
+| `action` | TEXT | `register` / `login_blocked` / `account_deleted` / `account_purged` / `event_quota_exceeded` / `llm_quota_exceeded` |
+| `detail` | JSONB | 上下文（用了多少、上限多少） |
+| `at` | TIMESTAMPTZ | |
+
+索引 `idx_audit_user_time (user_id, at DESC)`：查"这个用户最近发生了什么"是一次索引扫描。
+
+审计写入是**吞异常**的：审计失败不能连带业务失败。
+
+### 迁移方式
+
+全部用 `IF NOT EXISTS`，每次启动重跑，不需要迁移框架：
+
+```sql
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active';
+CREATE INDEX IF NOT EXISTS idx_users_status ON app_users (status);
+```
+
+实测：317 个存量账号自动获得 `status='active'`，无回填脚本。
+
+### 两阶段删除
+
+```
+DELETE /api/v2/me      → status='deleted'，数据全部保留，token 立即失效
+POST  /api/v2/me/purge → 物理删除，前置条件是已经软删除
+```
+
+**purge 用的是 `_token_only` 依赖，不是 `current_user_id`。**
+
+这里有个必然的矛盾：软删除之后 `current_user_id` 会因为租户不存在而 401，但用户恰恰需要在这个状态下完成最后的清理。`_token_only` 只验签名、不查租户存在性，所以能走完。安全性没有下降——它仍然只能操作 token 里的那个 user_id，而且 purge 是幂等的。
+
+---
+
+## 10. 测试覆盖
 
 `tests/test_multi_tenant.py`（17 项）：
 

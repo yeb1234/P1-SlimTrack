@@ -122,6 +122,22 @@ class UserRepository(ABC):
     """Identity store. user_id is always generated server-side."""
 
     @abstractmethod
+    def get_record(self, user_id: str) -> Optional[dict]:
+        """Tenant row: status, quotas, timestamps. None when unknown."""
+
+    @abstractmethod
+    def set_status(self, user_id: str, status: str) -> None:
+        """active / suspended / deleted. Soft delete keeps data recoverable."""
+
+    @abstractmethod
+    def purge(self, user_id: str) -> None:
+        """Hard delete the credential row (irreversible)."""
+
+    @abstractmethod
+    def record_audit(self, user_id: str, action: str, detail: dict) -> None:
+        """Append a tenant-level audit entry."""
+
+    @abstractmethod
     def exists(self, user_id: str) -> bool:
         """Cheap tenant check — used to invalidate tokens after deletion."""
 
