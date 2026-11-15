@@ -8,8 +8,8 @@ from datetime import datetime
 from typing import Optional
 
 from .base import (
-    EventRepository, NutritionRepository, ProfileRepository, SleepRepository,
-    StorageBackend, UserRepository,
+    ConversationRepository, EventRepository, NutritionRepository, ProfileRepository,
+    SleepRepository, StorageBackend, UserRepository,
 )
 from .defaults import DEFAULT_PROFILE
 
@@ -18,10 +18,11 @@ PROFILES_DIR = os.path.join(BACKEND_DIR, "profiles")
 EVENTS_DIR = os.path.join(BACKEND_DIR, "data_api", "events")
 NUTRITION_DIR = os.path.join(BACKEND_DIR, "nutrition_logs")
 SLEEP_DIR = os.path.join(BACKEND_DIR, "sleep_logs")
+CONVERSATIONS_DIR = os.path.join(BACKEND_DIR, "data_api", "conversations")
 AUTH_DIR = os.path.join(BACKEND_DIR, "auth_db")
 AUTH_DB = os.path.join(AUTH_DIR, "users.sqlite3")
 
-for _d in (PROFILES_DIR, EVENTS_DIR, NUTRITION_DIR, SLEEP_DIR, AUTH_DIR):
+for _d in (PROFILES_DIR, EVENTS_DIR, NUTRITION_DIR, SLEEP_DIR, CONVERSATIONS_DIR, AUTH_DIR):
     os.makedirs(_d, exist_ok=True)
 
 # Serialises read-modify-write inside one process. The file backend is kept
@@ -131,6 +132,56 @@ class FileSleepRepository(_FileDailyLogRepository, SleepRepository):
     directory = SLEEP_DIR
 
 
+class FileConversationRepository(ConversationRepository):
+    def _path(self, user_id: str) -> str:
+        return os.path.join(CONVERSATIONS_DIR, f"{user_id}.json")
+
+    def _read(self, user_id: str) -> list[dict]:
+        path = self._path(user_id)
+        if not os.path.exists(path):
+            return []
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, list) else []
+        except json.JSONDecodeError:
+            return []
+
+    def _write(self, user_id: str, rows: list[dict]) -> None:
+        tmp = self._path(user_id) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(rows, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, self._path(user_id))
+
+    def append(self, user_id: str, role: str, content: str, keep: int = 60) -> dict:
+        entry = {"role": role, "content": content,
+                 "time": datetime.now().isoformat()}
+        with _LOCK:
+            rows = self._read(user_id)
+            rows.append(entry)
+            self._write(user_id, rows[-keep:] if keep else rows)
+        return entry
+
+    def append_many(self, user_id: str, messages: list[dict], keep: int = 60) -> None:
+        if not messages:
+            return
+        with _LOCK:
+            rows = self._read(user_id)
+            rows.extend(messages)
+            self._write(user_id, rows[-keep:] if keep else rows)
+
+    def list_recent(self, user_id: str, limit: int = 20) -> list[dict]:
+        rows = self._read(user_id)
+        return rows[-limit:] if limit else rows
+
+    def clear(self, user_id: str) -> None:
+        with _LOCK:
+            try:
+                os.remove(self._path(user_id))
+            except FileNotFoundError:
+                pass
+
+
 class FileUserRepository(UserRepository):
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(AUTH_DB)
@@ -184,6 +235,7 @@ class FileStorage(StorageBackend):
         self._users = FileUserRepository()
         self._nutrition = FileNutritionRepository()
         self._sleep = FileSleepRepository()
+        self._conversations = FileConversationRepository()
 
     @property
     def profiles(self) -> ProfileRepository:
@@ -196,6 +248,10 @@ class FileStorage(StorageBackend):
     @property
     def users(self) -> UserRepository:
         return self._users
+
+    @property
+    def conversations(self) -> ConversationRepository:
+        return self._conversations
 
     @property
     def nutrition(self) -> NutritionRepository:

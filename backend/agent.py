@@ -13,7 +13,9 @@ from backend.config import (
     MAX_TOKENS_DEFAULT, MAX_TOKENS_DETAILED, TEMPERATURE,
     ENABLE_THINKING, REASONING_EFFORT,
 )
-from backend.user_profiles import get_profile, add_conversation_entry, update_basic_metrics
+from backend.user_profiles import (
+    get_profile, add_conversation_entry, get_conversation_history, update_basic_metrics,
+)
 
 
 logger = logging.getLogger("slimtrack.agent")
@@ -218,9 +220,14 @@ class SlimTrackAgent:
         self._restore_history()
 
     def _restore_history(self):
-        """Load past conversation history from profile into memory."""
-        history = self.profile.get("conversation_history", [])
-        for entry in history[-10:]:  # last 10 turns for context
+        """Load the last few turns from the append-only conversation table."""
+        try:
+            history = get_conversation_history(self.user_id, limit=20)
+        except Exception:
+            logger.warning("conversation history unavailable for %s", self.user_id)
+            history = self.profile.get("conversation_history", [])[-20:]
+
+        for entry in history:
             role = entry.get("role", "user")
             content = entry.get("content", "")
             if role == "user":

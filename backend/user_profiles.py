@@ -5,9 +5,13 @@ the storage abstraction and invalidates cached profile/snapshot on writes.
 All public function signatures are unchanged, so callers need no edits.
 """
 
+import logging
+
 from backend import cache
 from backend.storage import get_storage
 from backend.storage.defaults import DEFAULT_PROFILE
+
+logger = logging.getLogger("slimtrack.profile")
 
 
 def get_profile(user_id: str = "default") -> dict:
@@ -25,16 +29,41 @@ def save_profile(user_id: str, data: dict):
     return result
 
 
+CONVERSATION_KEEP = 60          # ~30 turns
+
+
+def _migrate_legacy_history(user_id: str) -> None:
+    """Move the old JSONB array into the append-only table once.
+
+    Before this, history lived in `profile["conversation_history"]` and every
+    message rewrote the whole array. Existing installs still hold data there,
+    so move it on first write. append_many is a single transaction: it either
+    copies everything or nothing, which makes the "clear afterwards" step safe.
+    """
+    legacy = get_profile(user_id).get("conversation_history") or []
+    if not legacy:
+        return
+    try:
+        get_storage().conversations.append_many(user_id, legacy, keep=CONVERSATION_KEEP)
+    except Exception:
+        logger.warning("conversation migration failed for %s; will retry", user_id)
+        return
+    get_storage().profiles.merge(user_id, {"conversation_history": []})
+    cache.delete(cache.profile_key(user_id))
+    logger.info("migrated %d legacy conversation entries for %s", len(legacy), user_id)
+
+
 def add_conversation_entry(user_id: str, role: str, content: str):
-    profile = get_profile(user_id)
-    history = profile.get("conversation_history", [])
-    from datetime import datetime
-    history.append({"role": role, "content": content, "time": datetime.now().isoformat()})
-    max_hist = profile.get("max_history", 30)
-    if len(history) > max_hist:
-        history = history[-max_hist:]
-    profile["conversation_history"] = history
-    save_profile(user_id, {"conversation_history": history})
+    """Append one message. Atomic: no read-modify-write, safe under concurrency."""
+    _migrate_legacy_history(user_id)
+    return get_storage().conversations.append(
+        user_id, role, content, keep=CONVERSATION_KEEP
+    )
+
+
+def get_conversation_history(user_id: str = "default", limit: int = 20) -> list[dict]:
+    """Most recent `limit` messages, oldest first."""
+    return get_storage().conversations.list_recent(user_id, limit=limit)
 
 
 ALLOWED_METRIC_KEYS = (
