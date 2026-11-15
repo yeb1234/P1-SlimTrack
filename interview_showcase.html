@@ -305,6 +305,9 @@ CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
   <details><summary>Q8 · 缓存怎么保证一致性？热点 key 过期会不会打穿数据库？</summary>
     <p class="ans">一致性用 cache-aside：写库成功后才删缓存（不是先删），删 L1 + L2 两级，靠 TTL 兜底最终一致。打穿用 singleflight：同一 key 并发 miss 时只放一个请求回源，其余等它回填后直接读缓存——测试里 10 个并发只触发 1 次 loader。另外 L2 用 allkeys-lru 限制内存，缓存写失败只记日志不影响主流程，Redis 整体不可用时自动降级为 L1-only + 进程内限流，保证接口可用。</p></details>
 
+  <details><summary>Q10 · 讲一次你排查得最深的 bug</summary>
+    <p class="ans">上线前做全链路审计时，发现"运动建议"必现 503，但上游 LLM 明明返回 200。日志只有一行 empty response——模型没报错，只是什么都没输出。往上追发现：这个请求被判定成"短回复"，只给了 300 token；而提示词是"生成一份运动方案"，恰好不含代码里那几个"详细/分析/报告"关键词，于是推理模型在 300 token 内产不出完整答案就直接空了。修法是给调用方一个显式的 detailed 开关，不再靠关键词猜意图，并加"空回复时用大预算重试一次"的兜底。同一轮审计还用并发探针抓到两个数据丢失问题：营养日志 12 并发只存 5 条（无锁写 JSON 文件），画像 8 并发只保住 1 个字段（读-改-写覆盖），分别用迁 PG 和 JSONB 原子合并解决。</p></details>
+
   <details><summary>Q9 · 已经用应用层过滤 user_id 了，为什么还要 RLS？</summary>
     <p class="ans">纵深防御。应用层过滤靠人写对每条 SQL，一旦某个新接口忘加 where user_id 就是越权事故；RLS 把规则下沉到数据库，用 current_setting('app.current_user_id') 做策略，漏写条件也查不到别人的行。关键是踩过一个坑：表 owner 和超级用户默认绕过 RLS，所以必须 FORCE ROW LEVEL SECURITY，并且应用要用单独的非超管最小权限角色连接，DDL 才用 owner。现在 /ready 会直接报告 rls_enforced 是否为 true。</p></details>
 </div></section>

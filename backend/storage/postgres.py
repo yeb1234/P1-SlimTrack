@@ -20,7 +20,10 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Json
 from psycopg_pool import ConnectionPool
 
-from .base import EventRepository, ProfileRepository, StorageBackend, UserRepository
+from .base import (
+    EventRepository, NutritionRepository, ProfileRepository, SleepRepository,
+    StorageBackend, UserRepository,
+)
 from .defaults import DEFAULT_PROFILE
 from ..config import APP_DB_PASSWORD, APP_DB_ROLE, DATABASE_ADMIN_URL, DATABASE_URL
 
@@ -47,6 +50,31 @@ CREATE TABLE IF NOT EXISTS health_events (
 CREATE INDEX IF NOT EXISTS idx_events_user_type ON health_events (user_id, event_type, event_time DESC);
 CREATE INDEX IF NOT EXISTS idx_events_payload ON health_events USING GIN (payload);
 
+CREATE TABLE IF NOT EXISTS nutrition_logs (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    log_date   DATE NOT NULL,
+    meal_type  TEXT NOT NULL,
+    foods      JSONB NOT NULL DEFAULT '[]',
+    water_ml   INTEGER NOT NULL DEFAULT 0,
+    notes      TEXT DEFAULT '',
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_nutrition_user_date ON nutrition_logs (user_id, log_date DESC);
+
+CREATE TABLE IF NOT EXISTS sleep_logs (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     TEXT NOT NULL,
+    log_date    DATE NOT NULL,
+    sleep_hours REAL NOT NULL CHECK (sleep_hours > 0 AND sleep_hours <= 24),
+    quality     TEXT DEFAULT '',
+    bed_time    TEXT DEFAULT '',
+    wake_time   TEXT DEFAULT '',
+    notes       TEXT DEFAULT '',
+    created_at  TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_sleep_user_date ON sleep_logs (user_id, log_date DESC);
+
 CREATE TABLE IF NOT EXISTS app_users (
     user_id       TEXT PRIMARY KEY,
     username      TEXT UNIQUE NOT NULL,
@@ -61,6 +89,10 @@ ALTER TABLE health_events  ENABLE ROW LEVEL SECURITY;
 -- owner connection too (defence-in-depth even if app uses the owner role).
 ALTER TABLE user_profiles FORCE ROW LEVEL SECURITY;
 ALTER TABLE health_events  FORCE ROW LEVEL SECURITY;
+ALTER TABLE nutrition_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sleep_logs     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE nutrition_logs FORCE ROW LEVEL SECURITY;
+ALTER TABLE sleep_logs     FORCE ROW LEVEL SECURITY;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='user_profiles' AND policyname='tenant_isolation_profile') THEN
@@ -69,6 +101,14 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='health_events' AND policyname='tenant_isolation_events') THEN
     CREATE POLICY tenant_isolation_events ON health_events
+      USING (user_id = current_setting('app.current_user_id', true));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='nutrition_logs' AND policyname='tenant_isolation_nutrition') THEN
+    CREATE POLICY tenant_isolation_nutrition ON nutrition_logs
+      USING (user_id = current_setting('app.current_user_id', true));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='sleep_logs' AND policyname='tenant_isolation_sleep') THEN
+    CREATE POLICY tenant_isolation_sleep ON sleep_logs
       USING (user_id = current_setting('app.current_user_id', true));
   END IF;
 END $$;
@@ -86,7 +126,9 @@ BEGIN
   END IF;
 END $$;
 GRANT USAGE ON SCHEMA public TO {role};
-GRANT SELECT, INSERT, UPDATE, DELETE ON user_profiles, health_events, app_users TO {role};
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    user_profiles, health_events, app_users, nutrition_logs, sleep_logs TO {role};
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {role};
 """
 
 
@@ -114,18 +156,25 @@ class PostgresProfileRepository(_BaseRepo, ProfileRepository):
             return merged
         return {**DEFAULT_PROFILE, "created_at": datetime.now().isoformat()}
 
-    def save(self, user_id: str, data: dict) -> dict:
-        existing = self.get(user_id)
-        existing.update(data)
-        existing["updated_at"] = datetime.now().isoformat()
+    def merge(self, user_id: str, patch: dict) -> dict:
+        """Atomic partial update: `data || patch` in one statement.
+
+        Doing get() -> mutate -> save() in Python would lose concurrent
+        updates (each writer would write back its own stale snapshot).
+        """
+        patch = {k: v for k, v in patch.items() if k != "user_id"}
+        full = {**DEFAULT_PROFILE, **patch}      # only used on first insert
         with self.tenant(user_id) as conn:
-            conn.execute(
+            row = conn.execute(
                 """INSERT INTO user_profiles (user_id, data, updated_at)
                    VALUES (%s, %s, now())
-                   ON CONFLICT (user_id) DO UPDATE SET data=EXCLUDED.data, updated_at=now()""",
-                (user_id, Json(existing)),
-            )
-        return existing
+                   ON CONFLICT (user_id) DO UPDATE
+                     SET data = user_profiles.data || %s::jsonb,
+                         updated_at = now()
+                   RETURNING data""",
+                (user_id, Json(full), Json(patch)),
+            ).fetchone()
+        return row["data"]
 
 
 class PostgresEventRepository(_BaseRepo, EventRepository):
@@ -169,6 +218,61 @@ class PostgresEventRepository(_BaseRepo, EventRepository):
                         e["created_at"],
                     ),
                 )
+
+
+class _PostgresDailyLogRepository(_BaseRepo):
+    table = ""
+
+    def _shape(self, row: dict) -> dict:
+        out = dict(row)
+        out["date"] = out.pop("log_date").isoformat()
+        created = out.get("created_at")
+        out["time"] = created.isoformat() if created else ""
+        out.pop("created_at", None)
+        out.pop("id", None)
+        return out
+
+    def list_by_date(self, user_id: str, date: str) -> list[dict]:
+        with self.tenant(user_id) as conn:
+            rows = conn.execute(
+                f"""SELECT * FROM {self.table}
+                    WHERE user_id=%s AND log_date=%s ORDER BY created_at""",
+                (user_id, date),
+            ).fetchall()
+        return [self._shape(r) for r in rows]
+
+
+class PostgresNutritionRepository(_PostgresDailyLogRepository, NutritionRepository):
+    table = "nutrition_logs"
+
+    def append(self, user_id: str, entry: dict) -> dict:
+        with self.tenant(user_id) as conn:
+            row = conn.execute(
+                """INSERT INTO nutrition_logs (user_id, log_date, meal_type, foods, water_ml, notes)
+                   VALUES (%s,%s,%s,%s,%s,%s)
+                   RETURNING *""",
+                (user_id, entry["date"], entry["meal_type"],
+                 Json(entry.get("foods") or []), int(entry.get("water_ml") or 0),
+                 entry.get("notes", "")),
+            ).fetchone()
+        return self._shape(row)
+
+
+class PostgresSleepRepository(_PostgresDailyLogRepository, SleepRepository):
+    table = "sleep_logs"
+
+    def append(self, user_id: str, entry: dict) -> dict:
+        with self.tenant(user_id) as conn:
+            row = conn.execute(
+                """INSERT INTO sleep_logs
+                   (user_id, log_date, sleep_hours, quality, bed_time, wake_time, notes)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s)
+                   RETURNING *""",
+                (user_id, entry["date"], float(entry["sleep_hours"]),
+                 entry.get("quality", ""), entry.get("bed_time", ""),
+                 entry.get("wake_time", ""), entry.get("notes", "")),
+            ).fetchone()
+        return self._shape(row)
 
 
 class PostgresUserRepository(UserRepository):
@@ -249,6 +353,14 @@ class PostgresStorage(StorageBackend):
     @property
     def users(self) -> UserRepository:
         return PostgresUserRepository(self.pool)
+
+    @property
+    def nutrition(self) -> NutritionRepository:
+        return PostgresNutritionRepository(self.pool)
+
+    @property
+    def sleep(self) -> SleepRepository:
+        return PostgresSleepRepository(self.pool)
 
     def health(self) -> dict:
         try:

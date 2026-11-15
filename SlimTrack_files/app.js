@@ -719,6 +719,18 @@ function buildIsoFromLocalDate(dateStr) {
   return dateStr ? `${dateStr}T12:00:00+08:00` : new Date().toISOString();
 }
 
+let _lastSyncWarnAt = 0;
+function notifySyncFailure(label) {
+  // Local state is already saved, so this is a warning, not an error.
+  // Throttled: a flaky network shouldn't spam a toast per keystroke.
+  const now = Date.now();
+  if (now - _lastSyncWarnAt < 8000) return;
+  _lastSyncWarnAt = now;
+  if (typeof toast === 'function') {
+    toast(`${label}未同步到服务器，本地记录已保留`);
+  }
+}
+
 async function appendStructuredEvent(eventType, payload, options = {}) {
   const body = {
     user_id: options.userId || getApiUserId(),
@@ -730,19 +742,21 @@ async function appendStructuredEvent(eventType, payload, options = {}) {
   if (options.confidence !== undefined) body.confidence = options.confidence;
   if (options.warnings) body.warnings = options.warnings;
   try {
-    await fetch('/api/v1/users/events', {
+    const res = await fetch('/api/v1/users/events', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     console.warn('Structured event sync skipped:', eventType, err);
+    notifySyncFailure('健康事件');
   }
 }
 
 async function syncSleepToBackend(date, hours, quality, bedTime, wakeTime) {
   try {
-    await fetch('/sleep-log', {
+    const res = await fetch('/sleep-log', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -754,18 +768,20 @@ async function syncSleepToBackend(date, hours, quality, bedTime, wakeTime) {
         wake_time: wakeTime || ''
       })
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     console.warn('Sleep backend sync skipped:', err);
+    notifySyncFailure('睡眠记录');
   }
 }
 
 async function syncFoodDislikesToBackend() {
   const raw = state.foodDislikes || '';
-  if (!raw.trim()) return;
+  // Empty list MUST also be pushed: otherwise clearing a dislike never reaches
+  // the backend and the old entry keeps influencing AI advice.
   const items = raw.split(/[,，、;；\n]+/).map(s => s.trim()).filter(Boolean);
-  if (items.length === 0) return;
   try {
-    await fetch('/api/v1/users/dietary-preferences', {
+    const res = await fetch('/api/v1/users/dietary-preferences', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -773,14 +789,16 @@ async function syncFoodDislikesToBackend() {
         food_dislikes: items.map(food => ({ food, substitute: '', reason: '' }))
       })
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     console.warn('Food dislikes sync skipped:', err);
+    notifySyncFailure('饮食偏好');
   }
 }
 
 async function syncNutritionToBackend(date, mealType, foods, waterMl) {
   try {
-    await fetch('/nutrition-log', {
+    const res = await fetch('/nutrition-log', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -791,8 +809,10 @@ async function syncNutritionToBackend(date, mealType, foods, waterMl) {
         water_ml: waterMl || 0
       })
     });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     console.warn('Nutrition backend sync skipped:', err);
+    notifySyncFailure('饮食记录');
   }
 }
 

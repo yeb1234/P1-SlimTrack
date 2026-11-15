@@ -22,6 +22,17 @@ from backend.data_store import (
 )
 from backend.security import RateLimitMiddleware, SecurityHeadersMiddleware
 from backend.cache.bootstrap import init_cache
+from backend.storage import get_storage
+from datetime import date as _date
+
+
+def _require_iso_date(value: str, field: str = "date") -> str:
+    """Reject malformed dates at the edge instead of storing junk rows."""
+    try:
+        _date.fromisoformat(value)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=f"{field} must be YYYY-MM-DD")
+    return value
 
 # Bootstrap cache tiers first: the rate limiter shares the Redis connection
 # so quotas stay consistent across replicas. Degrades to L1-only if Redis is down.
@@ -51,15 +62,9 @@ app.add_middleware(
 from backend.api_v2 import router as v2_router
 app.include_router(v2_router)
 
-# Agent instances cache (user_id -> agent)
-_agents: dict[str, SlimTrackAgent] = {}
-
-
-def get_agent(user_id: str = "default") -> SlimTrackAgent:
-    """Get or create agent for the given user."""
-    if user_id not in _agents:
-        _agents[user_id] = SlimTrackAgent(user_id)
-    return _agents[user_id]
+# Agent instances: bounded TTL+LRU registry shared with api_v2
+from backend.agent_cache import get_agent
+from backend import agent_cache
 
 
 # ─── Request/Response Models ───
@@ -148,87 +153,48 @@ class NutritionEntry(BaseModel):
     water_ml: int = 0
     notes: str = ""
 
+def _nutrition_totals(entries: list[dict]) -> dict:
+    def food_sum(key):
+        return sum(
+            sum(float(f.get(key) or 0) for f in e.get("foods") or [])
+            for e in entries
+        )
+    return {
+        "kcal": round(food_sum("kcal")),
+        "protein": round(food_sum("protein"), 1),
+        "carbs": round(food_sum("carbs"), 1),
+        "fat": round(food_sum("fat"), 1),
+        "water_ml": sum(int(e.get("water_ml") or 0) for e in entries),
+    }
+
+
 @app.post("/nutrition-log")
 def log_nutrition(entry: NutritionEntry):
-    """Log a meal/nutrition entry."""
+    """Log a meal/nutrition entry (Postgres-backed, atomic per row)."""
     if not entry.foods and entry.water_ml <= 0:
         raise HTTPException(status_code=400, detail="foods list cannot be empty unless water_ml is set")
-    import os, json
-    nutrition_dir = os.path.join(os.path.dirname(__file__), "nutrition_logs")
-    os.makedirs(nutrition_dir, exist_ok=True)
-    filepath = os.path.join(nutrition_dir, f"{entry.user_id}.json")
-    
-    logs = []
-    if os.path.exists(filepath):
-        with open(filepath, "r", encoding="utf-8") as f:
-            logs = json.load(f)
-    
-    logs.append({
+    _require_iso_date(entry.date)
+    if entry.water_ml < 0:
+        raise HTTPException(status_code=400, detail="water_ml must be >= 0")
+
+    get_storage().nutrition.append(entry.user_id, {
         "date": entry.date,
         "meal_type": entry.meal_type,
         "foods": entry.foods,
         "water_ml": entry.water_ml,
         "notes": entry.notes,
-        "time": __import__("datetime").datetime.now().isoformat()
     })
-    
-    with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(logs, f, ensure_ascii=False, indent=2)
-    
-    # Calculate daily totals
-    today_entries = [l for l in logs if l["date"] == entry.date]
-    total_kcal = sum(sum(f.get("kcal", 0) for f in e["foods"]) for e in today_entries)
-    total_water = sum(e.get("water_ml", 0) for e in today_entries)
-    total_protein = sum(sum(f.get("protein", 0) for f in e["foods"]) for e in today_entries)
-    total_carbs = sum(sum(f.get("carbs", 0) for f in e["foods"]) for e in today_entries)
-    total_fat = sum(sum(f.get("fat", 0) for f in e["foods"]) for e in today_entries)
-    
-    return {
-        "success": True,
-        "daily_summary": {
-            "kcal": total_kcal,
-            "protein": total_protein,
-            "carbs": total_carbs,
-            "fat": total_fat,
-            "water_ml": total_water
-        }
-    }
+    entries = get_storage().nutrition.list_by_date(entry.user_id, entry.date)
+    return {"success": True, "daily_summary": _nutrition_totals(entries)}
 
 @app.get("/nutrition-summary")
 def get_nutrition_summary(user_id: str = "default", date: str = ""):
     """Get nutrition summary for a specific date."""
-    import os, json
-    from datetime import date as dt_date
     if not date:
-        date = dt_date.today().isoformat()
-    
-    nutrition_dir = os.path.join(os.path.dirname(__file__), "nutrition_logs")
-    filepath = os.path.join(nutrition_dir, f"{user_id}.json")
-    
-    if not os.path.exists(filepath):
-        return {"success": True, "entries": [], "daily_summary": {"kcal": 0, "protein": 0, "carbs": 0, "fat": 0, "water_ml": 0}}
-    
-    with open(filepath, "r", encoding="utf-8") as f:
-        logs = json.load(f)
-    
-    today_entries = [l for l in logs if l["date"] == date]
-    total_kcal = sum(sum(f.get("kcal", 0) for f in e["foods"]) for e in today_entries)
-    total_water = sum(e.get("water_ml", 0) for e in today_entries)
-    total_protein = sum(sum(f.get("protein", 0) for f in e["foods"]) for e in today_entries)
-    total_carbs = sum(sum(f.get("carbs", 0) for f in e["foods"]) for e in today_entries)
-    total_fat = sum(sum(f.get("fat", 0) for f in e["foods"]) for e in today_entries)
-    
-    return {
-        "success": True,
-        "entries": today_entries,
-        "daily_summary": {
-            "kcal": total_kcal,
-            "protein": total_protein,
-            "carbs": total_carbs,
-            "fat": total_fat,
-            "water_ml": total_water
-        }
-    }
+        date = _date.today().isoformat()
+    _require_iso_date(date)
+    entries = get_storage().nutrition.list_by_date(user_id, date)
+    return {"success": True, "entries": entries, "daily_summary": _nutrition_totals(entries)}
 
 
 # ─── SLEEP LOG ───
@@ -241,80 +207,43 @@ class SleepEntry(BaseModel):
     wake_time: str = ""  # HH:MM
     notes: str = ""
 
+def _sleep_summary(entries: list[dict]) -> dict:
+    latest = entries[-1] if entries else {}
+    return {
+        "sleep_hours": latest.get("sleep_hours", 0),
+        "quality": latest.get("quality", ""),
+        "bed_time": latest.get("bed_time", ""),
+        "wake_time": latest.get("wake_time", ""),
+        "entries_today": len(entries),
+    }
+
+
 @app.post("/sleep-log")
 def log_sleep(entry: SleepEntry):
-    """Log a sleep entry."""
+    """Log a sleep entry (Postgres-backed)."""
     if entry.sleep_hours <= 0 or entry.sleep_hours > 24:
         raise HTTPException(status_code=400, detail="sleep_hours must be 0-24")
-    import os, json
-    sleep_dir = os.path.join(os.path.dirname(__file__), "sleep_logs")
-    os.makedirs(sleep_dir, exist_ok=True)
-    filepath = os.path.join(sleep_dir, f"{entry.user_id}.json")
+    _require_iso_date(entry.date)
 
-    logs = []
-    if os.path.exists(filepath):
-        with open(filepath, "r", encoding="utf-8") as f:
-            logs = json.load(f)
-
-    logs.append({
+    get_storage().sleep.append(entry.user_id, {
         "date": entry.date,
         "sleep_hours": entry.sleep_hours,
         "quality": entry.quality,
         "bed_time": entry.bed_time,
         "wake_time": entry.wake_time,
         "notes": entry.notes,
-        "time": __import__("datetime").datetime.now().isoformat()
     })
-
-    with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(logs, f, ensure_ascii=False, indent=2)
-
-    # Calculate daily summary (latest entry for the date)
-    today_entries = [l for l in logs if l["date"] == entry.date]
-    latest = today_entries[-1] if today_entries else {}
-
-    return {
-        "success": True,
-        "sleep_summary": {
-            "sleep_hours": latest.get("sleep_hours", 0),
-            "quality": latest.get("quality", ""),
-            "bed_time": latest.get("bed_time", ""),
-            "wake_time": latest.get("wake_time", ""),
-            "entries_today": len(today_entries)
-        }
-    }
+    entries = get_storage().sleep.list_by_date(entry.user_id, entry.date)
+    return {"success": True, "sleep_summary": _sleep_summary(entries)}
 
 @app.get("/sleep-summary")
 def get_sleep_summary(user_id: str = "default", date: str = ""):
     """Get sleep summary for a specific date."""
-    import os, json
-    from datetime import date as dt_date
     if not date:
-        date = dt_date.today().isoformat()
-
-    sleep_dir = os.path.join(os.path.dirname(__file__), "sleep_logs")
-    filepath = os.path.join(sleep_dir, f"{user_id}.json")
-
-    if not os.path.exists(filepath):
-        return {"success": True, "entries": [], "sleep_summary": {"sleep_hours": 0, "quality": "", "bed_time": "", "wake_time": ""}}
-
-    with open(filepath, "r", encoding="utf-8") as f:
-        logs = json.load(f)
-
-    today_entries = [l for l in logs if l["date"] == date]
-    latest = today_entries[-1] if today_entries else {}
-
-    return {
-        "success": True,
-        "entries": today_entries,
-        "sleep_summary": {
-            "sleep_hours": latest.get("sleep_hours", 0),
-            "quality": latest.get("quality", ""),
-            "bed_time": latest.get("bed_time", ""),
-            "wake_time": latest.get("wake_time", ""),
-            "entries_today": len(today_entries)
-        }
-    }
+        date = _date.today().isoformat()
+    _require_iso_date(date)
+    entries = get_storage().sleep.list_by_date(user_id, date)
+    return {"success": True, "entries": entries, "sleep_summary": _sleep_summary(entries)}
 
 
 # ─── WEIGHT RECOMMENDATION ───
@@ -470,7 +399,7 @@ def ai_health_report(req: ReportRequest):
     if req.base_report:
         prompt = f"{prompt}\n\n[普通报告基底]\n{req.base_report}"
 
-    result = agent.chat(prompt)
+    result = agent.chat(prompt, detailed=True)
     reply = result["reply"]
     if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
         raise HTTPException(status_code=503, detail="AI service unavailable or empty response")
@@ -484,14 +413,15 @@ class ExerciseRequest(BaseModel):
 @app.post("/exercise-advice")
 def exercise_advice(req: ExerciseRequest):
     """Get AI-powered exercise recommendations."""
-    if req.user_id not in _agents:
-        _agents[req.user_id] = SlimTrackAgent(req.user_id)
-    agent = _agents[req.user_id]
+    agent = get_agent(req.user_id)
     
     prompt = "请根据我的身体数据和运动喜好，生成一份专业的运动方案建议。包括：本周运动计划、推荐运动类型、强度建议、卡路里消耗预估和注意事项。同时考虑我的活动水平和减重速度目标。"
-    
-    result = agent.chat(prompt)
-    return {"success": True, "advice": result["reply"]}
+
+    result = agent.chat(prompt, detailed=True)
+    reply = (result.get("reply") or "").strip()
+    if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
+        raise HTTPException(status_code=503, detail="AI service unavailable")
+    return {"success": True, "advice": reply}
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -499,20 +429,12 @@ def chat(req: ChatRequest):
     """Process a chat message with the AI agent."""
     agent = get_agent(req.user_id)
 
-    # Sync metrics if provided
+    # sync_metrics already refreshes the in-memory profile — no extra DB read.
     if req.metrics:
         agent.sync_metrics(req.metrics)
 
-    # If agent profile is stale (user changed data via frontend), refresh
-    if req.metrics and "weight" in req.metrics:
-        agent.refresh_profile()
-
-    # Enhance message with user_context if provided (e.g. today's diet/water logs)
-    message = req.message
-    if req.user_context:
-        message = f"[用户当前数据]\n{req.user_context}\n\n[用户消息]\n{req.message}"
-
-    result = agent.chat(message)
+    # Context goes to the prompt for this turn only (not into stored history).
+    result = agent.chat(req.message, context=req.user_context)
     return ChatResponse(reply=result["reply"], action=result.get("action"))
 
 
@@ -528,8 +450,7 @@ def save_user_profile(req: ProfileRequest):
     """Save user profile data (preferences, habits, etc.)."""
     profile = save_profile(req.user_id, req.data)
     # Refresh agent cache
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return ProfileResponse(success=True, profile=profile)
 
 
@@ -537,8 +458,7 @@ def save_user_profile(req: ProfileRequest):
 def sync_metrics(req: ProfileRequest):
     """Sync basic metrics from frontend (weight, goal, bmi, etc.)."""
     profile = update_basic_metrics(req.user_id, req.data)
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return ProfileResponse(success=True, profile=profile)
 
 
@@ -560,8 +480,7 @@ def get_user_profile_section(user_id: str):
 def update_user_profile_section(req: DataSectionRequest):
     """Update basic user information, e.g. name, gender, age, height."""
     profile = update_profile_section(req.user_id, "profile", req.data)
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return {"success": True, "profile": profile}
 
 
@@ -576,8 +495,7 @@ def get_user_body_state(user_id: str):
 def update_user_body_state(req: DataSectionRequest):
     """Update current body metrics and target state."""
     profile = update_profile_section(req.user_id, "body_state", req.data)
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return {"success": True, "profile": profile}
 
 
@@ -592,8 +510,7 @@ def get_user_habits(user_id: str):
 def update_user_habits(req: DataSectionRequest):
     """Update preferences, habits, and reusable personalization data."""
     profile = update_profile_section(req.user_id, "habits", req.data)
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return {"success": True, "profile": profile}
 
 
@@ -640,8 +557,7 @@ def update_dietary_preferences(req: DietaryPrefRequest):
         update_data["dietary_restrictions"] = req.dietary_restrictions
 
     profile = save_profile(req.user_id, update_data)
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return {"success": True, "profile": profile}
 
 @app.post("/api/v1/users/food-dislike")
@@ -649,37 +565,38 @@ def add_food_dislike(req: FoodItem, user_id: str = "default"):
     """Add a single food dislike/substitution."""
     profile = get_profile(user_id)
     dislikes = profile.get("food_dislikes", [])
+    # Tolerate legacy entries stored as plain strings.
+    dislikes = [{"food": d} if isinstance(d, str) else d for d in dislikes if d]
     # Avoid duplicates
     for d in dislikes:
-        if d["food"] == req.food:
+        if d.get("food") == req.food:
             d["substitute"] = req.substitute
             d["reason"] = req.reason
             save_profile(user_id, {"food_dislikes": dislikes})
-            if user_id in _agents:
-                _agents[user_id].refresh_profile()
+            agent_cache.refresh(user_id)
             return {"success": True, "food_dislikes": dislikes}
     dislikes.append(req.dict())
     save_profile(user_id, {"food_dislikes": dislikes})
-    if user_id in _agents:
-        _agents[user_id].refresh_profile()
+    agent_cache.refresh(user_id)
     return {"success": True, "food_dislikes": dislikes}
 
 @app.delete("/api/v1/users/food-dislike/{food}")
 def remove_food_dislike(food: str, user_id: str = "default"):
     """Remove a food dislike by food name."""
     profile = get_profile(user_id)
-    dislikes = [d for d in profile.get("food_dislikes", []) if d["food"] != food]
+    dislikes = [
+        d for d in profile.get("food_dislikes", [])
+        if (d.get("food") if isinstance(d, dict) else str(d)) != food
+    ]
     save_profile(user_id, {"food_dislikes": dislikes})
-    if user_id in _agents:
-        _agents[user_id].refresh_profile()
+    agent_cache.refresh(user_id)
     return {"success": True, "food_dislikes": dislikes}
 
 @app.post("/api/v1/users/events")
 def create_user_event(req: UserEventRequest):
     """Append a structured user event for downstream product reuse."""
     event = append_event(req.user_id, req.dict())
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return {"success": True, "event": event}
 
 
@@ -690,8 +607,7 @@ def create_user_events_batch(req: UserEventsBatchRequest):
     for raw_event in req.events:
         event_data = {**raw_event, "user_id": req.user_id}
         stored.append(append_event(req.user_id, event_data))
-    if req.user_id in _agents:
-        _agents[req.user_id].refresh_profile()
+    agent_cache.refresh(req.user_id)
     return {"success": True, "events": stored}
 
 
