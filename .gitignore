@@ -1,0 +1,25 @@
+# Runtime data (rebuild via seed_demo.py / frontend actions)
+backend/profiles/*.json
+backend/data_api/events/*.json
+backend/nutrition_logs/*.json
+backend/sleep_logs/*.json
+
+# Secrets and local environment
+.env
+backend/.env
+*.env
+!backend/.env.example
+
+# Local MCP / IDE configs with absolute paths
+.mcp.json
+mcp_claude_desktop_config.json
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
