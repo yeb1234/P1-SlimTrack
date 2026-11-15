@@ -76,6 +76,32 @@ class EventRepository(ABC):
         ...
 
 
+class ConversationRepository(ABC):
+    """Append-only chat log.
+
+    Kept separate from the profile on purpose: chat is an event stream, and
+    storing it as a JSONB array inside the profile meant every message rewrote
+    the whole array (read-modify-write), losing concurrent appends and costing
+    four round trips per turn.
+    """
+
+    @abstractmethod
+    def append(self, user_id: str, role: str, content: str, keep: int = 60) -> dict:
+        ...
+
+    @abstractmethod
+    def append_many(self, user_id: str, messages: list[dict], keep: int = 60) -> None:
+        ...
+
+    @abstractmethod
+    def list_recent(self, user_id: str, limit: int = 20) -> list[dict]:
+        ...
+
+    @abstractmethod
+    def clear(self, user_id: str) -> None:
+        ...
+
+
 class UserRepository(ABC):
     """Identity store. user_id is always generated server-side."""
 
@@ -110,6 +136,11 @@ class StorageBackend(ABC):
     @property
     @abstractmethod
     def users(self) -> UserRepository:
+        ...
+
+    @property
+    @abstractmethod
+    def conversations(self) -> ConversationRepository:
         ...
 
     @property

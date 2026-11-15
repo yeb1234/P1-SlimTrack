@@ -21,8 +21,8 @@ from psycopg.types.json import Json
 from psycopg_pool import ConnectionPool
 
 from .base import (
-    EventRepository, NutritionRepository, ProfileRepository, SleepRepository,
-    StorageBackend, UserRepository,
+    ConversationRepository, EventRepository, NutritionRepository, ProfileRepository,
+    SleepRepository, StorageBackend, UserRepository,
 )
 from .defaults import DEFAULT_PROFILE
 from ..config import (
@@ -78,6 +78,15 @@ CREATE TABLE IF NOT EXISTS sleep_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_sleep_user_date ON sleep_logs (user_id, log_date DESC);
 
+CREATE TABLE IF NOT EXISTS conversation_messages (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    TEXT NOT NULL,
+    role       TEXT NOT NULL,
+    content    TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_conversation_user ON conversation_messages (user_id, id DESC);
+
 CREATE TABLE IF NOT EXISTS app_users (
     user_id       TEXT PRIMARY KEY,
     username      TEXT UNIQUE NOT NULL,
@@ -96,6 +105,8 @@ ALTER TABLE nutrition_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sleep_logs     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE nutrition_logs FORCE ROW LEVEL SECURITY;
 ALTER TABLE sleep_logs     FORCE ROW LEVEL SECURITY;
+ALTER TABLE conversation_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversation_messages FORCE ROW LEVEL SECURITY;
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='user_profiles' AND policyname='tenant_isolation_profile') THEN
@@ -114,6 +125,10 @@ BEGIN
     CREATE POLICY tenant_isolation_sleep ON sleep_logs
       USING (user_id = current_setting('app.current_user_id', true));
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename='conversation_messages' AND policyname='tenant_isolation_conversation') THEN
+    CREATE POLICY tenant_isolation_conversation ON conversation_messages
+      USING (user_id = current_setting('app.current_user_id', true));
+  END IF;
 END $$;
 """
 
@@ -130,7 +145,8 @@ BEGIN
 END $$;
 GRANT USAGE ON SCHEMA public TO {role};
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-    user_profiles, health_events, app_users, nutrition_logs, sleep_logs TO {role};
+    user_profiles, health_events, app_users, nutrition_logs, sleep_logs,
+    conversation_messages TO {role};
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {role};
 """
 
@@ -301,6 +317,72 @@ class PostgresSleepRepository(_PostgresDailyLogRepository, SleepRepository):
         return self._shape(row)
 
 
+class PostgresConversationRepository(_BaseRepo, ConversationRepository):
+    @staticmethod
+    def _shape(row: dict) -> dict:
+        created = row.get("created_at")
+        return {
+            "role": row["role"],
+            "content": row["content"],
+            "time": created.isoformat() if created else "",
+        }
+
+    @staticmethod
+    def _trim(conn, user_id: str, keep: int) -> None:
+        if keep <= 0:
+            return
+        # Drop everything older than the newest `keep` rows. If there is no row
+        # at OFFSET keep the subquery is NULL and the comparison removes nothing.
+        conn.execute(
+            """DELETE FROM conversation_messages
+               WHERE user_id=%s AND id <= (
+                   SELECT id FROM conversation_messages
+                   WHERE user_id=%s ORDER BY id DESC OFFSET %s LIMIT 1
+               )""",
+            (user_id, user_id, keep),
+        )
+
+    def append(self, user_id: str, role: str, content: str, keep: int = 60) -> dict:
+        with self.tenant(user_id) as conn:
+            row = conn.execute(
+                """INSERT INTO conversation_messages (user_id, role, content)
+                   VALUES (%s,%s,%s)
+                   RETURNING role, content, created_at""",
+                (user_id, role, content),
+            ).fetchone()
+            self._trim(conn, user_id, keep)
+        return self._shape(row)
+
+    def append_many(self, user_id: str, messages: list[dict], keep: int = 60) -> None:
+        if not messages:
+            return
+        rows = [
+            (user_id, str(m.get("role") or "user"), str(m.get("content") or ""))
+            for m in messages
+        ]
+        with self.tenant(user_id) as conn:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    """INSERT INTO conversation_messages (user_id, role, content)
+                       VALUES (%s,%s,%s)""",
+                    rows,
+                )
+            self._trim(conn, user_id, keep)
+
+    def list_recent(self, user_id: str, limit: int = 20) -> list[dict]:
+        with self.tenant(user_id) as conn:
+            rows = conn.execute(
+                """SELECT role, content, created_at FROM conversation_messages
+                   WHERE user_id=%s ORDER BY id DESC LIMIT %s""",
+                (user_id, max(1, int(limit))),
+            ).fetchall()
+        return [self._shape(r) for r in reversed(rows)]   # oldest -> newest
+
+    def clear(self, user_id: str) -> None:
+        with self.tenant(user_id) as conn:
+            conn.execute("DELETE FROM conversation_messages WHERE user_id=%s", (user_id,))
+
+
 class PostgresUserRepository(UserRepository):
     """Identity lookup is global (login by username), so no RLS here."""
 
@@ -383,6 +465,10 @@ class PostgresStorage(StorageBackend):
     @property
     def users(self) -> UserRepository:
         return PostgresUserRepository(self.pool)
+
+    @property
+    def conversations(self) -> ConversationRepository:
+        return PostgresConversationRepository(self.pool)
 
     @property
     def nutrition(self) -> NutritionRepository:
