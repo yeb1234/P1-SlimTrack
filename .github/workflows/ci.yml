@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: ["feature/**", "fix/**", "main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: slimtrack
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d slimtrack"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+
+    env:
+      # Owner connection = CI's superuser; the app role is created by bootstrap.
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/slimtrack
+      DATABASE_URL: postgresql://slimtrack_app:slimtrack_app_pw@localhost:5432/slimtrack
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-only-secret-not-for-production
+      # LLM key intentionally absent: the LLM suites are skipped in CI.
+      LLM_API_KEY: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Start API
+        run: |
+          uvicorn backend.main:app --host 127.0.0.1 --port 8001 > /tmp/api.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8001/health > /dev/null; then
+              echo "API is up"; break
+            fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8001/health || (cat /tmp/api.log && exit 1)
+
+      - name: Run all suites (LLM skipped)
+        run: python run_tests.py
+
+      - name: Show API log on failure
+        if: failure()
+        run: tail -100 /tmp/api.log
