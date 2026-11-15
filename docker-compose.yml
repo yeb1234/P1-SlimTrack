@@ -1,0 +1,22 @@
+services:
+  slimtrack-mcp:
+    build: .
+    container_name: slimtrack-mcp
+    ports:
+      - "8001:8001"
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://token.sensenova.cn/v1}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+    volumes:
+      - slimtrack_mcp_profiles:/app/backend/profiles
+      - slimtrack_mcp_events:/app/backend/data_api/events
+      - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
+      - slimtrack_mcp_sleep:/app/backend/sleep_logs
+    restart: unless-stopped
+
+volumes:
+  slimtrack_mcp_profiles:
+  slimtrack_mcp_events:
+  slimtrack_mcp_nutrition:
+  slimtrack_mcp_sleep:
