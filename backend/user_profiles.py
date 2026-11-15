@@ -37,17 +37,23 @@ def add_conversation_entry(user_id: str, role: str, content: str):
     save_profile(user_id, {"conversation_history": history})
 
 
+ALLOWED_METRIC_KEYS = (
+    "name", "gender", "height", "weight", "goal_weight", "age",
+    "activity_level", "tdee", "daily_intake",
+    "weekly_loss_target", "bmi",
+    "exercise_preferences", "product_preferences",
+    "dietary_preferences", "favorite_foods", "food_dislikes", "caution_notes",
+)
+
+
 def update_basic_metrics(user_id: str, metrics: dict):
-    profile = get_profile(user_id)
-    allowed_keys = [
-        "name", "gender", "height", "weight", "goal_weight", "age",
-        "activity_level", "tdee", "daily_intake",
-        "weekly_loss_target", "bmi",
-        "exercise_preferences", "product_preferences",
-        "dietary_preferences", "favorite_foods", "food_dislikes", "caution_notes"
-    ]
-    for k in allowed_keys:
-        if k in metrics:
-            profile[k] = metrics[k]
-    save_profile(user_id, profile)
-    return profile
+    """Apply only the provided fields.
+
+    Sending the whole profile back (the previous behaviour) turns a partial
+    update into a full overwrite: two concurrent tab edits would each write
+    their own stale copy and one would win entirely.
+    """
+    patch = {k: metrics[k] for k in ALLOWED_METRIC_KEYS if k in metrics}
+    if not patch:
+        return get_profile(user_id)
+    return save_profile(user_id, patch)
