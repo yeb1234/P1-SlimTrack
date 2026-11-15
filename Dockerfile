@@ -18,4 +18,8 @@ EXPOSE 8001
 # is far past what this app needs, and extra workers each carry their own
 # connection pool and L1 cache. Raise it when serving real traffic — measured
 # near-linear scaling, see docs/PERFORMANCE.md.
-CMD ["sh", "-c", "exec uvicorn backend.main:app --host 0.0.0.0 --port 8001 --workers ${WEB_CONCURRENCY:-1}"]
+# --workers spawns a child even for 1, and that child's stdout is wrapped by
+# uvicorn: application log lines written through the wrapper never reached
+# `docker logs`. Single-worker deployments therefore run in-process; only a real
+# concurrency setting goes through the multiprocess path.
+CMD ["sh", "-c", "if [ \"${WEB_CONCURRENCY:-1}\" = \"1\" ]; then exec uvicorn backend.main:app --host 0.0.0.0 --port 8001; else exec uvicorn backend.main:app --host 0.0.0.0 --port 8001 --workers ${WEB_CONCURRENCY}; fi"]

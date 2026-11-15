@@ -58,6 +58,10 @@ async def lifespan(_app):
     Shutdown closes the Postgres pool and all Redis clients; without it the
     process exits with unclosed pools (log warnings, leaking connections).
     """
+    # Configure logging before anything else emits a line.
+    from backend.logging_setup import setup_logging
+    setup_logging()
+
     try:
         from backend.storage import get_storage
         get_storage()
@@ -113,6 +117,10 @@ app.add_middleware(StaticCacheMiddleware)
 # Registered last so it wraps everything: 4xx/5xx and rate-limited responses
 # are measured too.
 app.add_middleware(metrics.MetricsMiddleware)
+# Inside GZip, outside Metrics: duration covers rate limiting and static files,
+# and the gzip cost stays out of the measurement.
+from backend.request_log import RequestLogMiddleware  # noqa: E402
+app.add_middleware(RequestLogMiddleware)
 # Outermost: compress on the way out. app.js + chart.umd.js + the HTML page are
 # ~550KB uncompressed on first load; gzip takes that to roughly a quarter.
 # In production the gateway also compresses, but local runs and direct-to-app
