@@ -48,12 +48,12 @@ async def call(name, **args):
 async def test_registry():
     tools = await mcp.list_tools()
     names = {t.name for t in tools}
-    check("25 tools registered", len(tools) == 25, str(len(tools)))
+    check("28 tools registered", len(tools) == 28, str(len(tools)))
     check("all tools have outputSchema", all(t.outputSchema for t in tools),
           [t.name for t in tools if not t.outputSchema])
 
     read_only = {t.name for t in tools if t.annotations and t.annotations.readOnlyHint}
-    check("16 read-only tools annotated", len(read_only) == 16, sorted(read_only))
+    check("19 read-only tools annotated", len(read_only) == 19, sorted(read_only))
     check("no write tool marked read-only", "log_weight" not in read_only)
 
     idem = {t.name for t in tools if t.annotations and t.annotations.idempotentHint}
