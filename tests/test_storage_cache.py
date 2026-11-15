@@ -21,6 +21,9 @@ def check(name, cond):
 
 
 def main():
+    # Mirror app startup so L2 is exercised too (degrades gracefully if Redis is down).
+    from backend.cache import bootstrap
+    bootstrap.init_cache()
     check("backend follows config", get_storage().name == STORAGE_BACKEND)
 
     uid = "st_" + uuid.uuid4().hex[:8]
