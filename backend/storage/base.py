@@ -8,7 +8,45 @@ file format. That gives us three benefits:
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional
+from typing import Optional, TypedDict
+
+
+class TenantRecord(TypedDict, total=False):
+    """Row shape of app_users as returned by UserRepository.get_record.
+
+    These used to be bare dicts, so a typo in record["deleted_att"] only failed
+    at runtime. total=False because columns added by later migrations may be
+    absent on older rows.
+    """
+
+    user_id: str
+    username: str
+    status: str          # active / suspended / deleted
+    deleted_at: Optional[str]
+    last_seen_at: Optional[str]
+    event_quota: Optional[int]     # None = global default
+    llm_daily_quota: Optional[int]  # None = global default
+    created_at: int
+
+
+class TenantSummary(TypedDict, total=False):
+    """Row shape returned by list_tenants (the admin listing)."""
+
+    user_id: str
+    username: str
+    status: str
+    created_at: int
+    last_seen_at: Optional[str]
+    event_quota: Optional[int]
+    llm_daily_quota: Optional[int]
+
+
+class AuditEntry(TypedDict, total=False):
+    """Row shape returned by recent_audit."""
+
+    action: str
+    detail: dict
+    at: str
 
 
 class ProfileRepository(ABC):
@@ -127,7 +165,7 @@ class UserRepository(ABC):
 
     @abstractmethod
     def list_tenants(self, limit: int = 50, offset: int = 0,
-                     status: Optional[str] = None) -> list[dict]:
+                     status: Optional[str] = None) -> list[TenantSummary]:
         """Admin listing, newest first."""
 
     @abstractmethod
@@ -135,11 +173,11 @@ class UserRepository(ABC):
         """Whitelisted admin update (status / quotas)."""
 
     @abstractmethod
-    def recent_audit(self, user_id: str, limit: int = 20) -> list[dict]:
+    def recent_audit(self, user_id: str, limit: int = 20) -> list[AuditEntry]:
         """Newest-first audit entries for one tenant."""
 
     @abstractmethod
-    def get_record(self, user_id: str) -> Optional[dict]:
+    def get_record(self, user_id: str) -> Optional[TenantRecord]:
         """Tenant row: status, quotas, timestamps. None when unknown."""
 
     @abstractmethod

@@ -21,8 +21,9 @@ from psycopg.types.json import Json
 from psycopg_pool import ConnectionPool
 
 from .base import (
-    ConversationRepository, EventRepository, NutritionRepository, ProfileRepository,
-    SleepRepository, StorageBackend, UserRepository,
+    AuditEntry, ConversationRepository, EventRepository, NutritionRepository,
+    ProfileRepository, SleepRepository, StorageBackend, TenantRecord,
+    TenantSummary, UserRepository,
 )
 from .defaults import DEFAULT_PROFILE
 from ..config import (
@@ -315,7 +316,7 @@ class PostgresUserRepository(UserRepository):
             )
 
     def list_tenants(self, limit: int = 50, offset: int = 0,
-                     status: Optional[str] = None) -> list[dict]:
+                     status: Optional[str] = None) -> list[TenantSummary]:
         sql = """SELECT user_id, username, status, created_at, last_seen_at,
                         event_quota, llm_daily_quota
                  FROM app_users"""
@@ -338,7 +339,7 @@ class PostgresUserRepository(UserRepository):
         with self.pool.connection() as conn:
             conn.execute(f"UPDATE app_users SET {assignments} WHERE user_id=%s", tuple(values))
 
-    def recent_audit(self, user_id: str, limit: int = 20) -> list[dict]:
+    def recent_audit(self, user_id: str, limit: int = 20) -> list[AuditEntry]:
         with self.pool.connection() as conn:
             rows = conn.execute(
                 """SELECT action, detail, at FROM tenant_audit
@@ -347,7 +348,7 @@ class PostgresUserRepository(UserRepository):
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def get_record(self, user_id: str) -> Optional[dict]:
+    def get_record(self, user_id: str) -> Optional[TenantRecord]:
         with self.pool.connection() as conn:
             row = conn.execute(
                 """SELECT user_id, username, status, deleted_at, last_seen_at,
