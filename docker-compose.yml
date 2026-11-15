@@ -64,6 +64,8 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
       # Set to true only behind a proxy that overwrites X-Forwarded-For.
       TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      # 管理接口（改配额/恢复/清理租户）。留空则 /api/v2/admin/* 返回 503
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     volumes:
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs

@@ -124,6 +124,10 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 from backend.api_v2 import router as v2_router
 app.include_router(v2_router)
 
+# Admin surface: disabled unless ADMIN_TOKEN is set
+from backend.api_admin import router as admin_router
+app.include_router(admin_router)
+
 # Agent instances: bounded TTL+LRU registry shared with api_v2
 from backend.agent_cache import get_agent
 from backend import agent_cache

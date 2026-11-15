@@ -238,6 +238,71 @@ class FileUserRepository(UserRepository):
         )
         return conn
 
+    _ADMIN_FIELDS = {"status", "event_quota", "llm_daily_quota"}
+
+    def touch(self, user_id: str) -> None:
+        with _LOCK:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "UPDATE users SET last_seen_at=? WHERE user_id=?",
+                    (datetime.now().isoformat(timespec="seconds"), user_id),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def list_tenants(self, limit: int = 50, offset: int = 0,
+                     status: Optional[str] = None) -> list[dict]:
+        conn = self._connect()
+        conn.row_factory = sqlite3.Row
+        try:
+            sql = "SELECT user_id, username, status, created_at, last_seen_at, event_quota, llm_daily_quota FROM users"
+            params: list = []
+            if status:
+                sql += " WHERE status=?"
+                params.append(status)
+            sql += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+            params.extend([int(limit), int(offset)])
+            rows = conn.execute(sql, tuple(params)).fetchall()
+        finally:
+            conn.close()
+        return [dict(r) for r in rows]
+
+    def update_tenant(self, user_id: str, fields: dict) -> None:
+        clean = {k: v for k, v in (fields or {}).items() if k in self._ADMIN_FIELDS}
+        if not clean:
+            return
+        assignments = ", ".join(f"{k}=?" for k in clean)
+        values = list(clean.values()) + [user_id]
+        with _LOCK:
+            conn = self._connect()
+            try:
+                conn.execute(f"UPDATE users SET {assignments} WHERE user_id=?", tuple(values))
+                conn.commit()
+            finally:
+                conn.close()
+
+    def recent_audit(self, user_id: str, limit: int = 20) -> list[dict]:
+        conn = self._connect()
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = conn.execute(
+                "SELECT action, detail, at FROM tenant_audit WHERE user_id=? ORDER BY at DESC LIMIT ?",
+                (user_id, int(limit)),
+            ).fetchall()
+        finally:
+            conn.close()
+        out = []
+        for r in rows:
+            item = dict(r)
+            try:
+                item["detail"] = json.loads(item.get("detail") or "{}")
+            except Exception:
+                item["detail"] = {}
+            out.append(item)
+        return out
+
     def get_record(self, user_id: str) -> Optional[dict]:
         conn = self._connect()
         conn.row_factory = sqlite3.Row

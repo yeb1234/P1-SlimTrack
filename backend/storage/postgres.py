@@ -436,6 +436,49 @@ class PostgresUserRepository(UserRepository):
     def __init__(self, pool: ConnectionPool):
         self.pool = pool
 
+    # Columns an admin may change. Whitelist, not f-string interpolation of
+    # caller input — this is the one place admin input reaches SQL.
+    _ADMIN_FIELDS = {"status", "event_quota", "llm_daily_quota"}
+
+    def touch(self, user_id: str) -> None:
+        with self.pool.connection() as conn:
+            conn.execute(
+                "UPDATE app_users SET last_seen_at=now() WHERE user_id=%s", (user_id,)
+            )
+
+    def list_tenants(self, limit: int = 50, offset: int = 0,
+                     status: Optional[str] = None) -> list[dict]:
+        sql = """SELECT user_id, username, status, created_at, last_seen_at,
+                        event_quota, llm_daily_quota
+                 FROM app_users"""
+        params: list = []
+        if status:
+            sql += " WHERE status=%s"
+            params.append(status)
+        sql += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
+        params.extend([int(limit), int(offset)])
+        with self.pool.connection() as conn:
+            rows = conn.execute(sql, tuple(params)).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_tenant(self, user_id: str, fields: dict) -> None:
+        clean = {k: v for k, v in (fields or {}).items() if k in self._ADMIN_FIELDS}
+        if not clean:
+            return
+        assignments = ", ".join(f"{k}=%s" for k in clean)
+        values = list(clean.values()) + [user_id]
+        with self.pool.connection() as conn:
+            conn.execute(f"UPDATE app_users SET {assignments} WHERE user_id=%s", tuple(values))
+
+    def recent_audit(self, user_id: str, limit: int = 20) -> list[dict]:
+        with self.pool.connection() as conn:
+            rows = conn.execute(
+                """SELECT action, detail, at FROM tenant_audit
+                   WHERE user_id=%s ORDER BY at DESC LIMIT %s""",
+                (user_id, int(limit)),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def get_record(self, user_id: str) -> Optional[dict]:
         with self.pool.connection() as conn:
             row = conn.execute(

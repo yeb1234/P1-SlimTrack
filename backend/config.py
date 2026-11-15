@@ -91,6 +91,10 @@ AUTH_RATE_LIMIT_PER_MINUTE = int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "30"))
 # controllable, so it must only be trusted when a proxy actually sets it.
 TRUST_PROXY_HEADERS = os.getenv("TRUST_PROXY_HEADERS", "false").lower() in ("1", "true", "yes")
 
+# Admin API (tenant operations). Empty means the routes return 503 — an
+# install without an admin token must not expose quota/erase endpoints.
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
+
 # CORS allowlist (comma-separated). Never use "*" together with credentials.
 CORS_ALLOW_ORIGINS = [
     o.strip() for o in os.getenv(

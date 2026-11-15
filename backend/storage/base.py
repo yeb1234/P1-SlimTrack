@@ -122,6 +122,23 @@ class UserRepository(ABC):
     """Identity store. user_id is always generated server-side."""
 
     @abstractmethod
+    def touch(self, user_id: str) -> None:
+        """Update last_seen_at. Callers throttle to ~1 per 5 min per tenant."""
+
+    @abstractmethod
+    def list_tenants(self, limit: int = 50, offset: int = 0,
+                     status: Optional[str] = None) -> list[dict]:
+        """Admin listing, newest first."""
+
+    @abstractmethod
+    def update_tenant(self, user_id: str, fields: dict) -> None:
+        """Whitelisted admin update (status / quotas)."""
+
+    @abstractmethod
+    def recent_audit(self, user_id: str, limit: int = 20) -> list[dict]:
+        """Newest-first audit entries for one tenant."""
+
+    @abstractmethod
     def get_record(self, user_id: str) -> Optional[dict]:
         """Tenant row: status, quotas, timestamps. None when unknown."""
 
