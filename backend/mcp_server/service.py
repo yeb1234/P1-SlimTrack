@@ -10,7 +10,7 @@ localhost service). If the range grows, add a range endpoint server-side.
 """
 
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from .client import AI_TIMEOUT, BackendClient
@@ -417,6 +417,97 @@ def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution"
     )
 
 
+def build_food_lookup(query: str) -> "FoodLookup":
+    """Reference numbers instead of a guess."""
+    from backend.food_db import lookup as food_lookup
+
+    from .schemas import FoodLookup
+
+    results = food_lookup(query, limit=3)
+    if not results:
+        return FoodLookup(
+            query=query,
+            summary=(f"食物库里没有「{query}」。可以换一个更常见的说法，"
+                     f"或者告诉我重量和大致成分，我按估算记录"),
+        )
+
+    top = results[0]
+    per = top["per_100g"]
+    text = f"{top['name']}：每 100g {per['kcal']}kcal、蛋白 {per['protein_g']}g"
+    if top["portions"]:
+        portion = top["portions"][0]
+        text += f"；{portion['label']}（{portion['grams']}g）约 {portion['kcal']}kcal"
+    return FoodLookup(query=query, matched=results, summary=text)
+
+
+def build_exercise_estimate(user_id: str, kind: str, minutes: int) -> "ExerciseEstimate":
+    from backend.exercise_db import estimate as exercise_estimate
+    from backend.food_db import equivalents
+
+    from .schemas import ExerciseEstimate
+
+    weight = num(profile_brief(user_id).get("weight"))
+    est = exercise_estimate(kind, minutes, weight or 0)
+    equivalents_list = equivalents(est["kcal"], exclude="鸡胸肉")
+
+    weight_note = (f"按 {est['weight_kg']:.0f}kg 估算" if not est["assumed_weight"]
+                   else "未设置体重，按 65kg 估算")
+    summary = (f"{est['label']} {est['minutes']} 分钟 ≈ {est['kcal']}kcal"
+               f"（MET {est['met']}，{weight_note}）")
+    return ExerciseEstimate(
+        kind=est["kind"], label=est["label"], minutes=est["minutes"],
+        weight_kg=est["weight_kg"], met=est["met"], kcal=est["kcal"],
+        assumed_weight=est["assumed_weight"], equivalents=equivalents_list,
+        summary=summary,
+    )
+
+
+def project_goal(user_id: str, days: int = 30) -> "GoalProjection":
+    """Extrapolate the current rate to the goal date — or explain why it can't."""
+    from .schemas import GoalProjection
+
+    trend = build_weight_trend(user_id, days)
+    goal = num(profile_brief(user_id).get("goal_weight"))
+    latest = trend.latest_kg
+    rate = trend.weekly_rate_kg
+
+    if latest is None or goal is None:
+        return GoalProjection(user_id=user_id, verdict="数据不足",
+                              summary="缺少体重记录或目标体重，无法预测")
+    remaining = round(latest - goal, 1)
+    base = dict(user_id=user_id, current_kg=latest, goal_kg=goal,
+                remaining_kg=remaining, weekly_rate_kg=rate)
+
+    if abs(remaining) <= 0.3:
+        return GoalProjection(**base, verdict="已达成", weeks_needed=0,
+                              summary=f"当前 {latest}kg，目标 {goal}kg，已经达成")
+
+    if rate is None or abs(rate) < 0.05:
+        return GoalProjection(**base, verdict="无趋势",
+                              advice="最近体重没有明显方向，先稳定记录 2 周再谈预测",
+                              summary=f"距目标还差 {remaining}kg，但最近没有可用的变化速率")
+
+    if (remaining > 0 and rate >= 0) or (remaining < 0 and rate <= 0):
+        return GoalProjection(
+            **base, verdict="方向相反",
+            advice="当前趋势背离目标，先调整饮食或训练，再重新评估",
+            summary=f"距目标 {remaining}kg，但最近每周 {rate:+.2f}kg，方向与目标相反",
+        )
+
+    weeks = round(abs(remaining / rate), 1)
+    eta = (datetime.now(BUSINESS_TZ).date() + timedelta(days=round(weeks * 7))).isoformat()
+    advice = ""
+    if rate <= -0.8:
+        advice = "按这个速度偏快，建议压到每周 0.5–0.8kg，减少肌肉流失"
+    elif rate >= 0.8:
+        advice = "增重速度偏快，注意脂肪占比"
+    return GoalProjection(
+        **base, weeks_needed=weeks, eta_date=eta, verdict="可预测", advice=advice,
+        summary=(f"当前 {latest}kg → 目标 {goal}kg，还差 {remaining}kg；"
+                 f"按每周 {rate:+.2f}kg 推算约 {weeks} 周，预计 {eta}"),
+    )
+
+
 def build_outdoor_conditions(user_id: str, city: str = "", date: str = "") -> "OutdoorConditions":
     """Weather is an input to training advice, not a separate topic."""
     from .schemas import OutdoorConditions
@@ -720,5 +811,6 @@ __all__ = [
     "weight_events", "nutrition_state", "sleep_state", "events_of_type",
     "build_glucose_context", "build_protein_distribution", "build_training_load",
     "build_recovery_status", "build_medication_context",
-    "compare_periods", "diagnose_plateau",
+    "compare_periods", "diagnose_plateau", "build_outdoor_conditions",
+    "build_food_lookup", "build_exercise_estimate", "project_goal",
 ]

@@ -173,6 +173,40 @@ class ProteinDistribution(BaseModel):
     summary: str
 
 
+class FoodLookup(BaseModel):
+    """食物营养查询结果（按 100g + 常见份量）。"""
+
+    query: str
+    matched: list[dict] = Field(default_factory=list)
+    note: str = "估算值，来自常见食物成分表；包装食品请以营养标签为准"
+    summary: str
+
+
+class ExerciseEstimate(BaseModel):
+    kind: str
+    label: str = ""
+    minutes: int = 0
+    weight_kg: float = 0
+    met: float = 0
+    kcal: int = 0
+    assumed_weight: bool = False
+    equivalents: list[str] = Field(default_factory=list)
+    summary: str
+
+
+class GoalProjection(BaseModel):
+    user_id: str
+    current_kg: Optional[float] = None
+    goal_kg: Optional[float] = None
+    remaining_kg: Optional[float] = None
+    weekly_rate_kg: Optional[float] = None
+    weeks_needed: Optional[float] = None
+    eta_date: Optional[str] = None
+    verdict: str = ""
+    advice: str = ""
+    summary: str
+
+
 class OutdoorConditions(BaseModel):
     """天气 + 户外运动适宜度判定。"""
 

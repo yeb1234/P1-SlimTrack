@@ -9,9 +9,10 @@ from mcp.types import ToolAnnotations
 from . import service
 from .context import resolve_date, resolve_days, resolve_user_id
 from .schemas import (
-    DailyContext, DietaryConstraints, EventList, GlucoseContext, MedicationContext,
-    NutritionHistory, OutdoorConditions, PeriodComparison, PlateauDiagnosis,
-    ProfileBrief, ProteinDistribution, RecoveryStatus, SleepPattern, TrainingLoad,
+    DailyContext, DietaryConstraints, EventList, ExerciseEstimate, FoodLookup,
+    GlucoseContext, GoalProjection, MedicationContext, NutritionHistory,
+    OutdoorConditions, PeriodComparison, PlateauDiagnosis, ProfileBrief,
+    ProteinDistribution, RecoveryStatus, SleepPattern, TrainingLoad,
     WeightRecommendation, WeightTrend,
 )
 from .server import mcp
@@ -154,6 +155,45 @@ def get_protein_distribution(date: str = "", user_id: str = "") -> ProteinDistri
         user_id: 租户 ID
     """
     return service.build_protein_distribution(resolve_user_id(user_id), resolve_date(date))
+
+
+@mcp.tool(title="食物营养查询", annotations=READ_ONLY, structured_output=True)
+def lookup_food(query: str) -> FoodLookup:
+    """查一份食物的热量与三大营养素（每 100g + 常见份量）。
+
+    **估算热量前必须先调这个**，不要凭印象报价：模型对"一碗牛肉面多少卡"的
+    估计区间能差一倍，而这个数字会一路进入当日摄入、热量缺口和周报。
+    查不到时如实告诉用户，并请对方提供重量。
+
+    Args:
+        query: 食物名，如"牛肉面""鸡胸肉""奶茶"，可以带量词（"一碗牛肉面"）
+    """
+    return service.build_food_lookup(query)
+
+
+@mcp.tool(title="运动消耗估算", annotations=READ_ONLY, structured_output=True)
+def estimate_exercise_calories(kind: str, minutes: int, user_id: str = "") -> ExerciseEstimate:
+    """按 MET 计算一次运动的消耗，并换算成食物等价。
+
+    Args:
+        kind: 运动类型，如"跑步""快走""力量训练""跳绳"
+        minutes: 时长（分钟），1-300
+        user_id: 租户 ID，用于取体重
+    """
+    return service.build_exercise_estimate(resolve_user_id(user_id), kind, minutes)
+
+
+@mcp.tool(title="目标达成预测", annotations=READ_ONLY, structured_output=True)
+def project_goal(days: int = 30, user_id: str = "") -> GoalProjection:
+    """按最近的实际变化速率，推算还要多久到目标体重。
+
+    会区分四种情况：已达成、无趋势、方向相反、可预测——不要自己心算日期。
+
+    Args:
+        days: 用于估算速率的窗口，默认 30
+        user_id: 租户 ID
+    """
+    return service.project_goal(resolve_user_id(user_id), resolve_days(days, 30))
 
 
 @mcp.tool(title="户外运动条件", annotations=READ_ONLY, structured_output=True)
