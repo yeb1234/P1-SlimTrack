@@ -21,6 +21,17 @@ STATE = {
 }
 
 
+def snapshot() -> dict:
+    """JSON-safe view of cache wiring (never expose client objects)."""
+    return {
+        "enabled": STATE["enabled"],
+        "l2": STATE["l2"],
+        "distributed_rate_limit": STATE["limiter"] is not None,
+        "token_revocation": STATE["revocation"] is not None,
+        "error": STATE["error"],
+    }
+
+
 def init_cache() -> dict:
     if not REDIS_ENABLED or not REDIS_URL:
         STATE["error"] = "disabled"
