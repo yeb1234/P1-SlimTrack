@@ -203,6 +203,29 @@ class PostgresEventRepository(_BaseRepo, EventRepository):
             )
         return event
 
+    def append_many(self, user_id: str, events: list[dict]) -> list[dict]:
+        """One round trip for the whole batch (executemany, single transaction)."""
+        if not events:
+            return []
+        rows = [
+            (
+                e["event_id"], user_id, e["event_type"], e["event_time"],
+                e.get("source"), Json(e.get("payload", {})), e.get("confidence"),
+                Json(e.get("warnings", [])) if e.get("warnings") is not None else None,
+                e["created_at"],
+            )
+            for e in events
+        ]
+        with self.tenant(user_id) as conn:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    """INSERT INTO health_events
+                       (event_id, user_id, event_type, event_time, source, payload, confidence, warnings, created_at)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    rows,
+                )
+        return events
+
     def replace(self, user_id: str, events: list[dict]) -> None:
         with self.tenant(user_id) as conn:
             conn.execute("DELETE FROM health_events WHERE user_id=%s", (user_id,))

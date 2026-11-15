@@ -73,6 +73,15 @@ class FileEventRepository(EventRepository):
             self.replace(user_id, events)
             return event
 
+    def append_many(self, user_id: str, events: list[dict]) -> list[dict]:
+        if not events:
+            return []
+        with _LOCK:
+            existing = self.read(user_id)
+            existing.extend(events)
+            self.replace(user_id, existing)
+        return events
+
     def replace(self, user_id: str, events: list[dict]) -> None:
         with _LOCK:
             tmp = self._path(user_id) + ".tmp"

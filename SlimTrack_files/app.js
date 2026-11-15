@@ -350,7 +350,7 @@ function loadDemoScenario2() {
 }
 
 function persistData() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+  localStorage.setItem(storageKey(), JSON.stringify({
     state,
     weightLog,
     waterLog,
@@ -361,7 +361,16 @@ function persistData() {
 }
 
 function loadPersistedData() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  let raw = localStorage.getItem(storageKey());
+  if (!raw && getApiUserId() === 'default') {
+    // 旧版本只有一个共享 key；把演示账号的历史数据接过来（只迁移未登录场景，
+    // 已登录账号不应继承别人的数据）。
+    const legacy = localStorage.getItem(STORAGE_KEY);
+    if (legacy) {
+      raw = legacy;
+      try { localStorage.setItem(storageKey(), legacy); } catch (e) {}
+    }
+  }
   if (!raw) return false;
 
   try {
@@ -718,16 +727,21 @@ function queueProfileSync(delay = 600) {
    说明：其余数据接口仍是 v1（兼容旧 demo），但 user_id 已按账号隔离。
 ═══════════════════════════════════════ */
 const AUTH_KEY = 'slimtrack.auth';
-let authState = { token: '', userId: '', username: '' };
 
-function loadAuthState() {
+// Recover identity immediately, not on DOMContentLoaded: getApiUserId() is read
+// while choosing the local-cache key, which can happen before the DOM is ready.
+let authState = (function () {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.token && parsed.userId) authState = parsed;
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && parsed.token && parsed.userId) {
+      return { token: parsed.token, userId: parsed.userId, username: parsed.username || '' };
     }
-  } catch (e) { /* 本地数据损坏 → 退回未登录 */ }
+  } catch (e) { /* 本地数据损坏 → 视为未登录 */ }
+  return { token: '', userId: '', username: '' };
+})();
+
+function loadAuthState() {
   renderAuthUI();
 }
 
@@ -796,6 +810,9 @@ async function doAuth(action) {
     }
     authState = { token: data.access_token, userId: data.user_id, username };
     persistAuth();
+    // 把当前视图存到该账号的缓存 key：否则 reload 后本机没有这个账号的数据，
+    // 会重新走初始设置，再填一遍还会覆盖后端已有档案。
+    persistData();
     closeAuthDialog();
     if (typeof toast === 'function') toast(`已登录：${username}`);
     // 账号变了，后续写入要归属新账号；重载让所有视图按新身份初始化。
@@ -820,6 +837,11 @@ async function logout() {
 
 function getApiUserId() {
   return authState.userId || 'default';
+}
+
+// 本地缓存按账号分 key：否则登录/切换账号后会看到上一个账号的档案与记录。
+function storageKey() {
+  return STORAGE_KEY + '.' + getApiUserId();
 }
 
 if (document.readyState === 'loading') {
@@ -4298,7 +4320,7 @@ async function sendChat() {
    DATA BACKUP
 ═══════════════════════════════════════ */
 function getAllData() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(storageKey());
   let saved = raw ? JSON.parse(raw) : {};
   return {
     version: '1.1.0',
@@ -4395,7 +4417,10 @@ function clearAllData() {
   const secondConfirm = window.confirm('请再次确认：清除后会回到初始设置页，Demo 场景、专属报告缓存和本地聊天尺寸设置也会被清空。确定彻底重置吗？');
   if (!secondConfirm) return;
 
-  localStorage.removeItem(STORAGE_KEY);
+  // 清掉所有账号的本地缓存（含旧版共享 key），但保留登录凭证。
+  Object.keys(localStorage)
+    .filter((k) => k === STORAGE_KEY || k.startsWith(STORAGE_KEY + '.'))
+    .forEach((k) => localStorage.removeItem(k));
   resetToEmptyState({ syncBackend: true, clearChatLayout: true });
 
   showInitialOnboarding();

@@ -121,8 +121,8 @@ def update_profile_section(user_id: str, section: str, data: dict) -> dict:
     return save_profile(user_id, patch)      # atomic merge, not full overwrite
 
 
-def append_event(user_id: str, event: dict) -> dict:
-    stored = {
+def _build_stored_event(user_id: str, event: dict) -> dict:
+    return {
         "event_id": event.get("event_id") or str(uuid4()),
         "user_id": user_id,
         "event_type": event["event_type"],
@@ -133,10 +133,52 @@ def append_event(user_id: str, event: dict) -> dict:
         "warnings": event.get("warnings", []),
         "created_at": now_iso(),
     }
+
+
+def append_event(user_id: str, event: dict) -> dict:
+    stored = _build_stored_event(user_id, event)
     get_storage().events.append(user_id, stored)
     cache.delete(cache.events_key(user_id))
     apply_event_to_profile(user_id, stored)
     cache.delete(cache.snapshot_key(user_id))
+    return stored
+
+
+def append_events_batch(user_id: str, raw_events: list[dict]) -> list[dict]:
+    """Batch insert: one DB round trip, one invalidation, one profile merge.
+
+    The per-event path does INSERT + 2 cache deletes + possibly a profile write
+    for *each* row. For a 20-row batch that is 20 round trips and up to 20
+    profile writes; here the patch is accumulated and written once.
+    """
+    stored = [_build_stored_event(user_id, raw) for raw in raw_events]
+    get_storage().events.append_many(user_id, stored)
+    cache.delete(cache.events_key(user_id))
+    cache.delete(cache.snapshot_key(user_id))
+
+    patch: dict = {}
+    for ev in stored:
+        payload = ev.get("payload") or {}
+        event_type = ev["event_type"]
+        if event_type == "weight_recorded" and "value_kg" in payload:
+            patch["weight"] = payload["value_kg"]
+        elif event_type == "goal_updated" and "goal_weight_kg" in payload:
+            patch["goal_weight"] = payload["goal_weight_kg"]
+        elif event_type == "habit_updated":
+            patch.update({k: v for k, v in payload.items() if k in HABIT_KEYS})
+
+    if "weight" in patch:
+        height = patch.get("height") or get_profile(user_id).get("height")
+        try:
+            if height:
+                patch["bmi"] = round(
+                    float(patch["weight"]) / (float(height) / 100) ** 2, 1
+                )
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass
+
+    if patch:
+        save_profile(user_id, patch)
     return stored
 
 

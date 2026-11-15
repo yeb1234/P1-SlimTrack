@@ -113,6 +113,30 @@ def test_legacy_string_dislikes_tolerated():
     check("string dislikes tolerated on delete", r.status_code == 200, r.status_code)
 
 
+def test_events_batch():
+    """Batch insert must persist everything and apply the profile patch once."""
+    uid = "bat_" + uuid.uuid4().hex[:6]
+    events = [
+        {"event_type": "water_logged", "payload": {"amount_ml": 100}},
+        {"event_type": "water_logged", "payload": {"amount_ml": 200}},
+        {"event_type": "weight_recorded", "payload": {"value_kg": 72.0}},
+    ]
+    r = c.post("/api/v1/users/events/batch", json={"user_id": uid, "events": events})
+    check("batch reports count", r.status_code == 200 and r.json().get("count") == 3, r.text[:200])
+
+    listed = c.get(f"/api/v1/users/{uid}/events?limit=10").json()["events"]
+    check("batch persisted every event", len(listed) == 3, len(listed))
+
+    snap = c.get(f"/api/v1/users/{uid}/snapshot").json()["snapshot"]
+    check("batch applied weight", snap["body_state"]["current_weight_kg"] == 72.0, snap["body_state"])
+    # height 176 -> 72 / 1.76^2 = 23.2
+    check("batch recomputed BMI", snap["body_state"]["bmi"] == 23.2, snap["body_state"]["bmi"])
+
+    empty = c.post("/api/v1/users/events/batch", json={"user_id": uid, "events": []})
+    check("empty batch is a no-op", empty.status_code == 200 and empty.json().get("count") == 0,
+          empty.text[:120])
+
+
 def test_public_report_error_does_not_leak():
     """LLM failure must not echo provider internals to the client."""
     from backend import agent as agent_mod
@@ -134,6 +158,7 @@ if __name__ == "__main__":
     test_sleep_roundtrip()
     test_profile_partial_updates_accumulate()
     test_legacy_string_dislikes_tolerated()
+    test_events_batch()
     test_public_report_error_does_not_leak()
     print("\n%s" % ("ALL DATA-INTEGRITY TESTS PASSED" if not FAILED else f"FAILED: {FAILED}"))
     sys.exit(1 if FAILED else 0)
