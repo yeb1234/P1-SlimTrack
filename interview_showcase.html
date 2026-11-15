@@ -124,6 +124,7 @@
   <a href="#overview">项目概览</a>
   <a href="#arch">系统架构</a>
   <a href="#features">核心能力</a>
+  <a href="#scenarios">现代场景</a>
   <a href="#multi">多租户隔离</a>
   <a href="#security">安全 & 网关</a>
   <a href="#cloud">上线方案</a>
@@ -172,6 +173,132 @@
     <div class="card"><h4><span class="ic p">4</span>多租户隔离</h4><p>注册/登录/JWT，所有业务 API 的 user_id 从 token 派生，攻击者伪造请求体也无法越权访问他人数据。</p></div>
     <div class="card"><h4><span class="ic a">5</span>双层安全</h4><p>Nginx + 应用层限流，登录接口更严格；安全响应头、CORS 白名单、审计日志、输入校验。</p></div>
     <div class="card"><h4><span class="ic g">6</span>一键上云</h4><p>Docker Compose 单机起全栈，prod overlay 加网关；配套腾讯云 CVM/TKE 部署与扩容路径文档。</p></div>
+  </div>
+</div></section>
+
+<section id="scenarios"><div class="wrap">
+  <div class="eyebrow">Modern scenarios</div>
+  <h2>四个场景，四种病因</h2>
+  <p class="lead">
+    早期版本的 Demo 只有“减重成功 / 减重失败”两种模板，数据写死在前端，Agent 根本读不到。
+    现在四个场景都写进真实数据库（画像 + 14 天饮食/睡眠/体重 + 领域事件），
+    MCP 工具和报告生成可以直接读——这才是“数据驱动”和“模板”的区别。
+  </p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h4><span class="ic a">1</span>GLP-1 用药期</h4>
+      <p>司美格鲁肽第 8 周。体重掉得很快，人却越来越没力气、开始掉头发。</p>
+      <pre><code>14 天 −2.5kg（每周 −1.35kg，目标 0.6）
+蛋白质 62g / 目标 122g（51%）
+力量训练 0 次
+→ 归因：下降过快，肌肉与营养流失</code></pre>
+    </div>
+    <div class="card">
+      <h4><span class="ic b">2</span>CGM 代谢视角</h4>
+      <p>戴了连续血糖才发现，问题不在吃多少，在午餐的碳水结构。</p>
+      <pre><code>午餐后 1h 均值 9.1 mmol/L（早餐 6.1）
+午餐碳水 122g，蛋白质仅 19g
+日步数 4000，餐后无活动
+→ 归因：峰值来自主食双份 + 蛋白前置不足</code></pre>
+    </div>
+    <div class="card">
+      <h4><span class="ic p">3</span>增肌减脂重组</h4>
+      <p>一周练四次，体重没变，但看起来更“松”了。</p>
+      <pre><code>摄入 2550 vs TDEE 2600 → 缺口仅 2%
+蛋白质 69g / 目标 115g，晚餐占 45%
+训练 8 次（力量），睡眠 6.05h
+→ 归因：热量吃平了，蛋白不够，睡眠拖恢复</code></pre>
+    </div>
+    <div class="card">
+      <h4><span class="ic g">4</span>睡眠压力型平台期</h4>
+      <p>吃得很少还是不掉秤，怀疑“代谢坏了”。</p>
+      <pre><code>睡眠 5.41h，14 晚全部不足 6.5h
+HRV 31ms（偏低）
+工作日 1150kcal / 周末 2890kcal → 周均 1646
+→ 归因：不是代谢，是睡眠 + 周末补偿</code></pre>
+    </div>
+  </div>
+
+  <h3 style="margin-top:34px">一个复杂问题，Agent 怎么走</h3>
+  <p>用户第一句话往往是症状，不是指标。Agent 要做的是把症状拆成可验证的数据问题：</p>
+  <pre><code>用户：我在用司美格鲁肽，掉秤很快但没力气、掉头发，是不是哪里不对？
+
+  ├─ get_medication_context()      → semaglutide 0.5mg，最近 11-09，共 2 次
+  ├─ get_weight_trend(30)          → 78.5→76.0kg，每周 −1.35kg
+  ├─ get_protein_distribution()    → 62g / 122g（51%），早餐仅 11g
+  ├─ get_training_load(14)         → 0 次
+  └─ diagnose_plateau(30)          → 判定「下降过快」，风险：肌肉流失
+
+回答要点（由服务端事实支撑，不是模型自由发挥）：
+  1. 速度压到每周 0.5–0.8kg —— 现在是一倍多
+  2. 蛋白质从 62g 提到 122g，三餐各 40g
+  3. 每周 2 次力量训练，减重期保肌肉比掉秤速度重要
+  4. 乏力+掉发+快速减重同时出现，建议复查血常规并告知医生</code></pre>
+
+  <h3 style="margin-top:30px">高级问答：从数据到结论</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4>Q · 为什么下午两三点特别困？</h4>
+      <p class="ans">
+        <b>调用链</b>：get_glucose_context → get_nutrition_history(7)<br>
+        <b>数据</b>：午餐后 1h 均值 9.1，峰值 10.0；午餐碳水 122g、蛋白 19g；餐后无活动<br>
+        <b>结论</b>：峰值来自“米饭 200g + 面一碗”的主食双份，且蛋白与蔬菜没有前置。
+        不是睡不够——睡眠 6.7h 尚可。
+      </p>
+    </div>
+    <div class="card">
+      <h4>Q · 一周练四次，为什么看起来更松？</h4>
+      <p class="ans">
+        <b>调用链</b>：get_training_load → diagnose_plateau → get_recovery_status<br>
+        <b>数据</b>：训练 8 次（力量，容量稳定）；摄入 2550 vs TDEE 2600，缺口 2%；
+        蛋白 69/115，晚餐占 45%；睡眠 6.05h<br>
+        <b>结论</b>：训练量没问题，问题在“吃平了 + 蛋白不够 + 睡不够”，
+        所以体重不变但组成变差。
+      </p>
+    </div>
+    <div class="card">
+      <h4>Q · 吃得很少了，为什么还是不掉秤？</h4>
+      <p class="ans">
+        <b>调用链</b>：diagnose_plateau → compare_periods(7, 7)<br>
+        <b>数据</b>：30 天 +0.3kg；工作日 1150kcal / 周末 2890kcal，周均 1646；
+        睡眠 5.41h，HRV 31ms<br>
+        <b>结论</b>：不是代谢坏了。工作日压太狠导致周末补偿，周均缺口只有 13%，
+        叠加睡眠不足（饥饿素升高），这才是真平台期。
+      </p>
+    </div>
+    <div class="card">
+      <h4>Q · 这周比上周有进步吗？</h4>
+      <p class="ans">
+        <b>调用链</b>：compare_periods(7, 7) —— 一个工具出全部差值<br>
+        <b>数据</b>：摄入 1542（−128）kcal，蛋白 96（+16）g，训练 0（+0）次<br>
+        <b>结论</b>：饮食结构在改善（少 128kcal、多 16g 蛋白），
+        但训练没动——下一步该加力量训练，而不是继续压热量。
+      </p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:30px">报告生成的演进</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h4><span class="ic b">旧</span>七段模板</h4>
+      <p>
+        当前状态 / 体重趋势 / 饮食与饮水 / 运动与恢复 / 产品建议 / 风险 / 动作。
+        事实靠客户端传 <code>user_context</code>，实际常常是空的 → 报告只能写通用建议。
+      </p>
+      <pre><code>“建议注意蛋白质摄入，适当增加运动……”</code></pre>
+    </div>
+    <div class="card">
+      <h4><span class="ic g">新</span>服务端聚合 + 事实约束</h4>
+      <p>
+        服务端自己读库生成事实清单（含蛋白分配、训练负荷、血糖、用药），
+        prompt 强制“每个判断带数字、区分数据显示与推断、数据不足要说明”。
+      </p>
+      <pre><code>“日均 1019kcal，低于 1200 安全线，缺口约 830kcal/天
+ —— 这就是每周掉 1.35kg 的直接原因。
+ 日均 1019 这个数字要打问号：如果记录习惯是漏记调味油，
+ 真实摄入可能更高，建议先核对 3 天。”</code></pre>
+    </div>
   </div>
 </div></section>
 

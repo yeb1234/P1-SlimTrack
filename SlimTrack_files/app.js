@@ -844,6 +844,96 @@ function storageKey() {
   return STORAGE_KEY + '.' + getApiUserId();
 }
 
+/* ═══════════════════════════════════════
+   SCENARIOS · 后端场景库
+   场景数据写在数据库里（不是前端假数据），加载后 Agent 与报告都能读到。
+═══════════════════════════════════════ */
+async function openScenarioPicker() {
+  const modal = document.getElementById('scenarioModal');
+  const list = document.getElementById('scenarioList');
+  if (!modal || !list) return;
+  list.innerHTML = '<div class="auth-sub">加载中…</div>';
+  modal.style.display = 'flex';
+  try {
+    const res = await fetch('/api/v1/demos');
+    const data = await res.json();
+    const demos = data.demos || [];
+    if (!demos.length) {
+      list.innerHTML = '<div class="auth-sub">没有可用场景</div>';
+      return;
+    }
+    list.innerHTML = demos.map((d) => `
+      <div class="scenario-item" onclick="loadScenario('${d.id}')">
+        <div class="scenario-name">${d.title}</div>
+        <div class="scenario-line">${d.one_liner || ''}</div>
+        <div class="scenario-tags">${(d.tags || []).map((t) => `<span>${t}</span>`).join('')}</div>
+      </div>`).join('');
+  } catch (err) {
+    list.innerHTML = '<div class="auth-sub">加载失败，请确认后端在运行</div>';
+  }
+}
+
+function closeScenarioPicker() {
+  const modal = document.getElementById('scenarioModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function applyProfileSnapshot(p) {
+  if (!p) return;
+  const toNum = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = parseFloat(String(v).replace(/[^\d.\-]/g, ''));
+    return Number.isFinite(n) ? n : null;
+  };
+  if (p.name) state.name = p.name;
+  if (p.gender) state.gender = p.gender;
+  const h = toNum(p.height); if (h) state.height = h;
+  const w = toNum(p.weight); if (w) state.weight = w;
+  const g = toNum(p.goal_weight); if (g) state.goalWeight = g;
+  const a = toNum(p.age); if (a) state.age = a;
+  const intake = toNum(p.daily_intake); if (intake) state.manualDailyIntake = intake;
+  if (Array.isArray(p.exercise_preferences)) state.exercisePreferences = p.exercise_preferences;
+  if (Array.isArray(p.product_preferences)) state.productPreferences = p.product_preferences;
+  if (p.dietary_preferences) state.dietaryPreferences = p.dietary_preferences;
+  if (p.favorite_foods) state.favoriteFoods = p.favorite_foods;
+  if (p.caution_notes) state.cautionNotes = p.caution_notes;
+  if (Array.isArray(p.food_dislikes)) {
+    state.foodDislikes = p.food_dislikes
+      .map((d) => (typeof d === 'string' ? d : d && d.food))
+      .filter(Boolean).join('、');
+  }
+  state.isEmptyProfile = false;
+}
+
+async function loadScenario(demoId) {
+  if (!confirm('加载场景会覆盖当前账号的饮食 / 睡眠 / 记录数据，确定继续？')) return;
+  try {
+    const res = await fetch(`/api/v1/demos/${demoId}/load`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: getApiUserId(), confirm: true })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.detail || `加载失败（${res.status}）`);
+      return;
+    }
+    const loaded = await res.json();
+    // 把画像同步到本地视图，聊天和报告就能立刻用上新数据
+    try {
+      const p = await fetch(`/profile/${encodeURIComponent(getApiUserId())}`).then((r) => r.json());
+      applyProfileSnapshot(p.profile);
+      persistData();
+    } catch (e) { /* 画像同步失败不影响场景本身 */ }
+
+    closeScenarioPicker();
+    toast(`场景已加载：${loaded.title}`);
+    setTimeout(() => location.reload(), 900);
+  } catch (err) {
+    alert('网络错误：' + err.message);
+  }
+}
+
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', loadAuthState);
 } else {
