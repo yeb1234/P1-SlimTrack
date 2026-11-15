@@ -432,6 +432,18 @@ def recommend_weight(req: WeightRecRequest):
     }
 
 
+def require_llm_quota(user_id: str) -> None:
+    """Shared AI budget: one tenant looping on /chat must not spend it all."""
+    from backend.quotas import LLM_CALLS_PER_DAY, llm_quota
+
+    allowed, _used, limit = llm_quota(user_id)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail=f"今日 AI 调用已达上限（{limit} 次），明天 00:00 重置；日常记录不受影响",
+        )
+
+
 # ─── AI HEALTH REPORT ───
 REPORT_PROMPT = """请基于下面的真实数据，写一份可以直接给用户看的中文健康评估。
 
@@ -473,6 +485,7 @@ class ReportRequest(BaseModel):
 @app.post("/ai-health-report")
 def ai_health_report(req: ReportRequest):
     """Generate AI-enhanced health report."""
+    require_llm_quota(req.user_id)
     agent = get_agent(req.user_id)
 
     if req.metrics:
@@ -511,6 +524,7 @@ class ExerciseRequest(BaseModel):
 @app.post("/exercise-advice")
 def exercise_advice(req: ExerciseRequest):
     """Get AI-powered exercise recommendations."""
+    require_llm_quota(req.user_id)
     agent = get_agent(req.user_id)
     
     prompt = "请根据我的身体数据和运动喜好，生成一份专业的运动方案建议。包括：本周运动计划、推荐运动类型、强度建议、卡路里消耗预估和注意事项。同时考虑我的活动水平和减重速度目标。"
@@ -525,6 +539,7 @@ def exercise_advice(req: ExerciseRequest):
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest):
     """Process a chat message with the AI agent."""
+    require_llm_quota(req.user_id)
     agent = get_agent(req.user_id)
 
     # sync_metrics already refreshes the in-memory profile — no extra DB read.

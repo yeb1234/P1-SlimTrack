@@ -170,6 +170,10 @@ class _BaseRepo:
 
 
 class PostgresProfileRepository(_BaseRepo, ProfileRepository):
+    def delete(self, user_id: str) -> None:
+        with self.tenant(user_id) as conn:
+            conn.execute("DELETE FROM user_profiles WHERE user_id=%s", (user_id,))
+
     def get(self, user_id: str) -> dict:
         with self.tenant(user_id) as conn:
             row = conn.execute(
@@ -212,6 +216,13 @@ class PostgresEventRepository(_BaseRepo, EventRepository):
                 (user_id,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def count(self, user_id: str) -> int:
+        with self.tenant(user_id) as conn:
+            row = conn.execute(
+                "SELECT count(*) AS n FROM health_events WHERE user_id=%s", (user_id,)
+            ).fetchone()
+        return int(row["n"]) if row else 0
 
     def append(self, user_id: str, event: dict) -> dict:
         with self.tenant(user_id) as conn:
@@ -398,6 +409,17 @@ class PostgresUserRepository(UserRepository):
 
     def __init__(self, pool: ConnectionPool):
         self.pool = pool
+
+    def exists(self, user_id: str) -> bool:
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM app_users WHERE user_id=%s LIMIT 1", (user_id,)
+            ).fetchone()
+        return row is not None
+
+    def delete_user(self, user_id: str) -> None:
+        with self.pool.connection() as conn:
+            conn.execute("DELETE FROM app_users WHERE user_id=%s", (user_id,))
 
     def create_user(self, username: str, password_hash: str, salt: str) -> str:
         import secrets

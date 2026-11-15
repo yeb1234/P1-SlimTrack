@@ -34,6 +34,13 @@ class FileProfileRepository(ProfileRepository):
     def _path(self, user_id: str) -> str:
         return os.path.join(PROFILES_DIR, f"{user_id}.json")
 
+    def delete(self, user_id: str) -> None:
+        with _LOCK:
+            try:
+                os.remove(self._path(user_id))
+            except FileNotFoundError:
+                pass
+
     def get(self, user_id: str) -> dict:
         path = self._path(user_id)
         if os.path.exists(path):
@@ -66,6 +73,9 @@ class FileEventRepository(EventRepository):
             return []
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
+
+    def count(self, user_id: str) -> int:
+        return len(self._read_all(user_id))
 
     def append(self, user_id: str, event: dict) -> dict:
         with _LOCK:
@@ -202,6 +212,25 @@ class FileUserRepository(UserRepository):
             )
         """)
         return conn
+
+    def exists(self, user_id: str) -> bool:
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM users WHERE user_id=? LIMIT 1", (user_id,)
+            ).fetchone()
+        finally:
+            conn.close()
+        return row is not None
+
+    def delete_user(self, user_id: str) -> None:
+        with _LOCK:
+            conn = self._connect()
+            try:
+                conn.execute("DELETE FROM users WHERE user_id=?", (user_id,))
+                conn.commit()
+            finally:
+                conn.close()
 
     def create_user(self, username: str, password_hash: str, salt: str) -> str:
         import secrets

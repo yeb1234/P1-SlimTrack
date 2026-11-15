@@ -45,7 +45,25 @@ def current_user_id(authorization: Optional[str] = Header(default=None)) -> str:
             raise
         except Exception:
             pass
+
+    # A deleted account's token is still cryptographically valid until it
+    # expires — JWT carries no state. Check that the tenant still exists,
+    # cached for 60s so this is not a DB hit per request.
+    if not _tenant_exists(user_id):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists")
     return user_id
+
+
+def _tenant_exists(user_id: str) -> bool:
+    from backend import cache as cache_mod
+
+    key = f"tenant:exists:{user_id}"
+    cached = cache_mod.get(key)
+    if cached is not None:
+        return bool(cached)
+    exists = get_storage().users.exists(user_id)
+    cache_mod.set(key, exists, ttl=60)
+    return exists
 
 
 # ---------- Request / response models ----------
@@ -97,7 +115,7 @@ class EventIn(BaseModel):
 
 # ---------- Agent registry (shared, bounded TTL+LRU) ----------
 
-from .agent_cache import get_agent as _agent_for, refresh as _refresh_agent
+from .agent_cache import get_agent as _agent_for, refresh as _refresh_agent, drop as _drop_agent
 
 
 # ---------- Auth endpoints ----------
@@ -154,8 +172,46 @@ def me(user_id: str = Depends(current_user_id)):
 
 @router.post("/chat", response_model=ChatOut)
 def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
+    from backend.quotas import LLM_CALLS_PER_DAY, llm_quota
+
+    allowed, _used, limit = llm_quota(user_id)
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail=f"今日 AI 调用已达上限（{limit} 次），明天 00:00 重置；记录类接口不受影响",
+        )
     result = _agent_for(user_id).chat(body.message, context=body.user_context)
     return ChatOut(reply=result.get("reply", ""), action=result.get("action"), user_id=user_id)
+
+
+@router.delete("/me")
+def delete_account(user_id: str = Depends(current_user_id)):
+    """Permanently delete the caller's account and everything under it.
+
+    user_id comes from the token, so there is no id to spoof — this can only
+    ever remove the caller's own tenant. Order matters: business data first,
+    then the credential, then the cache, so a failure halfway leaves an
+    account that can still log in and retry.
+    """
+    from backend import cache as cache_mod
+    from backend.storage import get_storage
+
+    storage = get_storage()
+    removed = storage.events.count(user_id)
+
+    storage.events.replace(user_id, [])
+    storage.nutrition.clear(user_id)
+    storage.sleep.clear(user_id)
+    storage.conversations.clear(user_id)
+    storage.profiles.delete(user_id)
+    storage.users.delete_user(user_id)
+
+    cache_mod.invalidate_user(user_id)
+    # Remember the deletion so already-issued tokens stop working immediately
+    # rather than at expiry.
+    cache_mod.set(f"tenant:exists:{user_id}", False, ttl=3600)
+    _drop_agent(user_id)
+    return {"deleted": True, "user_id": user_id, "events_removed": removed}
 
 
 @router.get("/profile", response_model=ProfileOut)

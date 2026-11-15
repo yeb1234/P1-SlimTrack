@@ -15,6 +15,10 @@ class ProfileRepository(ABC):
     """Health profile + conversation history for one tenant."""
 
     @abstractmethod
+    def delete(self, user_id: str) -> None:
+        """Remove the tenant's profile (account deletion)."""
+
+    @abstractmethod
     def get(self, user_id: str) -> dict:
         ...
 
@@ -72,6 +76,10 @@ class EventRepository(ABC):
         ...
 
     @abstractmethod
+    def count(self, user_id: str) -> int:
+        """Row count without loading rows — used for per-tenant write caps."""
+
+    @abstractmethod
     def append(self, user_id: str, event: dict) -> dict:
         ...
 
@@ -112,6 +120,14 @@ class ConversationRepository(ABC):
 
 class UserRepository(ABC):
     """Identity store. user_id is always generated server-side."""
+
+    @abstractmethod
+    def exists(self, user_id: str) -> bool:
+        """Cheap tenant check — used to invalidate tokens after deletion."""
+
+    @abstractmethod
+    def delete_user(self, user_id: str) -> None:
+        """Remove the credential row (account deletion)."""
 
     @abstractmethod
     def create_user(self, username: str, password_hash: str, salt: str) -> str:
