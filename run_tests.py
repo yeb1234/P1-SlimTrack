@@ -36,6 +36,7 @@ SUITES = [
     ("并发写入", "tests/test_concurrency.py", True, False, 240),
     # Needs a live model for the chat step -> only runs with --llm.
     ("前端登录流程", "tests/test_frontend_auth_flow.py", True, True, 400),
+    ("话题边界", "tests/test_topic_scope.py", True, True, 600),
     ("真实 LLM 全功能", "tests/test_llm_live.py", True, True, 900),
 ]
 
