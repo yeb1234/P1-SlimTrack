@@ -67,6 +67,11 @@ CACHE_L1_MAXSIZE = int(os.getenv("CACHE_L1_MAXSIZE", "256"))
 CACHE_L1_TTL = int(os.getenv("CACHE_L1_TTL", "120"))  # seconds
 CACHE_SNAPSHOT_TTL = int(os.getenv("CACHE_SNAPSHOT_TTL", "60"))
 
+# Redis: L2 cache + distributed rate limiting + token revocation.
+# Optional — if unreachable the API degrades to L1 + in-memory limits.
+REDIS_ENABLED = os.getenv("REDIS_ENABLED", "true").lower() in ("1", "true", "yes")
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
 # CORS allowlist (comma-separated). Never use "*" together with credentials.
 CORS_ALLOW_ORIGINS = [
     o.strip() for o in os.getenv(

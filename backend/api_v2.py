@@ -12,10 +12,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from . import auth
+from . import cache as cache_mod
 from .agent import SlimTrackAgent
+from .cache import bootstrap as cache_bootstrap
 from .data_store import build_user_snapshot, append_event, read_events
 from .user_profiles import get_profile, save_profile, update_basic_metrics
 from .security import audit
+from .storage import get_storage
 
 router = APIRouter(prefix="/api/v2", tags=["v2 · multi-tenant"])
 
@@ -30,6 +33,18 @@ def current_user_id(authorization: Optional[str] = Header(default=None)) -> str:
     user_id = auth.verify_token(token)
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+
+    # Logout denylist lives in Redis (TTL = remaining token lifetime).
+    # If Redis is down we fail open here: availability over strict revocation.
+    revocation = cache_bootstrap.STATE.get("revocation")
+    if revocation is not None:
+        try:
+            if revocation.is_revoked(token):
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token revoked")
+        except HTTPException:
+            raise
+        except Exception:
+            pass
     return user_id
 
 
@@ -113,6 +128,24 @@ def login(body: LoginIn):
     return TokenOut(access_token=token, user_id=user_id)
 
 
+@router.post("/auth/logout")
+def logout(authorization: Optional[str] = Header(default=None)):
+    """Stateless JWT + denylist: the token is rejected until its exp passes."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer token")
+    token = authorization.split(" ", 1)[1].strip()
+    user_id = auth.verify_token(token)
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+    revocation = cache_bootstrap.STATE.get("revocation")
+    if revocation is None:
+        return {"success": False, "revoked": False, "reason": "revocation store unavailable (L1-only mode)"}
+    ttl = auth.token_remaining_seconds(token)
+    revocation.revoke(token, ttl)
+    audit("logout", user_id, ttl=ttl)
+    return {"success": True, "revoked": True, "denylist_ttl_seconds": ttl}
+
+
 @router.get("/me")
 def me(user_id: str = Depends(current_user_id)):
     return {"user_id": user_id, "username": next(
@@ -156,3 +189,25 @@ def create_event_me(body: EventIn, user_id: str = Depends(current_user_id)):
 @router.get("/events")
 def list_events_me(user_id: str = Depends(current_user_id)):
     return {"user_id": user_id, "events": read_events(user_id)}
+
+
+# ---------- Observability (interview demo: show the cache is actually working) ----------
+
+@router.get("/cache/stats")
+def cache_stats(user_id: str = Depends(current_user_id)):
+    return {
+        "user_id": user_id,
+        "cache": cache_mod.stats(),
+        "redis": cache_bootstrap.STATE,
+        "storage": get_storage().health(),
+    }
+
+
+@router.post("/cache/warmup")
+def cache_warmup(user_id: str = Depends(current_user_id)):
+    """Preload this tenant's hot keys — first request after a deploy is fast."""
+    before = cache_mod.stats()
+    get_profile(user_id)
+    build_user_snapshot(user_id)
+    read_events(user_id)
+    return {"success": True, "warmed_keys": 3, "before": before, "after": cache_mod.stats()}
