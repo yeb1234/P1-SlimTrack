@@ -32,6 +32,8 @@ SUITES = [
     ("MCP stdio 协议", "tests/test_mcp_stdio.py", True, False, 180),
     ("全端点探测", "tests/probe_endpoints.py", True, False, 180),
     ("并发写入", "tests/test_concurrency.py", True, False, 240),
+    # Needs a live model for the chat step -> only runs with --llm.
+    ("前端登录流程", "tests/test_frontend_auth_flow.py", True, True, 400),
     ("真实 LLM 全功能", "tests/test_llm_live.py", True, True, 900),
 ]
 
@@ -74,6 +76,24 @@ def check_environment() -> list[str]:
         print("  提示：docker compose up -d --build")
 
     return problems
+
+
+def reset_rate_limits() -> None:
+    """Clear the distributed rate-limit counters between suites.
+
+    Without this, suites that register accounts share one 10/min quota and the
+    later ones fail with 429 — which looks like a product bug but is a test
+    isolation problem. Only `slimtrack:rl:*` is touched; cached data stays.
+    """
+    try:
+        sys.path.insert(0, ROOT)
+        import redis
+        from backend.config import REDIS_URL
+        client = redis.from_url(REDIS_URL, socket_connect_timeout=2, socket_timeout=2)
+        for key in client.scan_iter("slimtrack:rl:*", count=200):
+            client.delete(key)
+    except Exception:
+        pass
 
 
 def run_suite(label: str, script: str, timeout: int, verbose: bool) -> tuple[str, float, str]:
@@ -128,6 +148,7 @@ def main() -> int:
     results = []
     total_started = time.time()
     for idx, (label, script, _needs_backend, _needs_llm, timeout) in enumerate(selected, 1):
+        reset_rate_limits()
         prefix = f"[{idx}/{len(selected)}] {label}"
         print(f"{prefix} ", end="", flush=True)
         status, elapsed, output = run_suite(label, script, timeout, args.verbose)
