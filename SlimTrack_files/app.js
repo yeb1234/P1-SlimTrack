@@ -1,3 +1,48 @@
+/* ═══════════════════════════════════════
+   RESILIENCE · 请求超时 + 全局错误兜底
+   原先 15 处 fetch 只有 2 处带超时，其余在服务端卡住时会一直挂着；
+   JS 抛错也没有任何提示，页面静默失效。
+═══════════════════════════════════════ */
+(function initResilience() {
+  const DEFAULT_TIMEOUT_MS = 15000;
+  const nativeFetch = window.fetch.bind(window);
+
+  // 没有显式 signal 的请求，超时自动中止。
+  // 聊天和报告自己带更长的 signal（60–120s），不会被这里覆盖。
+  window.fetch = function patchedFetch(input, init) {
+    const opts = init || {};
+    if (opts.signal) return nativeFetch(input, opts);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+    return nativeFetch(input, { ...opts, signal: controller.signal })
+      .finally(() => clearTimeout(timer));
+  };
+
+  // 出错只记控制台 + 节流提示一次/分钟，不弹窗轰炸
+  let lastNoticeAt = 0;
+  function notice(kind, detail) {
+    console.error('[client:' + kind + ']', detail);
+    const now = Date.now();
+    if (now - lastNoticeAt < 60000) return;
+    lastNoticeAt = now;
+    if (typeof toast === 'function') {
+      toast('页面遇到一点问题，已记录；刷新可以恢复');
+    }
+  }
+
+  window.addEventListener('error', function (e) {
+    notice('error', e.message || (e.target && e.target.src) || 'unknown');
+  });
+
+  window.addEventListener('unhandledrejection', function (e) {
+    const reason = e.reason;
+    // 主动取消是正常流程，不算故障
+    if (reason && (reason.name === 'AbortError' || String(reason).indexOf('aborted') >= 0)) return;
+    notice('rejection', (reason && reason.message) || String(reason));
+  });
+})();
+
 /* ─── STATE ─── */
 const state = {
   name: '',
