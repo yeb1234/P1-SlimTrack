@@ -1,224 +1,162 @@
-# SlimTrack MCP Server 功能列表
+# SlimTrack MCP Server v2 · 设计说明
 
-> 测试时间: 2026-06-03 | MCP Tools: 18/18 通过 | Backend API: 28 个端点（含前端托管）
+> 这一版重写了 MCP 的信息架构。旧版是「一个数据库操作 = 一个工具」的 CRUD 堆砌，
+> 新版按「Agent 要回答什么业务问题」来组织，并用上 MCP 规范里的资源、注解、
+> 结构化输出与 Prompt。
 
----
+## 1. 为什么重写
 
-## Tools（18 个）
+旧版 18 个工具的三个硬伤：
 
-| # | 工具名 | 说明 | 参数 |
-|---|--------|------|------|
-| 1 | `chat` | 与 SlimTrack 健康助手对话 | `message`(必填), `user_id=default` |
-| 2 | `generate_health_report` | 生成 AI 健康评估报告 | `user_id`, `detailed=True`, `user_context`, `base_report` |
-| 3 | `log_nutrition` | 记录一餐饮食 | `date`(必填), `meal_type`(必填), `foods`(必填), `user_id`, `water_ml=0`, `notes` |
-| 4 | `get_nutrition_summary` | 获取某日营养摘要（热量/蛋白质/碳水/脂肪/饮水） | `date`, `user_id` |
-| 5 | `get_weight_recommendation` | 计算推荐体重范围（BMI/Hamwi/Devine/Robinson/Miller） | `height`(必填), `weight`(必填), `age`(必填), `gender=male`, `activity_level=moderate` |
-| 6 | `get_exercise_advice` | 获取 AI 个性化运动方案建议 | `user_id` |
-| 7 | `get_dietary_preferences` | 获取饮食喜好（不喜欢/喜欢/过敏/禁忌） | `user_id` |
-| 8 | `set_food_dislike` | 设置不喜欢的食物及替代品 | `food`(必填), `substitute`, `reason`, `user_id` |
-| 9 | `set_dietary_preferences` | 批量设置饮食喜好（JSON 数组） | `food_dislikes`, `food_likes`, `allergies`, `dietary_restrictions`, `user_id` |
-| 10 | `get_user_profile` | 获取用户档案（身高/体重/目标/偏好等） | `user_id` |
-| 11 | `get_user_snapshot` | 获取用户完整快照（档案/身体状态/习惯/事件汇总） | `user_id` |
-| 12 | `log_weight` | 记录体重 | `weight`(必填), `date`, `user_id` |
-| 13 | `get_weight_history` | 查询体重历史（按时间倒序） | `user_id`, `limit=30` |
-| 14 | `log_water` | 记录饮水量（累加到当日） | `water_ml`(必填), `date`, `user_id` |
-| 15 | `get_events` | 查询事件流（支持按类型过滤） | `user_id`, `event_type`, `limit=20` |
-| 16 | `get_today_overview` | 一站式今日概况（体重+营养+饮水+睡眠） | `user_id` |
-| 17 | `log_sleep` | 记录睡眠数据 | `date`(必填), `sleep_hours`(必填), `user_id`, `quality`, `bed_time`, `wake_time`, `notes` |
-| 18 | `get_sleep_summary` | 获取某日睡眠摘要 | `date`, `user_id` |
+| 问题 | 具体表现 | 后果 |
+|---|---|---|
+| 工具是 CRUD 映射 | `log_weight` / `log_water` / `log_sleep` / `get_nutrition_summary`… | Agent 要回答"我今天怎么样"，得串行调 4-5 个工具再自己拼 |
+| 返回是人类可读字符串 | `"姓名: 陈明\n体重: 78.6kg..."` | 模型无法可靠解析字段做计算，只能"读个大概" |
+| 没有元信息 | 无 `readOnlyHint`、无 `outputSchema`、无资源 | 客户端不敢并行调用，也无法校验输出 |
 
-### 工具详细说明
+新版的设计约束：**一个工具对应一个问题，而不是一张表**；返回同时给机器和人都能用的形态。
 
-#### 1. `chat`
-与 SlimTrack 健康助手对话，支持饮食建议、运动方案、健康问题等。AI 会参考用户档案和历史记录。
+## 2. 业务问题 → 需要的数据
 
-#### 2. `generate_health_report`
-生成 AI 健康评估报告。`detailed=True` 生成完整报告（7 个板块），`detailed=False` 生成简洁版（4 个板块）。`user_context` 传入当前数据摘要，`base_report` 传入普通报告基底用于增强。
+设计工具前先把"业务"拆清楚。这是本次重构的核心依据：
 
-#### 3. `log_nutrition`
-记录一餐饮食。`foods` 格式：
-```json
-[{"name":"鸡胸肉","amount":200,"unit":"g","kcal":330,"protein":40,"carbs":0,"fat":8}]
+| 业务问题 | 需要读取的数据 | 对应能力 |
+|---|---|---|
+| 我今天状态怎么样？ | 档案 + 今日营养 + 今日睡眠 + 最新体重 + 目标 | `get_daily_context` / `slimtrack://.../today` |
+| 我最近瘦了吗？ | 体重事件序列（按天去重）+ 目标 + 时间跨度 | `get_weight_trend` |
+| 我这周吃得怎么样？ | 逐日营养汇总（热量/三大营养素/饮水） | `get_nutrition_history` |
+| 我最近睡得好吗？ | 逐晚睡眠时长与质量 | `get_sleep_pattern` |
+| 我能吃什么、不能吃什么？ | 忌口 + 替代 + 过敏 + 禁忌 + 偏好 | `get_dietary_constraints` |
+| 我该练什么？ | 档案 + 运动偏好 + BMI + 睡眠 + 风险备注 | `get_exercise_plan`（AI） |
+| 给我一份报告 | 以上全部聚合 | `generate_health_report`（AI） |
+| 我的目标合理吗？ | 身高体重年龄性别活动量（纯计算） | `get_weight_recommendation` |
+| 记录：体重/饮食/水/睡眠 | — | `log_weight` / `log_meal` / `log_water` / `log_sleep` |
+| 调目标 | 档案 | `update_goals` |
+| 改忌口 | 饮食偏好 | `update_dietary_constraints` |
+
+关键点：**服务端先聚合，再把结论交给模型**。
+例如 `get_daily_context` 直接返回 `alerts`（摄入不足、饮水不足、睡眠 <6h、掉秤过快、BMI 偏低、风险备注），
+这些是规则算出来的，不消耗 token，也不会被模型"忘记"。
+
+## 3. 信息架构
+
 ```
-`meal_type`: `breakfast` / `lunch` / `dinner` / `snack`
+Resources（背景上下文，客户端可挂载）
+├── slimtrack://health                          服务与数据库就绪状态
+├── slimtrack://users/{uid}/profile             档案
+├── slimtrack://users/{uid}/today               今日全貌
+├── slimtrack://users/{uid}/dietary             饮食约束
+├── slimtrack://users/{uid}/weight/{days}       体重趋势
+├── slimtrack://users/{uid}/nutrition/{date}    某日饮食明细
+└── slimtrack://users/{uid}/sleep/{date}        某日睡眠
 
-#### 4. `get_nutrition_summary`
-获取某日营养汇总。`date` 格式 `YYYY-MM-DD`，默认今天。
+Tools · 只读（readOnlyHint=true，可并行）
+├── get_daily_context        今日/某日全貌
+├── get_weight_trend         体重趋势与速率
+├── get_nutrition_history    逐日营养
+├── get_sleep_pattern        逐晚睡眠
+├── get_dietary_constraints  忌口/过敏/禁忌
+├── get_profile              档案
+├── get_recent_events        原始事件流（排查用）
+└── get_weight_recommendation 体重区间（纯计算）
 
-#### 5. `get_weight_recommendation`
-基于 5 种公式（BMI-22、Hamwi、Devine、Robinson、Miller）计算标准体重和健康范围，给出可达目标和难度评估。
+Tools · 写入（destructive=false）
+├── log_weight               幂等：同日同值不重复写
+├── log_meal                 追加型
+├── log_water                追加型
+├── log_sleep                幂等：同日同时长不重复写
+├── update_dietary_constraints 合并式更新
+└── update_goals             合并式更新
 
-#### 6. `get_exercise_advice`
-基于用户档案（BMI、活动水平、运动喜好、注意事项）生成个性化运动方案。
+Tools · AI（openWorldHint=true，10-60s）
+├── generate_health_report   自动取上下文后生成
+├── get_exercise_plan        自动取上下文后生成
+└── ask_assistant            自动附带今日数据
 
-#### 7. `get_dietary_preferences`
-获取结构化饮食喜好，返回不喜欢的食物（含替代品）、喜欢的食物、过敏原、饮食禁忌。
+Prompts（带真实数据的任务模板）
+├── daily_review             今日复盘
+├── weekly_review            周复盘
+├── meal_coach               饮食点评（自动带忌口）
+└── plateau_breakthrough     平台期分析
+```
 
-#### 8. `set_food_dislike`
-记录单条不喜欢的食物。如已存在则更新替代品和原因。示例：`food="三文鱼"`, `substitute="牛排"`, `reason="不喜欢腥味"`
+## 4. 相对旧版的关键改进
 
-#### 9. `set_dietary_preferences`
-批量更新饮食喜好。参数为 JSON 数组字符串：
-- `food_dislikes`: `[{"food":"三文鱼","substitute":"牛排","reason":"不喜欢"}]`
-- `food_likes`: `[{"food":"鸡胸肉","reason":"高蛋白"}]`
-- `allergies`: `["海鲜","花生"]`
-- `dietary_restrictions`: `["不吃辣","乳糖不耐"]`
+**4.1 结构化输出**
+所有工具返回 Pydantic 模型 → 自动生成 `outputSchema` + `structuredContent`，
+同时保留 `summary` 字段给人类读。模型需要计算时用字段，不需要解析文本。
 
-#### 10. `get_user_profile`
-获取用户完整档案信息。
+**4.2 工具注解**
+- `readOnlyHint`：8 个只读工具，客户端可并行调用、免确认
+- `idempotentHint`：`log_weight` / `log_sleep` 同参数重复调用不会产生重复数据
+- `openWorldHint`：3 个 AI 工具会调用外部模型、耗时长，客户端应给进度提示
 
-#### 11. `get_user_snapshot`
-获取用户快照，包含 profile、body_state、habits、events 汇总。
+**4.3 幂等去重**
+LLM 重试是很常见的（网络抖动、超时重发）。旧版会插两条体重记录，
+新版先查当天：同值返回 `duplicate=true`，不同值才追加。
 
-#### 12. `log_weight`
-记录一条体重数据，写入事件流。`weight` 单位 kg。
+**4.4 会话级租户**
+`SLIMTRACK_USER_ID` 提供默认用户，工具可显式覆盖；`user_id` 做白名单校验
+（`^[A-Za-z0-9_-]{1,64}$`），因为它会被拼进后端 URL。
 
-#### 13. `get_weight_history`
-查询体重记录历史，按时间倒序返回。
+**4.5 统一错误语义**
+4xx 不重试、5xx 与网络错误重试 2 次；错误信息只暴露"用户可理解的原因"，
+不带堆栈、不带上游地址。工具失败抛异常（MCP 标记 `isError`），
+而不是返回一段"生成失败"的字符串让模型误以为是正常结果。
 
-#### 14. `log_water`
-记录饮水量，累加到当日总量。
+**4.6 时区**
+业务日期按 UTC+8 计算。容器时钟是 UTC，直接用 `date.today()` 在晚上 8 点后
+会算成"昨天"。
 
-#### 15. `get_events`
-查询用户事件流，支持按 `event_type` 过滤（weight_recorded/nutrition_logged/water_logged/report_generated/demo_loaded/sleep_logged 等）。
+**4.7 AI 工具自带上下文**
+旧版 `generate_health_report` 要求调用方传 `user_context`，实际使用中
+Agent 往往不传 → 报告变成泛泛而谈。新版自己聚合今日数据 + 体重趋势 + 饮食 + 睡眠 + 约束。
 
-#### 16. `get_today_overview`
-一站式获取今日概况：体重、营养摄入、饮水、睡眠、目标对比。
+## 5. 典型调用链
 
-#### 17. `log_sleep`
-记录睡眠数据。`sleep_hours` 为时长（小时），`quality` 可选 good/fair/poor，`bed_time`/`wake_time` 格式 HH:MM。
+```text
+用户：我今天状态怎么样，晚上该怎么吃？
+  → get_daily_context()                     # 或读 slimtrack://users/{uid}/today
+  → get_dietary_constraints()               # 避开忌口
+  → ask_assistant("晚上该怎么吃")            # 可选：让模型结合上下文给建议
 
-#### 18. `get_sleep_summary`
-获取某日睡眠摘要，返回时长、质量、入睡/起床时间。
+用户：记录一下今天 70.8 公斤
+  → log_weight(weight=70.8)                 # 幂等，返回 duplicate/recorded
+```
 
----
+## 6. 客户端配置
 
-## Prompts（2 个）
-
-| 名称 | 说明 | 参数 |
-|------|------|------|
-| `diet_analysis_prompt` | 饮食分析 — 估算热量+搭配评价+改进建议 | `food_description`(必填) |
-| `weekly_plan_prompt` | 周计划 — 本周饮食+运动+饮水+小目标 | 无 |
-
----
-
-## Resources（1 个）
-
-| URI | 说明 |
-|-----|------|
-| `slimtrack://health` | 后端健康状态检查 |
-
----
-
-## Backend API 端点（26 个）
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | `/health` | 健康检查 |
-| GET | `/profile/{user_id}` | 获取用户档案 |
-| POST | `/profile` | 保存用户档案 |
-| POST | `/sync-metrics` | 同步基础指标 |
-| POST | `/chat` | AI 对话 |
-| POST | `/ai-health-report` | AI 健康报告 |
-| POST | `/exercise-advice` | 运动建议 |
-| POST | `/recommend-weight` | 体重推荐 |
-| POST | `/nutrition-log` | 记录饮食 |
-| GET | `/nutrition-summary` | 营养摘要 |
-| GET | `/api/v1/users/{user_id}/dietary-preferences` | 获取饮食喜好 |
-| PUT | `/api/v1/users/dietary-preferences` | 更新饮食喜好 |
-| POST | `/api/v1/users/food-dislike` | 添加食物不喜欢 |
-| DELETE | `/api/v1/users/food-dislike/{food}` | 删除食物不喜欢 |
-| GET | `/api/v1/users/{user_id}/snapshot` | 用户快照 |
-| GET | `/api/v1/users/{user_id}/profile` | 用户档案(RESTful) |
-| PUT | `/api/v1/users/profile` | 更新档案(RESTful) |
-| GET | `/api/v1/users/{user_id}/body-state` | 身体状态 |
-| PUT | `/api/v1/users/body-state` | 更新身体状态 |
-| GET | `/api/v1/users/{user_id}/habits` | 习惯偏好 |
-| PUT | `/api/v1/users/habits` | 更新习惯偏好 |
-| POST | `/api/v1/users/events` | 创建事件 |
-| POST | `/api/v1/users/events/batch` | 批量创建事件 |
-| GET | `/api/v1/users/{user_id}/events` | 列出事件 |
-| POST | `/sleep-log` | 记录睡眠 |
-| GET | `/sleep-summary` | 睡眠摘要 |
-
----
-
-## Codex Desktop 配置
-
-已在本机 `C:\Users\yeb12\.codex\config.toml` 注册：
+Claude Desktop / Codex（stdio）：
 
 ```toml
 [mcp_servers.slimtrack]
-args = ['C:\ProjectYeb\P1D\slimtrack_mcp.py']
 command = "python"
-startup_timeout_sec = 30
+args = ["C:/ProjectYeb/P1D/slimtrack_mcp.py"]
 
 [mcp_servers.slimtrack.env]
 SLIMTRACK_API_BASE = "http://127.0.0.1:8001"
+SLIMTRACK_USER_ID = "default"
 ```
 
-项目根目录也提供 `.mcp.json`，支持按项目加载：
+或直接用模块入口：
 
-```json
-{
-  "mcpServers": {
-    "slimtrack": {
-      "command": "python",
-      "args": ["C:\\ProjectYeb\\P1D\\slimtrack_mcp.py"],
-      "env": {
-        "SLIMTRACK_API_BASE": "http://127.0.0.1:8001"
-      }
-    }
-  }
-}
+```bash
+python -m backend.mcp_server
 ```
 
-> 注意：MCP 工具依赖 SlimTrack 后端运行在 `http://127.0.0.1:8001`。
+## 7. 验证
 
-## Claude Desktop 配置
-
-```json
-{
-  "mcpServers": {
-    "slimtrack": {
-      "command": "python",
-      "args": ["C:\\ProjectYeb\\P1D\\slimtrack_mcp.py"],
-      "env": {
-        "SLIMTRACK_API_BASE": "http://127.0.0.1:8001"
-      }
-    }
-  }
-}
+```bash
+python tests/test_mcp_tools.py          # 39 项：注册/读取/写入/幂等/校验/资源/Prompt
+python tests/test_mcp_tools.py --llm    # + 3 个 AI 工具
+python tests/test_mcp_stdio.py          # 真实 stdio 握手 + tools/call + resources/read
 ```
 
-配置文件位置:
-- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
-- Mac: `~/Library/Application Support/Claude/claude_desktop_config.json`
+## 8. 已知限制
 
----
-
-## 饮食喜好数据示例
-
-```json
-{
-  "food_dislikes": [
-    {"food": "三文鱼", "substitute": "牛排", "reason": "不喜欢腥味"},
-    {"food": "香菜", "substitute": "葱花", "reason": "味道受不了"},
-    {"food": "苦瓜", "substitute": "西兰花", "reason": "太苦了"}
-  ],
-  "food_likes": [
-    {"food": "鸡胸肉", "reason": "高蛋白低脂"}
-  ],
-  "allergies": ["花生"],
-  "dietary_restrictions": ["不吃辣"]
-}
-```
-
----
-
-## 技术栈
-
-- **Backend**: FastAPI 0.136+ / LangChain 1.3.4 / langchain-openai 1.2.2
-- **LLM**: DeepSeek V4 Flash (via Sensenova API)
-- **MCP**: mcp 1.27+ / FastMCP (stdio transport)
-- **端口**: 后端 + 前端 8001（后端直接托管前端页面）
+| 项 | 说明 |
+|---|---|
+| 聚合在 MCP 侧完成 | `get_nutrition_history(30)` 会打 30 次后端；天数上限因此限制在 30，量大时应加后端 range 接口 |
+| 对话类工具非幂等 | 同一句话问两次会产生两条对话历史（语义上就该如此） |
+| 未做 MCP 采样/进度通知 | 长任务（报告生成）目前靠客户端超时，未上报 `progress` |
+| 资源无订阅 | `resources/subscribe` 未实现，数据更新靠客户端重新读取 |

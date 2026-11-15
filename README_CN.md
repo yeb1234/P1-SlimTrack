@@ -35,7 +35,7 @@ backend/auth.py                 JWT + PBKDF2 + 身份存储（走存储抽象）
 backend/api_v2.py               v2 多租户鉴权 API（面试重点）
 backend/security.py             限流 / 安全响应头 / 审计日志
 backend/config.py               后端配置（LLM / DB / Redis / 缓存）
-backend/mcp_server.py           MCP 服务端（向 Claude/Codex 暴露工具）
+backend/mcp_server/             MCP 服务端 v2（resources / tools / prompts 分层）
 scripts/migrate_to_pg.py        file(JSON+SQLite) → PostgreSQL 迁移脚本
 tests/                          存储/缓存/PG/鉴权/安全/端到端测试
 slimtrack_mcp.py                MCP 服务端独立启动入口
