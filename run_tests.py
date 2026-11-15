@@ -26,6 +26,7 @@ SUITES = [
     ("Redis 三角色", "tests/test_redis_cache.py", False, False, 120),
     ("数据完整性", "tests/test_data_integrity.py", False, False, 180),
     ("对话日志", "tests/test_conversation.py", False, False, 180),
+    ("场景库", "tests/test_scenarios.py", True, False, 300),
     ("v2 鉴权隔离", "tests/test_v2_auth.py", False, False, 120),
     ("安全中间件", "tests/test_security.py", False, False, 120),
     ("容器端到端", "tests/test_e2e_container.py", True, False, 120),

@@ -9,8 +9,10 @@ from mcp.types import ToolAnnotations
 from . import service
 from .context import resolve_date, resolve_days, resolve_user_id
 from .schemas import (
-    DailyContext, DietaryConstraints, EventList, NutritionHistory, ProfileBrief,
-    SleepPattern, WeightRecommendation, WeightTrend,
+    DailyContext, DietaryConstraints, EventList, GlucoseContext, MedicationContext,
+    NutritionHistory, PeriodComparison, PlateauDiagnosis, ProfileBrief,
+    ProteinDistribution, RecoveryStatus, SleepPattern, TrainingLoad,
+    WeightRecommendation, WeightTrend,
 )
 from .server import mcp
 
@@ -126,6 +128,94 @@ def get_recent_events(event_type: str = "", limit: int = 20, user_id: str = "") 
         summary=f"共 {len(events)} 条事件" + (f"（类型 {event_type}）" if event_type else ""),
         events=events,
     )
+
+
+@mcp.tool(title="血糖与餐后反应", annotations=READ_ONLY, structured_output=True)
+def get_glucose_context(days: int = 14, user_id: str = "") -> GlucoseContext:
+    """回答"为什么餐后困/血糖高"——按餐次分组的血糖均值、峰值与超标提示。
+
+    需要用户有 CGM 或指尖血糖记录（glucose_reading 事件），没有则明确返回"无读数"。
+
+    Args:
+        days: 回看天数，默认 14，上限 60
+        user_id: 租户 ID
+    """
+    return service.build_glucose_context(resolve_user_id(user_id), resolve_days(days, 14, 60))
+
+
+@mcp.tool(title="蛋白质分配", annotations=READ_ONLY, structured_output=True)
+def get_protein_distribution(date: str = "", user_id: str = "") -> ProteinDistribution:
+    """回答"蛋白质够不够、分配对不对"——总量、目标（1.6g/kg）与按餐分布。
+
+    何时用：增肌减脂、用药期肌肉保护、掉发乏力等与蛋白摄入相关的问题。
+
+    Args:
+        date: 日期 YYYY-MM-DD，默认今天
+        user_id: 租户 ID
+    """
+    return service.build_protein_distribution(resolve_user_id(user_id), resolve_date(date))
+
+
+@mcp.tool(title="训练负荷", annotations=READ_ONLY, structured_output=True)
+def get_training_load(days: int = 14, user_id: str = "") -> TrainingLoad:
+    """统计训练次数、时长、容量与每周频率。
+
+    Args:
+        days: 回看天数，默认 14，上限 60
+        user_id: 租户 ID
+    """
+    return service.build_training_load(resolve_user_id(user_id), resolve_days(days, 14, 60))
+
+
+@mcp.tool(title="恢复状态", annotations=READ_ONLY, structured_output=True)
+def get_recovery_status(days: int = 14, user_id: str = "") -> RecoveryStatus:
+    """回答"我恢复得怎么样"——睡眠均值、HRV、静息心率与不足夜数。
+
+    Args:
+        days: 回看天数，默认 14，上限 60
+        user_id: 租户 ID
+    """
+    return service.build_recovery_status(resolve_user_id(user_id), resolve_days(days, 14, 60))
+
+
+@mcp.tool(title="用药记录", annotations=READ_ONLY, structured_output=True)
+def get_medication_context(user_id: str = "") -> MedicationContext:
+    """读取用药记录（如 GLP-1），含最近一次时间与周数。
+
+    Args:
+        user_id: 租户 ID
+    """
+    return service.build_medication_context(resolve_user_id(user_id))
+
+
+@mcp.tool(title="周期对比", annotations=READ_ONLY, structured_output=True)
+def compare_periods(current_days: int = 7, previous_days: int = 7,
+                    user_id: str = "") -> PeriodComparison:
+    """回答"这周和上周比有什么变化"——摄入、蛋白、睡眠、训练的逐项差值。
+
+    何时用：需要判断"变化发生在哪"的归因型提问，比分别调四个趋势工具更省。
+
+    Args:
+        current_days: 当前窗口天数，默认 7
+        previous_days: 对照窗口天数，默认 7
+        user_id: 租户 ID
+    """
+    return service.compare_periods(
+        resolve_user_id(user_id), resolve_days(current_days, 7, 30), resolve_days(previous_days, 7, 30)
+    )
+
+
+@mcp.tool(title="平台期归因", annotations=READ_ONLY, structured_output=True)
+def diagnose_plateau(days: int = 30, user_id: str = "") -> PlateauDiagnosis:
+    """回答"为什么我不掉秤了"——按证据排序给出 1-3 个可能原因和对应动作。
+
+    服务端规则先做归因（热量缺口/睡眠/训练/蛋白），模型只负责解释，不要自行猜测原因。
+
+    Args:
+        days: 判断窗口，默认 30，上限 90
+        user_id: 租户 ID
+    """
+    return service.diagnose_plateau(resolve_user_id(user_id), resolve_days(days, 30, 90))
 
 
 @mcp.tool(title="体重区间建议", annotations=READ_ONLY, structured_output=True)

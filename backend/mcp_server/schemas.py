@@ -145,6 +145,83 @@ class DietaryConstraints(BaseModel):
     summary: str
 
 
+class GlucoseContext(BaseModel):
+    """CGM / 指尖血糖读数与餐后反应。"""
+
+    user_id: str
+    days: int
+    reading_count: int = 0
+    average_mmol: Optional[float] = None
+    peak_mmol: Optional[float] = None
+    peak_context: str = ""
+    by_context: dict = Field(default_factory=dict)
+    flags: list[str] = Field(default_factory=list)
+    summary: str
+
+
+class ProteinDistribution(BaseModel):
+    """蛋白质总量与按餐分配（增肌/减脂期的关键指标）。"""
+
+    user_id: str
+    date: str
+    total_g: float = 0
+    target_g: Optional[float] = None
+    by_meal: dict = Field(default_factory=dict)
+    largest_meal: str = ""
+    largest_share: Optional[float] = None
+    flags: list[str] = Field(default_factory=list)
+    summary: str
+
+
+class TrainingLoad(BaseModel):
+    user_id: str
+    days: int
+    sessions: int = 0
+    total_minutes: int = 0
+    total_volume_kg: float = 0
+    sessions_per_week: float = 0
+    by_kind: dict = Field(default_factory=dict)
+    summary: str
+
+
+class RecoveryStatus(BaseModel):
+    user_id: str
+    days: int
+    average_sleep_hours: float = 0
+    average_hrv_ms: Optional[float] = None
+    average_resting_hr: Optional[float] = None
+    short_sleep_nights: int = 0
+    flags: list[str] = Field(default_factory=list)
+    summary: str
+
+
+class MedicationContext(BaseModel):
+    user_id: str
+    medications: list[dict] = Field(default_factory=list)
+    last_taken: str = ""
+    summary: str
+
+
+class PeriodComparison(BaseModel):
+    user_id: str
+    current_days: int
+    previous_days: int
+    metrics: dict = Field(default_factory=dict)
+    deltas: dict = Field(default_factory=dict)
+    summary: str
+
+
+class PlateauDiagnosis(BaseModel):
+    """多因子归因：把"为什么不动了"拆成可验证的原因，而不是一句"再坚持"。"""
+
+    user_id: str
+    verdict: str
+    weight_change_30d_kg: Optional[float] = None
+    causes: list[dict] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
+    summary: str
+
+
 class EventList(BaseModel):
     user_id: str
     count: int

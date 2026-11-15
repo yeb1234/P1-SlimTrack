@@ -123,6 +123,13 @@ class _FileDailyLogRepository:
     def list_by_date(self, user_id: str, date: str) -> list[dict]:
         return [l for l in self._read_all(user_id) if l.get("date") == date]
 
+    def clear(self, user_id: str) -> None:
+        with _LOCK:
+            try:
+                os.remove(self._path(user_id))
+            except FileNotFoundError:
+                pass
+
 
 class FileNutritionRepository(_FileDailyLogRepository, NutritionRepository):
     directory = NUTRITION_DIR

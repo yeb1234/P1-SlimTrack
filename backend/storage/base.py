@@ -43,6 +43,10 @@ class NutritionRepository(ABC):
     def list_by_date(self, user_id: str, date: str) -> list[dict]:
         ...
 
+    @abstractmethod
+    def clear(self, user_id: str) -> None:
+        ...
+
 
 class SleepRepository(ABC):
     """Sleep entries, one row per log."""
@@ -53,6 +57,10 @@ class SleepRepository(ABC):
 
     @abstractmethod
     def list_by_date(self, user_id: str, date: str) -> list[dict]:
+        ...
+
+    @abstractmethod
+    def clear(self, user_id: str) -> None:
         ...
 
 
