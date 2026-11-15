@@ -147,6 +147,12 @@ def render() -> str:
     ]
 
     # ---- business gauges (best effort: never fail the scrape) ----
+    # storage.health() issues a query; a 15s scrape interval would mean ~5.7k
+    # queries/day just for metrics. A short cache keeps the scrape off the DB
+    # while staying fresh enough for alerting.
+    health = _storage_health()
+
+    # ---- cache gauges ----
     try:
         from backend import cache
         stats = cache.stats()
@@ -171,9 +177,7 @@ def render() -> str:
     except Exception:
         pass
 
-    try:
-        from backend.storage import get_storage
-        health = get_storage().health()
+    if health:
         lines += [
             "# HELP slimtrack_db_pool_size PostgreSQL connection pool size.",
             "# TYPE slimtrack_db_pool_size gauge",
@@ -182,10 +186,23 @@ def render() -> str:
             "# TYPE slimtrack_db_rls_enforced gauge",
             f"slimtrack_db_rls_enforced {1 if health.get('rls_enforced') else 0}",
         ]
-    except Exception:
-        pass
 
     return "\n".join(lines) + "\n"
+
+
+_health_cache: dict = {"at": 0.0, "value": None}
+
+
+def _storage_health(ttl: float = 30.0) -> dict:
+    now = time.time()
+    if _health_cache["value"] is None or now - _health_cache["at"] > ttl:
+        try:
+            from backend.storage import get_storage
+            _health_cache["value"] = get_storage().health()
+        except Exception:
+            _health_cache["value"] = {}
+        _health_cache["at"] = now
+    return _health_cache["value"] or {}
 
 
 class MetricsMiddleware:

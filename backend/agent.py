@@ -18,6 +18,10 @@ from backend.user_profiles import get_profile, add_conversation_entry, update_ba
 
 logger = logging.getLogger("slimtrack.agent")
 
+# Shared so callers can detect "AI unavailable" with one prefix check.
+LLM_UNAVAILABLE = "抱歉，AI 服务暂时不可用"
+LLM_NOT_CONFIGURED = f"{LLM_UNAVAILABLE}（服务端未配置模型密钥）。"
+
 # Action pattern: __ACTION__:action_name:value
 ACTION_PATTERN = re.compile(r"__ACTION__:(\w+):(.+)")
 
@@ -197,8 +201,17 @@ class SlimTrackAgent:
     def __init__(self, user_id: str = "default"):
         self.user_id = user_id
         self.profile = get_profile(user_id)
-        self.llm = self._build_llm(MAX_TOKENS_DEFAULT)
-        self.llm_detailed = self._build_llm(MAX_TOKENS_DETAILED)
+        # Without a key the OpenAI client raises at construction time, which used
+        # to turn every chat endpoint into a 500. Degrade to a configuration
+        # error instead, so the rest of the product keeps working.
+        self.available = bool(LLM_API_KEY)
+        if self.available:
+            self.llm = self._build_llm(MAX_TOKENS_DEFAULT)
+            self.llm_detailed = self._build_llm(MAX_TOKENS_DETAILED)
+        else:
+            self.llm = None
+            self.llm_detailed = None
+            logger.warning("LLM_API_KEY is not set; AI endpoints will return a config error")
         # Simple message-based memory
         self.chat_history: List = []
         # Restore history from profile
@@ -246,6 +259,9 @@ class SlimTrackAgent:
         the exact keywords, so it was capped at 300 tokens and the reasoning
         model returned an EMPTY string (observed as a 503 on /exercise-advice).
         """
+        if not self.available:
+            return {"reply": LLM_NOT_CONFIGURED}
+
         max_tokens = MAX_TOKENS_DETAILED if detailed else self._decide_max_tokens(message)
         llm = self.llm_detailed if max_tokens > MAX_TOKENS_DEFAULT else self.llm
 
@@ -273,7 +289,7 @@ class SlimTrackAgent:
         except Exception as e:
             # Log details server-side; never leak provider URLs/keys to clients.
             logger.exception("LLM invoke failed for user=%s: %s", self.user_id, type(e).__name__)
-            reply = "抱歉，AI 服务暂时不可用，请稍后重试。"
+            reply = f"{LLM_UNAVAILABLE}，请稍后重试。"
 
         # Check for action commands
         action = parse_action(reply)
@@ -284,7 +300,7 @@ class SlimTrackAgent:
 
         # Save to conversation history (skip empty or error replies)
         add_conversation_entry(self.user_id, "user", message)
-        if reply and not reply.startswith("抱歉，AI 服务暂时不可用"):
+        if reply and not reply.startswith(LLM_UNAVAILABLE):
             add_conversation_entry(self.user_id, "assistant", reply)
 
         # Update local memory

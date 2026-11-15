@@ -6,6 +6,8 @@ fix/audit-and-repair:
 - nutrition/sleep logs lived in unlocked JSON files (concurrent writes lost)
 - profile updates rewrote the whole record (concurrent partial updates lost)
 """
+import os
+import subprocess
 import sys
 import uuid
 
@@ -137,6 +139,34 @@ def test_events_batch():
           empty.text[:120])
 
 
+def test_missing_llm_key_degrades_instead_of_crashing():
+    """A deployment that forgot LLM_API_KEY must still boot and answer.
+
+    Before the fix, SlimTrackAgent() raised OpenAIError at construction time,
+    so every chat endpoint returned 500 instead of a configuration error.
+    Run in a subprocess because the key is read at import time.
+    """
+    code = (
+        "import os; os.environ['LLM_API_KEY'] = ''\n"
+        "from backend.agent import SlimTrackAgent, LLM_NOT_CONFIGURED\n"
+        "a = SlimTrackAgent('probe_no_key')\n"
+        "print('available=', a.available)\n"
+        "out = a.chat('你好')\n"
+        "print('is_config_error=', out['reply'] == LLM_NOT_CONFIGURED)\n"
+        "print('is_503_signal=', out['reply'].startswith('抱歉，AI 服务暂时不可用'))\n"
+    )
+    env = {k: v for k, v in os.environ.items() if k != "LLM_API_KEY"}
+    env["LLM_API_KEY"] = ""
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                          text=True, env=env, timeout=120)
+    check("agent constructs without a key", proc.returncode == 0,
+          (proc.stderr or proc.stdout)[-300:])
+    check("reports itself unavailable", "available= False" in proc.stdout, proc.stdout[:200])
+    check("returns a config error", "is_config_error= True" in proc.stdout, proc.stdout[:200])
+    check("error is a 503 signal for callers", "is_503_signal= True" in proc.stdout,
+          proc.stdout[:200])
+
+
 def test_public_report_error_does_not_leak():
     """LLM failure must not echo provider internals to the client."""
     from backend import agent as agent_mod
@@ -159,6 +189,7 @@ if __name__ == "__main__":
     test_profile_partial_updates_accumulate()
     test_legacy_string_dislikes_tolerated()
     test_events_batch()
+    test_missing_llm_key_degrades_instead_of_crashing()
     test_public_report_error_does_not_leak()
     print("\n%s" % ("ALL DATA-INTEGRITY TESTS PASSED" if not FAILED else f"FAILED: {FAILED}"))
     sys.exit(1 if FAILED else 0)
