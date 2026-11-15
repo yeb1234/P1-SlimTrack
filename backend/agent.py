@@ -9,7 +9,8 @@ from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 from backend.config import (
     LLM_API_KEY, LLM_BASE_URL, LLM_MODEL,
-    MAX_TOKENS_DEFAULT, MAX_TOKENS_DETAILED, TEMPERATURE
+    MAX_TOKENS_DEFAULT, MAX_TOKENS_DETAILED, TEMPERATURE,
+    ENABLE_THINKING, REASONING_EFFORT,
 )
 from backend.user_profiles import get_profile, add_conversation_entry, update_basic_metrics
 
@@ -161,23 +162,32 @@ def parse_action(text: str):
 class SlimTrackAgent:
     """LangChain-powered AI agent with memory and length control."""
 
+    def _build_llm(self, max_tokens: int) -> ChatOpenAI:
+        """Build a ChatOpenAI client with reasoning/thinking control.
+
+        Reasoning models (e.g. deepseek-v4.1-flash) emit chain-of-thought in
+        `reasoning_content` by default. For a snappy chat UX we disable it via
+        `chat_template_kwargs.thinking` and keep effort low. Both are passed
+        through `extra_body` so they land in the raw request JSON.
+        """
+        extra_body = {
+            "chat_template_kwargs": {"thinking": ENABLE_THINKING},
+            "reasoning_effort": REASONING_EFFORT,
+        }
+        return ChatOpenAI(
+            model=LLM_MODEL,
+            api_key=LLM_API_KEY,
+            base_url=LLM_BASE_URL,
+            temperature=TEMPERATURE,
+            max_tokens=max_tokens,
+            extra_body=extra_body,
+        )
+
     def __init__(self, user_id: str = "default"):
         self.user_id = user_id
         self.profile = get_profile(user_id)
-        self.llm = ChatOpenAI(
-            model=LLM_MODEL,
-            api_key=LLM_API_KEY,
-            base_url=LLM_BASE_URL,
-            temperature=TEMPERATURE,
-            max_tokens=MAX_TOKENS_DEFAULT,
-        )
-        self.llm_detailed = ChatOpenAI(
-            model=LLM_MODEL,
-            api_key=LLM_API_KEY,
-            base_url=LLM_BASE_URL,
-            temperature=TEMPERATURE,
-            max_tokens=MAX_TOKENS_DETAILED,
-        )
+        self.llm = self._build_llm(MAX_TOKENS_DEFAULT)
+        self.llm_detailed = self._build_llm(MAX_TOKENS_DETAILED)
         # Simple message-based memory
         self.chat_history: List = []
         # Restore history from profile

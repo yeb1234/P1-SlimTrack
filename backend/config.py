@@ -36,3 +36,9 @@ PORT = int(os.getenv("PORT", "8001"))
 MAX_TOKENS_DEFAULT = 300       # short reply
 MAX_TOKENS_DETAILED = 1500     # detailed reply
 TEMPERATURE = 0.7
+
+# Reasoning (chain-of-thought) control for reasoning models.
+# deepseek-v4.1-flash is a reasoning model; thinking can be disabled via
+# extra_body={"chat_template_kwargs": {"thinking": False}}.
+ENABLE_THINKING = os.getenv("ENABLE_THINKING", "false").lower() in ("1", "true", "yes")
+REASONING_EFFORT = os.getenv("REASONING_EFFORT", "low")  # low / medium / high
