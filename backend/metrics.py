@@ -21,27 +21,60 @@ _duration_sum: "defaultdict[tuple, float]" = defaultdict(float)
 _duration_count: "defaultdict[tuple, int]" = defaultdict(int)
 _in_progress = 0
 
-_USER_IN_PATH = re.compile(r"(/api/v1/users/)[^/]+(/.*)?$")
-_PROFILE_PATH = re.compile(r"^(/profile/)[^/]+$")
-_RESOURCE_USER = re.compile(r"^(slimtrack://users/)[^/]+(/.*)?$")
+# Fixed sub-resources under /api/v1/users/ (no user_id segment).
+_USER_SECTION_ENDPOINTS = {
+    "profile", "body-state", "habits", "dietary-preferences", "events", "food-dislike",
+}
 
 
 def normalize_path(path: str) -> str:
-    """Collapse identifiers so label cardinality stays bounded."""
+    """Fallback normaliser used only when Starlette did not attach a route.
+
+    The primary source of truth is `scope["route"].path` (the actual route
+    template) — regex guessing produced two real bugs: `/profile/<id>` lost its
+    prefix, and `/api/v1/users/food-dislike/<中文>` was misread as
+    `/api/v1/users/{user_id}/<中文>`, leaking the food name into a label.
+    """
+    if path.startswith("/SlimTrack_files/"):
+        return "/SlimTrack_files/{path}"
+
     if path.startswith("/api/v1/users/"):
-        m = _USER_IN_PATH.match(path)
-        if m:
-            return m.group(1) + "{user_id}" + (m.group(2) or "")
-    m = _PROFILE_PATH.match(path)
-    if m:
-        return "{user_id}"
-    if path.startswith("/profile/"):
+        rest = path[len("/api/v1/users/"):]
+        parts = rest.split("/", 1)
+        head = parts[0]
+        tail = ("/" + parts[1]) if len(parts) > 1 else ""
+        if head in _USER_SECTION_ENDPOINTS:
+            # Fixed endpoint: /api/v1/users/<section>[/...]
+            if head == "food-dislike" and tail:
+                return "/api/v1/users/food-dislike/{food}"
+            return "/api/v1/users/" + head + tail
+        return "/api/v1/users/{user_id}" + tail
+
+    if path.startswith("/profile/") and path.count("/") == 2:
         return "/profile/{user_id}"
+
     return path
 
 
+def path_template(scope: dict, path: str) -> str:
+    """Prefer the matched route template; fall back to heuristics.
+
+    Route templates are cardinality-safe by construction (they contain `{user_id}`
+    instead of a real id) and they follow route changes automatically.
+    """
+    route = scope.get("route")
+    template = getattr(route, "path", None) if route is not None else None
+    if template:
+        if template.startswith("/SlimTrack_files"):
+            return "/SlimTrack_files/{path}"
+        return template
+    if route is None:
+        return "<unmatched>"
+    return normalize_path(path)
+
+
 def observe(method: str, path: str, status: int, seconds: float) -> None:
-    key = (method, normalize_path(path), str(status))
+    key = (method, path, str(status))
     with _lock:
         _requests[key] += 1
         _duration_sum[key] += seconds
@@ -183,6 +216,8 @@ class MetricsMiddleware:
         finally:
             inc_in_progress(-1)
             observe(
-                scope.get("method", "GET"), path, status_holder["code"],
+                scope.get("method", "GET"),
+                path_template(scope, path),
+                status_holder["code"],
                 time.perf_counter() - started,
             )

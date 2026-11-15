@@ -68,6 +68,10 @@ class EventRepository(ABC):
         ...
 
     @abstractmethod
+    def append_many(self, user_id: str, events: list[dict]) -> list[dict]:
+        """Insert a batch in one round trip (used by /events/batch)."""
+
+    @abstractmethod
     def replace(self, user_id: str, events: list[dict]) -> None:
         ...
 

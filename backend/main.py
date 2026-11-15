@@ -16,6 +16,7 @@ from backend.agent import SlimTrackAgent
 from backend.user_profiles import get_profile, save_profile, update_basic_metrics
 from backend.data_store import (
     append_event,
+    append_events_batch,
     build_user_snapshot,
     read_events,
     update_profile_section,
@@ -619,12 +620,9 @@ def create_user_event(req: UserEventRequest):
 @app.post("/api/v1/users/events/batch")
 def create_user_events_batch(req: UserEventsBatchRequest):
     """Append structured user events in bulk."""
-    stored = []
-    for raw_event in req.events:
-        event_data = {**raw_event, "user_id": req.user_id}
-        stored.append(append_event(req.user_id, event_data))
+    stored = append_events_batch(req.user_id, req.events)
     agent_cache.refresh(req.user_id)
-    return {"success": True, "events": stored}
+    return {"success": True, "count": len(stored), "events": stored}
 
 
 @app.get("/api/v1/users/{user_id}/events")
