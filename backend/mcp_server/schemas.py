@@ -173,6 +173,25 @@ class ProteinDistribution(BaseModel):
     summary: str
 
 
+class OutdoorConditions(BaseModel):
+    """天气 + 户外运动适宜度判定。"""
+
+    city: str
+    date: str
+    temperature_c: float = 0
+    feels_like_c: float = 0
+    humidity: int = 0
+    precipitation_mm: float = 0
+    wind_kph: float = 0
+    aqi: Optional[int] = None
+    uv_index: Optional[float] = None
+    suitability: str = ""      # good / caution / avoid
+    best_window: str = ""
+    reasons: list[str] = Field(default_factory=list)
+    source: str = ""           # live / simulated
+    summary: str
+
+
 class TrainingLoad(BaseModel):
     user_id: str
     days: int

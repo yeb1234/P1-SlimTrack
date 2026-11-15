@@ -7,6 +7,8 @@ DEFAULT_PROFILE = {
     "weight": 78.6,
     "goal_weight": 72.0,
     "age": 34,
+    # Used for outdoor-training suitability; empty means "not set, assume default"
+    "city": "",
     "activity_level": "中等活动",
     "tdee": "2,650",
     "daily_intake": "1,850",

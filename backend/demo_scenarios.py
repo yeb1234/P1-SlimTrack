@@ -87,6 +87,7 @@ def _scenario_glp1() -> dict:
         "profile": {
             "name": "周雅", "gender": "女", "age": 34, "height": 162,
             "weight": 76.1, "goal_weight": 62.0, "bmi": 29.0,
+            "city": "上海",
             "activity_level": "久坐", "tdee": "1850", "daily_intake": "1500",
             "weekly_loss_target": 0.6,
             "exercise_preferences": [], "product_preferences": ["代餐奶昔"],
@@ -168,6 +169,7 @@ def _scenario_cgm() -> dict:
         "profile": {
             "name": "李哲", "gender": "男", "age": 41, "height": 178,
             "weight": 83.2, "goal_weight": 76.0, "bmi": 26.3,
+            "city": "北京",
             "activity_level": "轻度", "tdee": "2350", "daily_intake": "1800",
             "weekly_loss_target": 0.5,
             "exercise_preferences": ["快走"], "product_preferences": [],
@@ -235,6 +237,7 @@ def _scenario_recomp() -> dict:
         "profile": {
             "name": "张一鸣", "gender": "男", "age": 28, "height": 175,
             "weight": 72.0, "goal_weight": 72.0, "bmi": 23.5,
+            "city": "深圳",
             "activity_level": "中等活动", "tdee": "2600", "daily_intake": "2300",
             "weekly_loss_target": 0.0,
             "exercise_preferences": ["力量训练"], "product_preferences": ["蛋白粉"],
@@ -305,6 +308,7 @@ def _scenario_sleep_stress() -> dict:
         "profile": {
             "name": "陈曦", "gender": "女", "age": 37, "height": 165,
             "weight": 68.0, "goal_weight": 60.0, "bmi": 25.0,
+            "city": "杭州",
             "activity_level": "轻度", "tdee": "1900", "daily_intake": "1300",
             "weekly_loss_target": 0.4,
             "exercise_preferences": ["瑜伽"], "product_preferences": [],
