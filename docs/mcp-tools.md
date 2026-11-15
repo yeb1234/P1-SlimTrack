@@ -50,7 +50,7 @@ Resources（背景上下文，客户端可挂载）
 ├── slimtrack://users/{uid}/nutrition/{date}    某日饮食明细
 └── slimtrack://users/{uid}/sleep/{date}        某日睡眠
 
-Tools · 只读（readOnlyHint=true，可并行）
+Tools · 只读 · 基础（readOnlyHint=true，可并行）
 ├── get_daily_context        今日/某日全貌
 ├── get_weight_trend         体重趋势与速率
 ├── get_nutrition_history    逐日营养
@@ -59,6 +59,15 @@ Tools · 只读（readOnlyHint=true，可并行）
 ├── get_profile              档案
 ├── get_recent_events        原始事件流（排查用）
 └── get_weight_recommendation 体重区间（纯计算）
+
+Tools · 只读 · 现代信号（回答 2026 年用户真正会问的问题）
+├── get_glucose_context      血糖读数与餐后峰值
+├── get_protein_distribution 蛋白质总量与按餐分配
+├── get_training_load        训练次数/时长/容量
+├── get_recovery_status      睡眠 + HRV + 静息心率
+├── get_medication_context   用药记录（GLP-1 等）
+├── compare_periods          两段窗口逐项对比
+└── diagnose_plateau         平台期多因子归因（规则先算，模型只解释）
 
 Tools · 写入（destructive=false）
 ├── log_weight               幂等：同日同值不重复写
@@ -87,7 +96,7 @@ Prompts（带真实数据的任务模板）
 同时保留 `summary` 字段给人类读。模型需要计算时用字段，不需要解析文本。
 
 **4.2 工具注解**
-- `readOnlyHint`：8 个只读工具，客户端可并行调用、免确认
+- `readOnlyHint`：15 个只读工具，客户端可并行调用、免确认
 - `idempotentHint`：`log_weight` / `log_sleep` 同参数重复调用不会产生重复数据
 - `openWorldHint`：3 个 AI 工具会调用外部模型、耗时长，客户端应给进度提示
 
@@ -111,6 +120,27 @@ LLM 重试是很常见的（网络抖动、超时重发）。旧版会插两条�
 **4.7 AI 工具自带上下文**
 旧版 `generate_health_report` 要求调用方传 `user_context`，实际使用中
 Agent 往往不传 → 报告变成泛泛而谈。新版自己聚合今日数据 + 体重趋势 + 饮食 + 睡眠 + 约束。
+
+## 4.8 为什么要有 diagnose_plateau
+
+"我不掉秤了"是最常见也最容易被糊弄的问题。如果直接交给模型，回答通常是
+"你可能是到了平台期，再坚持一下"——这句话没有任何信息量。
+
+所以服务端先用规则做归因，按证据排序：
+
+| 检查项 | 触发条件 | 权重 |
+|---|---|---|
+| 热量缺口不存在 | 日均摄入 ≥ TDEE × 0.92 | 0.45 |
+| 睡眠不足 | 平均睡眠 < 6.5h | 0.30 |
+| 蛋白质不足 | 摄入 < 目标 × 0.8 | 0.13 |
+| 缺少抗阻训练 | 窗口内 0 次力量训练 | 0.12 |
+| 减重过快 | 折合每周 ≤ −1.0kg | 短路返回 |
+
+模型拿到的是 `[{factor, weight, evidence}]`，只负责解释和排优先级，不能自己发明原因。
+这比"让模型看一堆数字自己想"稳定得多——同样的数据，每次结论一致。
+
+**注意**：周速率必须用**实际记录跨度**算，不能用请求的窗口天数。14 天数据套进
+30 天窗口会把 −1.35kg/周算成 −0.58，直接漏掉"掉太快"这个分支（真实踩过）。
 
 ## 5. 典型调用链
 
