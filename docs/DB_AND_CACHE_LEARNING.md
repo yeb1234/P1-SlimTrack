@@ -85,6 +85,23 @@
 - **解法**：测试开始前 `FLUSHDB`
 - **收获**：这恰恰证明 Redis 限流是**跨进程共享**的——是特性不是 bug
 
+### 3.9 对话历史塞在 JSONB 里，并发丢 80%
+
+**旧做法**：`user_profiles.data.conversation_history` 存 JSONB 数组，每次追加都是"读整个 profile → append → 整体写回"。
+
+**实测**：20 个并发追加只留住 4 条 —— 丢 80%。因为每个写者回写的都是自己那份陈旧快照。
+
+**为什么不在 JSONB 上用 `||` 原子追加**：追加能原子（`data || '[...]'`），但"只保留最近 60 条"要写 `jsonb_array_elements + WITH ORDINALITY + jsonb_agg` 子查询，可读性差；而且 30 轮对话反复重写整个数组，写放大不划算。
+
+**新做法**：独立表 `conversation_messages`，append = 一条 INSERT + 一次裁剪 DELETE；读取 `ORDER BY id DESC LIMIT 20`。裁剪用 `id <= (SELECT id ... OFFSET keep LIMIT 1)`，没有第 keep+1 行时子查询为 NULL，比较结果为 NULL，什么都不删。
+
+**结果**：20 并发 → 20/20。迁移脚本处理了 149 用户 / 4308 条历史，幂等可重跑。
+
+**可迁移的判断标准**：决定"单独建表还是塞 JSONB"的不是数据量，而是**更新模式**——
+
+- 只整体追加、从不局部修改 → 是事件流，应该是行（对话、事件、日志）
+- 会被反复改某几个字段 → 适合 JSONB（用户档案、偏好设置）
+
 ## 4. 面试深挖问题清单
 
 ### 数据库
