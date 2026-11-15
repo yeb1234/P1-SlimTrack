@@ -15,3 +15,8 @@ psycopg[binary]==3.3.9
 psycopg_pool==3.3.3
 redis==8.1.0
 pydantic==2.13.4
+# Schema migrations. Alembic uses SQLAlchemy purely as an engine adapter — the
+# data layer still writes raw SQL. This buys versioned, inspectable DDL and a
+# path for the changes IF NOT EXISTS cannot express (column types, drops).
+alembic==1.20.1
+sqlalchemy==2.0.36
