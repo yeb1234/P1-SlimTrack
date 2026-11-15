@@ -1,6 +1,7 @@
 """SlimTrack AI Agent — LangChain powered health assistant with conversation memory."""
 
 import json
+import logging
 import re
 from typing import Optional, List
 
@@ -14,6 +15,8 @@ from backend.config import (
 )
 from backend.user_profiles import get_profile, add_conversation_entry, update_basic_metrics
 
+
+logger = logging.getLogger("slimtrack.agent")
 
 # Action pattern: __ACTION__:action_name:value
 ACTION_PATTERN = re.compile(r"__ACTION__:(\w+):(.+)")
@@ -41,10 +44,18 @@ def build_system_prompt(profile: dict) -> str:
     ex_str = "、".join(ex_prefs) if ex_prefs else "未设置（默认推荐有氧+力量）"
     prod_str = "、".join(prod_prefs) if prod_prefs else "未设置"
 
-    # Build food dislikes string
+    # Build food dislikes string. Entries may be dicts (structured) or plain
+    # strings (hand-edited / legacy data) — normalise instead of crashing.
     dislike_parts = []
     for d in food_dislikes:
-        s = d["food"]
+        if isinstance(d, str):
+            d = {"food": d}
+        if not isinstance(d, dict):
+            continue
+        food = (d.get("food") or "").strip()
+        if not food:
+            continue
+        s = food
         if d.get("substitute"):
             s += f"(替代:{d['substitute']})"
         if d.get("reason"):
@@ -221,10 +232,21 @@ class SlimTrackAgent:
                 return MAX_TOKENS_DETAILED
         return MAX_TOKENS_DEFAULT
 
-    def chat(self, message: str) -> dict:
-        """Process a user message and return AI reply + optional action."""
-        # Decide model based on message length/detail need
-        max_tokens = self._decide_max_tokens(message)
+    def chat(self, message: str, context: Optional[str] = None,
+             detailed: bool = False) -> dict:
+        """Process a user message and return AI reply + optional action.
+
+        `context` (today's diet/water snapshot) is injected into the prompt for
+        THIS turn only and deliberately kept out of the stored history —
+        otherwise every historical turn would carry a stale data dump and the
+        context window would balloon.
+
+        `detailed=True` forces the larger token budget. Keyword detection is
+        not enough: a request like "生成一份运动方案" contains "方案" but not
+        the exact keywords, so it was capped at 300 tokens and the reasoning
+        model returned an EMPTY string (observed as a 503 on /exercise-advice).
+        """
+        max_tokens = MAX_TOKENS_DETAILED if detailed else self._decide_max_tokens(message)
         llm = self.llm_detailed if max_tokens > MAX_TOKENS_DEFAULT else self.llm
 
         # Build messages
@@ -232,16 +254,26 @@ class SlimTrackAgent:
 
         messages = [SystemMessage(content=system_prompt)]
         messages.extend(self.chat_history)
-        messages.append(HumanMessage(content=message))
+        human_content = (
+            f"[用户当前数据]\n{context}\n\n[用户消息]\n{message}" if context else message
+        )
+        messages.append(HumanMessage(content=human_content))
 
         try:
             response = llm.invoke(messages)
-            reply = response.content.strip()
+            reply = (response.content or "").strip()
+            if not reply and llm is self.llm:
+                # Likely truncated by a too-small budget: retry once with the
+                # larger one before giving up.
+                logger.warning("Empty reply for user=%s, retrying with larger budget", self.user_id)
+                response = self.llm_detailed.invoke(messages)
+                reply = (response.content or "").strip()
             if not reply:
-                print(f"[WARN] LLM returned empty response for user={self.user_id}")
+                logger.warning("LLM returned empty response for user=%s", self.user_id)
         except Exception as e:
-            print(f"[ERROR] LLM invoke failed: {type(e).__name__}: {e}")
-            reply = f"抱歉，AI 服务暂时不可用，请稍后重试。\n错误信息：{str(e)}"
+            # Log details server-side; never leak provider URLs/keys to clients.
+            logger.exception("LLM invoke failed for user=%s: %s", self.user_id, type(e).__name__)
+            reply = "抱歉，AI 服务暂时不可用，请稍后重试。"
 
         # Check for action commands
         action = parse_action(reply)

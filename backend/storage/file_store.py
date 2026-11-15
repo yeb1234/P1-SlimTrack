@@ -3,20 +3,30 @@
 import json
 import os
 import sqlite3
+import threading
 from datetime import datetime
 from typing import Optional
 
-from .base import EventRepository, ProfileRepository, StorageBackend, UserRepository
+from .base import (
+    EventRepository, NutritionRepository, ProfileRepository, SleepRepository,
+    StorageBackend, UserRepository,
+)
 from .defaults import DEFAULT_PROFILE
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROFILES_DIR = os.path.join(BACKEND_DIR, "profiles")
 EVENTS_DIR = os.path.join(BACKEND_DIR, "data_api", "events")
+NUTRITION_DIR = os.path.join(BACKEND_DIR, "nutrition_logs")
+SLEEP_DIR = os.path.join(BACKEND_DIR, "sleep_logs")
 AUTH_DIR = os.path.join(BACKEND_DIR, "auth_db")
 AUTH_DB = os.path.join(AUTH_DIR, "users.sqlite3")
 
-for _d in (PROFILES_DIR, EVENTS_DIR, AUTH_DIR):
+for _d in (PROFILES_DIR, EVENTS_DIR, NUTRITION_DIR, SLEEP_DIR, AUTH_DIR):
     os.makedirs(_d, exist_ok=True)
+
+# Serialises read-modify-write inside one process. The file backend is kept
+# only for migrations and offline use; production runs on Postgres.
+_LOCK = threading.RLock()
 
 
 class FileProfileRepository(ProfileRepository):
@@ -33,13 +43,16 @@ class FileProfileRepository(ProfileRepository):
             return merged
         return {**DEFAULT_PROFILE, "created_at": datetime.now().isoformat()}
 
-    def save(self, user_id: str, data: dict) -> dict:
-        existing = self.get(user_id)
-        existing.update(data)
-        existing["updated_at"] = datetime.now().isoformat()
-        with open(self._path(user_id), "w", encoding="utf-8") as f:
-            json.dump(existing, f, ensure_ascii=False, indent=2)
-        return existing
+    def merge(self, user_id: str, patch: dict) -> dict:
+        with _LOCK:
+            existing = self.get(user_id)
+            existing.update(patch)
+            existing["updated_at"] = datetime.now().isoformat()
+            tmp = self._path(user_id) + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(existing, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self._path(user_id))   # atomic on same volume
+            return existing
 
 
 class FileEventRepository(EventRepository):
@@ -54,14 +67,59 @@ class FileEventRepository(EventRepository):
             return json.load(f)
 
     def append(self, user_id: str, event: dict) -> dict:
-        events = self.read(user_id)
-        events.append(event)
-        self.replace(user_id, events)
-        return event
+        with _LOCK:
+            events = self.read(user_id)
+            events.append(event)
+            self.replace(user_id, events)
+            return event
 
     def replace(self, user_id: str, events: list[dict]) -> None:
-        with open(self._path(user_id), "w", encoding="utf-8") as f:
-            json.dump(events, f, ensure_ascii=False, indent=2)
+        with _LOCK:
+            tmp = self._path(user_id) + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(events, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self._path(user_id))
+
+
+class _FileDailyLogRepository:
+    """Shared append/filter logic for nutrition & sleep log files."""
+
+    directory = ""
+
+    def _path(self, user_id: str) -> str:
+        return os.path.join(self.directory, f"{user_id}.json")
+
+    def _read_all(self, user_id: str) -> list[dict]:
+        path = self._path(user_id)
+        if not os.path.exists(path):
+            return []
+        with open(path, "r", encoding="utf-8") as f:
+            try:
+                data = json.load(f)
+            except json.JSONDecodeError:
+                return []      # corrupted file: don't crash the request
+        return data if isinstance(data, list) else []
+
+    def append(self, user_id: str, entry: dict) -> dict:
+        with _LOCK:
+            logs = self._read_all(user_id)
+            logs.append(entry)
+            tmp = self._path(user_id) + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(logs, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self._path(user_id))
+        return entry
+
+    def list_by_date(self, user_id: str, date: str) -> list[dict]:
+        return [l for l in self._read_all(user_id) if l.get("date") == date]
+
+
+class FileNutritionRepository(_FileDailyLogRepository, NutritionRepository):
+    directory = NUTRITION_DIR
+
+
+class FileSleepRepository(_FileDailyLogRepository, SleepRepository):
+    directory = SLEEP_DIR
 
 
 class FileUserRepository(UserRepository):
@@ -115,6 +173,8 @@ class FileStorage(StorageBackend):
         self._profiles = FileProfileRepository()
         self._events = FileEventRepository()
         self._users = FileUserRepository()
+        self._nutrition = FileNutritionRepository()
+        self._sleep = FileSleepRepository()
 
     @property
     def profiles(self) -> ProfileRepository:
@@ -127,3 +187,11 @@ class FileStorage(StorageBackend):
     @property
     def users(self) -> UserRepository:
         return self._users
+
+    @property
+    def nutrition(self) -> NutritionRepository:
+        return self._nutrition
+
+    @property
+    def sleep(self) -> SleepRepository:
+        return self._sleep

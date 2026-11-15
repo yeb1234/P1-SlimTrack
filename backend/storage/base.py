@@ -19,7 +19,40 @@ class ProfileRepository(ABC):
         ...
 
     @abstractmethod
+    def merge(self, user_id: str, patch: dict) -> dict:
+        """Atomically merge `patch` into the stored profile and return the result.
+
+        Must NOT read-modify-write in application code: concurrent partial
+        updates would overwrite each other (measured: 8 concurrent field
+        updates kept only 1 field before this rule was enforced).
+        """
+
     def save(self, user_id: str, data: dict) -> dict:
+        """Backwards-compatible alias of merge()."""
+        return self.merge(user_id, data)
+
+
+class NutritionRepository(ABC):
+    """Meal / water entries, one row per log."""
+
+    @abstractmethod
+    def append(self, user_id: str, entry: dict) -> dict:
+        ...
+
+    @abstractmethod
+    def list_by_date(self, user_id: str, date: str) -> list[dict]:
+        ...
+
+
+class SleepRepository(ABC):
+    """Sleep entries, one row per log."""
+
+    @abstractmethod
+    def append(self, user_id: str, entry: dict) -> dict:
+        ...
+
+    @abstractmethod
+    def list_by_date(self, user_id: str, date: str) -> list[dict]:
         ...
 
 
@@ -73,6 +106,16 @@ class StorageBackend(ABC):
     @property
     @abstractmethod
     def users(self) -> UserRepository:
+        ...
+
+    @property
+    @abstractmethod
+    def nutrition(self) -> NutritionRepository:
+        ...
+
+    @property
+    @abstractmethod
+    def sleep(self) -> SleepRepository:
         ...
 
     def health(self) -> dict:
