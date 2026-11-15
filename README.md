@@ -33,7 +33,7 @@ backend/agent.py                Health assistant and report-generation logic
 backend/user_profiles.py        User profile JSON storage
 backend/data_store.py           Structured data API storage layer
 backend/config.py               Backend LLM configuration
-backend/mcp_server.py           MCP server (exposes tools to Claude/Codex)
+backend/mcp_server/             MCP server v2 (resources / tools / prompts)
 slimtrack_mcp.py                MCP server standalone entry point
 start_backend.bat               One-click backend startup script
 start_mcp.bat                   One-click MCP server startup script
