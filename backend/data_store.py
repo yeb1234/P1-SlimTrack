@@ -1,38 +1,27 @@
-"""Structured data store for reusable SlimTrack product APIs."""
+"""Structured data store for reusable SlimTrack product APIs.
 
-import json
-import os
+Storage-agnostic + cache-backed. Public functions keep their original
+signatures; persistence goes through the storage factory.
+"""
+
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from backend import cache
+from backend.config import CACHE_SNAPSHOT_TTL
+from backend.storage import get_storage
 from backend.user_profiles import get_profile, save_profile
-
-
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data_api")
-EVENTS_DIR = os.path.join(DATA_DIR, "events")
-os.makedirs(EVENTS_DIR, exist_ok=True)
 
 
 PROFILE_INFO_KEYS = ["name", "gender", "age", "height"]
 BODY_STATE_KEYS = [
-    "weight",
-    "goal_weight",
-    "bmi",
-    "activity_level",
-    "tdee",
-    "daily_intake",
-    "weekly_loss_target",
+    "weight", "goal_weight", "bmi", "activity_level", "tdee",
+    "daily_intake", "weekly_loss_target",
 ]
 HABIT_KEYS = [
-    "exercise_preferences",
-    "product_preferences",
-    "dietary_preferences",
-    "favorite_foods",
-    "caution_notes",
-    "water_goal_ml",
-    "weighing_habit",
-    "sleep_habit",
-    "meal_pattern",
+    "exercise_preferences", "product_preferences", "dietary_preferences",
+    "favorite_foods", "caution_notes", "water_goal_ml", "weighing_habit",
+    "sleep_habit", "meal_pattern",
 ]
 
 
@@ -40,37 +29,36 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def event_path(user_id: str) -> str:
-    return os.path.join(EVENTS_DIR, f"{user_id}.json")
-
-
 def read_events(user_id: str) -> list[dict]:
-    path = event_path(user_id)
-    if not os.path.exists(path):
-        return []
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    return cache.get_or_set(
+        cache.events_key(user_id),
+        lambda: get_storage().events.read(user_id),
+    )
 
 
 def write_events(user_id: str, events: list[dict]) -> None:
-    with open(event_path(user_id), "w", encoding="utf-8") as f:
-        json.dump(events, f, ensure_ascii=False, indent=2)
-
-
-def pick(data: dict, keys: list[str]) -> dict:
-    return {key: data.get(key) for key in keys if key in data}
+    get_storage().events.replace(user_id, events)
+    cache.delete(cache.events_key(user_id))
+    cache.delete(cache.snapshot_key(user_id))
 
 
 def build_user_snapshot(user_id: str) -> dict:
+    """Expensive aggregation — cached with a shorter TTL."""
+    return cache.get_or_set(
+        cache.snapshot_key(user_id),
+        lambda: _build_snapshot(user_id),
+        ttl=CACHE_SNAPSHOT_TTL,
+    )
+
+
+def _build_snapshot(user_id: str) -> dict:
     profile = get_profile(user_id)
     events = read_events(user_id)
     return {
         "user_id": user_id,
         "profile": {
-            "name": profile.get("name"),
-            "gender": profile.get("gender"),
-            "age": profile.get("age"),
-            "height_cm": profile.get("height"),
+            "name": profile.get("name"), "gender": profile.get("gender"),
+            "age": profile.get("age"), "height_cm": profile.get("height"),
         },
         "body_state": {
             "current_weight_kg": profile.get("weight"),
@@ -101,28 +89,21 @@ def summarize_events(events: list[dict]) -> dict:
     by_type: dict[str, int] = {}
     latest_by_type: dict[str, dict] = {}
     for event in events:
-      event_type = event.get("event_type", "unknown")
-      by_type[event_type] = by_type.get(event_type, 0) + 1
-      latest_by_type[event_type] = event
-    return {
-        "total": len(events),
-        "by_type": by_type,
-        "latest_by_type": latest_by_type,
-    }
+        event_type = event.get("event_type", "unknown")
+        by_type[event_type] = by_type.get(event_type, 0) + 1
+        latest_by_type[event_type] = event
+    return {"total": len(events), "by_type": by_type, "latest_by_type": latest_by_type}
 
 
 def update_profile_section(user_id: str, section: str, data: dict) -> dict:
     profile = get_profile(user_id)
-
     if section == "profile":
         mapping = {"height_cm": "height"}
         allowed = PROFILE_INFO_KEYS
     elif section == "body_state":
         mapping = {
-            "current_weight_kg": "weight",
-            "goal_weight_kg": "goal_weight",
-            "tdee_kcal": "tdee",
-            "daily_intake_kcal": "daily_intake",
+            "current_weight_kg": "weight", "goal_weight_kg": "goal_weight",
+            "tdee_kcal": "tdee", "daily_intake_kcal": "daily_intake",
             "weekly_loss_target_kg": "weekly_loss_target",
         }
         allowed = BODY_STATE_KEYS
@@ -131,12 +112,10 @@ def update_profile_section(user_id: str, section: str, data: dict) -> dict:
         allowed = HABIT_KEYS
     else:
         raise ValueError(f"Unsupported profile section: {section}")
-
     for key, value in data.items():
         target_key = mapping.get(key, key)
         if target_key in allowed:
             profile[target_key] = value
-
     return save_profile(user_id, profile)
 
 
@@ -152,10 +131,10 @@ def append_event(user_id: str, event: dict) -> dict:
         "warnings": event.get("warnings", []),
         "created_at": now_iso(),
     }
-    events = read_events(user_id)
-    events.append(stored)
-    write_events(user_id, events)
+    get_storage().events.append(user_id, stored)
+    cache.delete(cache.events_key(user_id))
     apply_event_to_profile(user_id, stored)
+    cache.delete(cache.snapshot_key(user_id))
     return stored
 
 
