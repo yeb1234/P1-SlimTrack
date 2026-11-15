@@ -68,6 +68,9 @@ class TokenOut(BaseModel):
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    # Today's diet/water snapshot from the client. Injected into the prompt for
+    # this turn only; never stored in history (see agent.chat).
+    user_context: Optional[str] = None
     # Deliberately NO user_id field. Identity is derived from the token.
 
 
@@ -151,7 +154,7 @@ def me(user_id: str = Depends(current_user_id)):
 
 @router.post("/chat", response_model=ChatOut)
 def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
-    result = _agent_for(user_id).chat(body.message)
+    result = _agent_for(user_id).chat(body.message, context=body.user_context)
     return ChatOut(reply=result.get("reply", ""), action=result.get("action"), user_id=user_id)
 
 

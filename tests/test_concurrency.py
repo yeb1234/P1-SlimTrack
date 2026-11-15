@@ -30,10 +30,19 @@ def call(method, path, data=None, token=None):
         return -1, {"error": repr(exc)}
 
 
+def _register(prefix: str) -> str:
+    status, auth = call("POST", "/api/v2/auth/register",
+                        {"username": prefix + uuid.uuid4().hex[:8], "password": "secret123"})
+    token = auth.get("access_token")
+    if not token:
+        raise RuntimeError(
+            f"注册失败（多半是限流，先清 slimtrack:rl:* 再跑）：status={status} body={auth}"
+        )
+    return token
+
+
 def probe_events(n=12):
-    _, auth = call("POST", "/api/v2/auth/register",
-                   {"username": "conc" + uuid.uuid4().hex[:8], "password": "secret123"})
-    token = auth["access_token"]
+    token = _register("conc")
 
     def one(i):
         return call("POST", "/api/v2/events",
@@ -69,9 +78,7 @@ def probe_nutrition(n=12):
 
 
 def probe_profile(n=8):
-    _, auth = call("POST", "/api/v2/auth/register",
-                   {"username": "concp" + uuid.uuid4().hex[:8], "password": "secret123"})
-    token = auth["access_token"]
+    token = _register("concp")
     fields = ["name", "gender", "height", "weight", "goal_weight", "age",
               "activity_level", "weekly_loss_target"]
     values = {"name": "并发名", "gender": "女", "height": 170, "weight": 60.0,
