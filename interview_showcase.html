@@ -80,6 +80,17 @@
     letter-spacing:-.02em;font-variant-numeric:tabular-nums}
   .stat .l{font-size:12.5px;color:var(--ink-3);margin-top:3px}
 
+  /* 体检报告式指标表：项目名 → 点线 → 数值。
+     点线用空 flex 元素的 border-bottom 拉出来，top:-4px 把它从元素底部
+     提回文字基线附近（空元素的 baseline 就是它自己的底边）。 */
+  .metrics{margin:26px 0 4px;border-top:1.5px solid var(--ink)}
+  .metric{display:flex;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .m-name{flex:none;font-size:14px;color:var(--ink)}
+  .leader{flex:1;min-width:20px;margin:0 12px;border-bottom:1px dotted var(--rule);
+    position:relative;top:-4px}
+  .m-val{flex:none;font-family:"SF Mono",Consolas,"Liberation Mono",monospace;
+    font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
   .flow{background:var(--sheet);border:1px solid var(--rule);padding:26px 24px;overflow-x:auto}
   .layer{border:1px solid var(--rule-soft);border-left:3px solid var(--rule);border-radius:0;
     padding:13px 16px;margin-bottom:10px;background:none}
@@ -175,15 +186,18 @@
   <div class="eyebrow">Overview</div>
   <h2>项目概览</h2>
   <p class="lead">SlimTrack 是一个健康管理应用：体重追踪、饮食/睡眠记录、AI 对话建议、健康报告。项目分两条 API 线：<b>v1</b> 保留原始 demo 前端可用；<b>v2</b> 是完全重构的多租户鉴权 API，也是本展示的技术重点。</p>
-  <div class="grid g4" style="margin-top:18px">
-    <div class="stat"><div class="n">26+</div><div class="l">REST API 端点</div></div>
-    <div class="stat"><div class="n">18</div><div class="l">MCP 工具数</div></div>
-    <div class="stat"><div class="n">4</div><div class="l">自动化测试通过</div></div>
-    <div class="stat"><div class="n">6</div><div class="l">Git 功能分支/PR</div></div>
+  <div class="metrics">
+    <div class="metric"><span class="m-name">REST API 端点</span><span class="leader"></span><span class="m-val">46</span></div>
+    <div class="metric"><span class="m-name">MCP 工具</span><span class="leader"></span><span class="m-val">28</span></div>
+    <div class="metric"><span class="m-name">自动化测试套件</span><span class="leader"></span><span class="m-val">17</span></div>
+    <div class="metric"><span class="m-name">测试断言</span><span class="leader"></span><span class="m-val">268</span></div>
+    <div class="metric"><span class="m-name">数据库表（均启用 RLS）</span><span class="leader"></span><span class="m-val">6</span></div>
+    <div class="metric"><span class="m-name">后端代码</span><span class="leader"></span><span class="m-val">7,102 行</span></div>
+    <div class="metric"><span class="m-name">Git 提交</span><span class="leader"></span><span class="m-val">49</span></div>
   </div>
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h4><span class="ic b">G</span>Git 工程化</h4><p>每个功能独立分支开发、测试通过后 --no-ff 合并，保留清晰 PR 历史。密钥零入库，.env 分离。</p></div>
-    <div class="card"><h4><span class="ic g">A</span>Agent 能力</h4><p>LangChain 驱动的健康助手，能从自然语言识别体重/睡眠变化并落库；MCP Server 向 Claude/Codex 暴露 18 个工具。</p></div>
+    <div class="card"><h4><span class="ic g">A</span>Agent 能力</h4><p>LangChain 驱动的健康助手，能从自然语言识别体重/睡眠变化并落库；MCP Server 向 Claude/Codex 暴露 28 个工具。</p></div>
   </div>
 </div></section>
 
@@ -208,7 +222,7 @@
   <div class="grid g3">
     <div class="card"><h4><span class="ic b">1</span>健康数据底座</h4><p>体重/BMI/TDEE/目标联动，中文单位识别（2斤=1kg），健康评分结合趋势、波动、停滞风险。</p></div>
     <div class="card"><h4><span class="ic b">2</span>LLM 对话助手</h4><p>LangChain + 推理模型，关闭思维链、低思考保证响应速度；聊天识别自然语言并自动记录。</p></div>
-    <div class="card"><h4><span class="ic g">3</span>MCP 工具层</h4><p>18 个工具经 MCP 协议暴露，外部 Agent 可直接查询/写入健康数据——从"应用"升级为"可被 Agent 调用的服务"。</p></div>
+    <div class="card"><h4><span class="ic g">3</span>MCP 工具层</h4><p>28 个工具经 MCP 协议暴露，外部 Agent 可直接查询/写入健康数据——从"应用"升级为"可被 Agent 调用的服务"。</p></div>
     <div class="card"><h4><span class="ic p">4</span>多租户隔离</h4><p>注册/登录/JWT，所有业务 API 的 user_id 从 token 派生，攻击者伪造请求体也无法越权访问他人数据。</p></div>
     <div class="card"><h4><span class="ic a">5</span>双层安全</h4><p>Nginx + 应用层限流，登录接口更严格；安全响应头、CORS 白名单、审计日志、输入校验。</p></div>
     <div class="card"><h4><span class="ic g">6</span>一键上云</h4><p>Docker Compose 单机起全栈，prod overlay 加网关；配套腾讯云 CVM/TKE 部署与扩容路径文档。</p></div>
@@ -470,7 +484,7 @@ CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
     <p class="ans">SQLite 的硬伤是库级写锁和本地文件：多副本各自一份数据、并发写直接 database is locked。PG 有行级锁 + MVCC、独立服务可被多副本共享、支持 PITR 与云托管。迁移靠存储抽象层：先定义 Profile/Event/User 三个 Repository 接口，file 后端和 PG 后端各自实现，业务代码只依赖接口；再写一次性迁移脚本读 JSON/SQLite 写入 PG，幂等可重跑；切换只改一个 STORAGE_BACKEND 环境变量。整个过程业务调用方一行没改。</p></details>
 
   <details><summary>Q6 · 为什么要做 MCP Server？</summary>
-    <p class="ans">它把健康助手从"一个 Web 应用"变成"一个可被任何 Agent 调用的能力服务"。通过 MCP 协议暴露 18 个工具（记录体重、查摘要、生成报告等），Claude Desktop / Codex 这类外部 Agent 可以直接编排这些工具。这体现了面向 Agent 的 API 设计思路——也是我求职 AI Agent 岗位最想展示的能力点。</p></details>
+    <p class="ans">它把健康助手从"一个 Web 应用"变成"一个可被任何 Agent 调用的能力服务"。通过 MCP 协议暴露 28 个工具（记录体重、查摘要、生成报告等），Claude Desktop / Codex 这类外部 Agent 可以直接编排这些工具。这体现了面向 Agent 的 API 设计思路——也是我求职 AI Agent 岗位最想展示的能力点。</p></details>
 
   <details><summary>Q7 · 密钥管理踩过什么坑？</summary>
     <p class="ans">1.2 原始版本把 LLM API key 明文硬编码在 config.py 里——这是严重隐患，一旦推到 GitHub 就会泄露。我在建 git 前把它改成从 .env 读取，.env 加入 .gitignore，仓库里只留 .env.example 占位；JWT secret 也强制走环境变量并用随机 64 位 hex。面试我会强调：密钥绝不进代码库，且 rotate 要快。</p></details>
