@@ -29,6 +29,7 @@ SUITES = [
     ("场景库", "tests/test_scenarios.py", True, False, 300),
     ("天气与户外适宜度", "tests/test_weather.py", False, False, 120),
     ("食物与运动参考数据", "tests/test_reference_data.py", False, False, 120),
+    ("免责声明", "tests/test_disclaimer.py", False, False, 120),
     ("v2 鉴权隔离", "tests/test_v2_auth.py", False, False, 120),
     ("安全中间件", "tests/test_security.py", False, False, 120),
     ("容器端到端", "tests/test_e2e_container.py", True, False, 120),
