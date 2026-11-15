@@ -3,6 +3,7 @@ backend/profiles/*.json
 backend/data_api/events/*.json
 backend/nutrition_logs/*.json
 backend/sleep_logs/*.json
+backend/auth_db/
 
 # Secrets and local environment
 .env
