@@ -49,9 +49,18 @@ JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-insecure-secret-change-me")
 JWT_TTL_SECONDS = int(os.getenv("JWT_TTL_SECONDS", "86400"))
 PBKDF2_ROUNDS = int(os.getenv("PBKDF2_ROUNDS", "200000"))
 
-# Storage backend: file (JSON + SQLite, zero-config demo) or postgres (production).
-STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "file").lower()
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://slimtrack:slimtrack@localhost:5432/slimtrack")
+# Storage backend: postgres (default) or file (legacy, kept only for migration).
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "postgres").lower()
+# App connection: least-privilege role, so RLS actually applies (superusers bypass it).
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql://slimtrack_app:slimtrack_app_pw@localhost:5432/slimtrack"
+)
+# Owner connection: DDL, role bootstrap and one-off migrations only.
+DATABASE_ADMIN_URL = os.getenv(
+    "DATABASE_ADMIN_URL", "postgresql://slimtrack:slimtrack@localhost:5432/slimtrack"
+)
+APP_DB_ROLE = os.getenv("APP_DB_ROLE", "slimtrack_app")
+APP_DB_PASSWORD = os.getenv("APP_DB_PASSWORD", "slimtrack_app_pw")
 
 # L1 in-process cache. L2 (Redis) is optional — see REDIS_URL in a later iteration.
 CACHE_L1_MAXSIZE = int(os.getenv("CACHE_L1_MAXSIZE", "256"))

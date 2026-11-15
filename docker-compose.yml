@@ -1,19 +1,47 @@
 services:
+  postgres:
+    image: docker.m.daocloud.io/library/postgres:16-alpine
+    container_name: slimtrack-pg
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-slimtrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-slimtrack}
+      POSTGRES_DB: ${POSTGRES_DB:-slimtrack}
+    ports:
+      - "5433:5432"
+    volumes:
+      - slimtrack_mcp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-slimtrack} -d ${POSTGRES_DB:-slimtrack}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   slimtrack-mcp:
     build: .
     container_name: slimtrack-mcp
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8001:8001"
     environment:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://token.sensenova.cn/v1}
       LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      STORAGE_BACKEND: postgres
+      # App role: least privilege, so Row Level Security actually applies.
+      DATABASE_URL: postgresql://slimtrack_app:slimtrack_app_pw@postgres:5432/slimtrack
+      # Owner role: DDL/schema bootstrap only.
+      DATABASE_ADMIN_URL: postgresql://${POSTGRES_USER:-slimtrack}:${POSTGRES_PASSWORD:-slimtrack}@postgres:5432/slimtrack
+      APP_DB_ROLE: slimtrack_app
+      APP_DB_PASSWORD: slimtrack_app_pw
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+      CACHE_L1_MAXSIZE: ${CACHE_L1_MAXSIZE:-256}
+      CACHE_L1_TTL: ${CACHE_L1_TTL:-120}
     volumes:
-      - slimtrack_mcp_profiles:/app/backend/profiles
-      - slimtrack_mcp_events:/app/backend/data_api/events
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs
-      - slimtrack_mcp_auth:/app/backend/auth_db
     networks:
       default:
         aliases:
@@ -24,8 +52,6 @@ networks:
   default:
 
 volumes:
-  slimtrack_mcp_profiles:
-  slimtrack_mcp_events:
+  slimtrack_mcp_pgdata:
   slimtrack_mcp_nutrition:
   slimtrack_mcp_sleep:
-  slimtrack_mcp_auth:
