@@ -4,10 +4,13 @@ Skips (does not fail) when the provider is rate limited — that's an external
 condition, not a product defect.
 """
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
 import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 BASE = "http://127.0.0.1:8001"
 UID = "llm_" + uuid.uuid4().hex[:6]
@@ -32,7 +35,10 @@ def post(path, data, timeout=150):
 
 def judge(name, status, body, field):
     text = (body.get(field) or "")
-    limited = status == 503 or "rate limit" in str(body).lower() or "TPM" in str(body)
+    # The API degrades to 200 + a friendly sentence when the provider fails, so
+    # status alone cannot identify a provider problem.
+    limited = (status == 503 or "AI 服务暂时不可用" in str(body)
+               or "rate limit" in str(body).lower() or "TPM" in str(body))
     if status == 200 and text and "AI 服务暂时不可用" not in text:
         RESULTS["pass"] += 1
         print(f"PASS {name}: {text[:100].replace(chr(10), ' ')}...")
@@ -70,6 +76,15 @@ def main():
                                       "user_context": ctx,
                                       "metrics": {"weight": 70.4, "goal_weight": 68.0}})
     judge("ai-health-report", s, b, "report")
+
+    # The footer must come from the server, so this checks the real endpoint
+    # rather than the string helper.
+    if s == 200 and b.get("report"):
+        from backend.disclaimer import DISCLAIMER_REPORT
+        count = b["report"].count(DISCLAIMER_REPORT)
+        ok = count == 1
+        print(f"{'PASS' if ok else 'FAIL'} health-report/disclaimer (出现 {count} 次)")
+        RESULTS["pass" if ok else "fail"] += 1
 
     # 5) exercise advice
     s, b = post("/exercise-advice", {"user_id": UID})

@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from typing import Optional, List
 
 from backend.config import HOST, PORT, CORS_ALLOW_ORIGINS
-from backend.agent import SlimTrackAgent
+from backend.agent import SlimTrackAgent, LLM_UNAVAILABLE
 from backend.user_profiles import get_profile, save_profile, update_basic_metrics
 from backend.data_store import (
     append_event,
@@ -122,6 +122,10 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     action: Optional[dict] = None
+    # True when the reply is a degraded notice rather than a model answer.
+    # Still a 200 so the UI shows the sentence; this field is what lets
+    # callers and monitoring tell the two apart.
+    degraded: bool = False
 
 
 class ProfileRequest(BaseModel):
@@ -475,7 +479,12 @@ def ai_health_report(req: ReportRequest):
     reply = result["reply"]
     if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
         raise HTTPException(status_code=503, detail="AI service unavailable or empty response")
-    return {"success": True, "report": reply, "action": result.get("action")}
+    # Appended by the server, not by the model: a disclaimer that depends on the
+    # model remembering will eventually be missing on exactly the report that
+    # needed it.
+    from backend.disclaimer import append_report_disclaimer
+    return {"success": True, "report": append_report_disclaimer(reply),
+            "action": result.get("action")}
 
 
 # ─── EXERCISE ADVICE ───
@@ -507,7 +516,9 @@ def chat(req: ChatRequest):
 
     # Context goes to the prompt for this turn only (not into stored history).
     result = agent.chat(req.message, context=req.user_context)
-    return ChatResponse(reply=result["reply"], action=result.get("action"))
+    reply = result["reply"]
+    return ChatResponse(reply=reply, action=result.get("action"),
+                        degraded=reply.startswith(LLM_UNAVAILABLE))
 
 
 @app.get("/profile/{user_id}", response_model=ProfileResponse)

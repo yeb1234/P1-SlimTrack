@@ -66,6 +66,11 @@ def generate_health_report(detailed: bool = True, days: int = 7,
     if not data.get("success") or not report:
         raise RuntimeError("报告生成失败：模型返回为空，请稍后重试")
 
+    # The API already appends this; the helper is idempotent, so an older API
+    # version or a client-side caller still gets the footer.
+    from backend.disclaimer import append_report_disclaimer
+    report = append_report_disclaimer(report)
+
     return AIResult(
         ok=True, kind="health_report", user_id=uid, content=report,
         summary=f"已生成{'详细' if detailed else '精简'}健康报告，共 {len(report)} 字",
