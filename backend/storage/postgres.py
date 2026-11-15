@@ -283,6 +283,10 @@ class _PostgresDailyLogRepository(_BaseRepo):
             ).fetchall()
         return [self._shape(r) for r in rows]
 
+    def clear(self, user_id: str) -> None:
+        with self.tenant(user_id) as conn:
+            conn.execute(f"DELETE FROM {self.table} WHERE user_id=%s", (user_id,))
+
 
 class PostgresNutritionRepository(_PostgresDailyLogRepository, NutritionRepository):
     table = "nutrition_logs"

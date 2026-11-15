@@ -86,6 +86,21 @@ def weight_events(user_id: str, limit: int = 200) -> list[dict]:
     return data.get("events", []) or []
 
 
+def events_of_type(user_id: str, event_type: str, days: int = 30) -> list[dict]:
+    """Domain events within the window (glucose / training / hrv / medication)."""
+    data = client().get(
+        f"/api/v1/users/{user_id}/events",
+        {"event_type": event_type, "limit": 500},
+    )
+    cutoff = days_ago(days)
+    rows = []
+    for ev in data.get("events", []) or []:
+        stamp = (ev.get("event_time") or "")[:10]
+        if stamp and stamp >= cutoff:
+            rows.append(ev)
+    return rows
+
+
 def _points_from_events(events: list[dict]) -> list[WeightPoint]:
     """One point per day (last write wins); sorted ascending by date."""
     by_date: dict[str, float] = {}
@@ -315,9 +330,367 @@ def build_dietary_constraints(user_id: str) -> DietaryConstraints:
     )
 
 
+# ---------- modern signals: glucose / protein / training / recovery ----------
+
+def build_glucose_context(user_id: str, days: int) -> "GlucoseContext":
+    from .schemas import GlucoseContext
+
+    days = resolve_days(days, default=14)
+    rows = events_of_type(user_id, "glucose_reading", days)
+    if not rows:
+        return GlucoseContext(user_id=user_id, days=days,
+                              summary=f"最近 {days} 天没有血糖读数（未佩戴 CGM 或未同步）")
+
+    by_context: dict[str, list[float]] = {}
+    peak, peak_ctx = 0.0, ""
+    for ev in rows:
+        p = ev.get("payload") or {}
+        value = num(p.get("mmol_l"))
+        if value is None:
+            continue
+        ctx = p.get("context") or "unspecified"
+        by_context.setdefault(ctx, []).append(value)
+        if value > peak:
+            peak, peak_ctx = value, ctx
+
+    averages = {k: round(sum(v) / len(v), 2) for k, v in by_context.items()}
+    total_readings = sum(len(v) for v in by_context.values())
+    overall = (round(sum(averages[k] * len(v) for k, v in by_context.items()) / total_readings, 2)
+               if total_readings else None)
+
+    flags: list[str] = []
+    lunch = averages.get("post_lunch")
+    if lunch and lunch >= 8.5:
+        flags.append(f"午餐后 1h 均值 {lunch} mmol/L，超过 8.5 的目标上限")
+    if overall and overall >= 7.0:
+        flags.append(f"整体均值 {overall} mmol/L 偏高")
+    if peak >= 10.0:
+        flags.append(f"峰值 {peak} mmol/L 出现在 {peak_ctx}，已进入较高区间")
+
+    label = {"post_breakfast": "早餐后", "post_lunch": "午餐后",
+             "post_dinner": "晚餐后"}.get(peak_ctx, peak_ctx)
+    summary = (
+        f"最近 {days} 天 {len(rows)} 次读数，均值 {overall} mmol/L；"
+        f"峰值 {peak}（{label}）"
+        + ("；" + "；".join(flags) if flags else "")
+    )
+    return GlucoseContext(
+        user_id=user_id, days=days, reading_count=len(rows),
+        average_mmol=overall, peak_mmol=peak, peak_context=peak_ctx,
+        by_context=averages, flags=flags, summary=summary,
+    )
+
+
+def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution":
+    from .schemas import ProteinDistribution
+
+    raw = client().get("/nutrition-summary", {"user_id": user_id, "date": date})
+    entries = raw.get("entries", []) or []
+    by_meal: dict[str, float] = {}
+    for entry in entries:
+        meal = entry.get("meal_type") or "other"
+        grams = sum(num(f.get("protein")) or 0 for f in (entry.get("foods") or []))
+        by_meal[meal] = round(by_meal.get(meal, 0) + grams, 1)
+
+    total = round(sum(by_meal.values()), 1)
+    profile = profile_brief(user_id)
+    weight = num(profile.get("weight"))
+    # 1.6 g/kg is the practical floor for recomp / aggressive deficit
+    target = round(weight * 1.6, 0) if weight else None
+
+    largest = max(by_meal, key=by_meal.get) if by_meal else ""
+    share = round(by_meal[largest] / total, 2) if largest and total else None
+
+    flags: list[str] = []
+    if target and total < target * 0.8:
+        flags.append(f"蛋白质 {total}g，仅达目标 {target:.0f}g 的 {total / target:.0%}")
+    if share and share >= 0.5 and len(by_meal) > 1:
+        flags.append(f"{largest} 一餐占了全天蛋白的 {share:.0%}，分配不均")
+
+    summary = (f"{date} 蛋白质合计 {total}g"
+               + (f" / 目标 {target:.0f}g" if target else "")
+               + ("；" + "；".join(flags) if flags else "，分配合理"))
+    return ProteinDistribution(
+        user_id=user_id, date=date, total_g=total, target_g=target,
+        by_meal=by_meal, largest_meal=largest, largest_share=share,
+        flags=flags, summary=summary,
+    )
+
+
+def build_training_load(user_id: str, days: int) -> "TrainingLoad":
+    from .schemas import TrainingLoad
+
+    days = resolve_days(days, default=14)
+    rows = events_of_type(user_id, "training_session", days)
+    total_min = 0
+    total_volume = 0.0
+    by_kind: dict[str, int] = {}
+    for ev in rows:
+        p = ev.get("payload") or {}
+        total_min += int(num(p.get("duration_min")) or 0)
+        total_volume += num(p.get("volume_kg")) or 0
+        kind = p.get("kind") or "other"
+        by_kind[kind] = by_kind.get(kind, 0) + 1
+
+    per_week = round(len(rows) / (days / 7), 1) if days else 0
+    kinds = "、".join(f"{k} {v} 次" for k, v in by_kind.items()) or "无"
+    summary = (f"最近 {days} 天训练 {len(rows)} 次（约每周 {per_week} 次），"
+               f"共 {total_min} 分钟，累计容量 {total_volume:.0f}kg；{kinds}")
+    return TrainingLoad(
+        user_id=user_id, days=days, sessions=len(rows),
+        total_minutes=total_min, total_volume_kg=round(total_volume),
+        sessions_per_week=per_week, by_kind=by_kind, summary=summary,
+    )
+
+
+def build_recovery_status(user_id: str, days: int) -> "RecoveryStatus":
+    from .schemas import RecoveryStatus
+
+    days = resolve_days(days, default=14)
+    sleep = build_sleep_pattern(user_id, days)
+
+    hrv_values, hr_values = [], []
+    for ev in events_of_type(user_id, "hrv_reading", days):
+        p = ev.get("payload") or {}
+        hrv = num(p.get("rmssd_ms"))
+        if hrv is not None:
+            hrv_values.append(hrv)
+        hr = num(p.get("resting_hr"))
+        if hr is not None:
+            hr_values.append(hr)
+
+    avg_hrv = round(sum(hrv_values) / len(hrv_values), 1) if hrv_values else None
+    avg_hr = round(sum(hr_values) / len(hr_values), 1) if hr_values else None
+    short_nights = sum(1 for n in sleep.nights if n.hours < 6.5)
+
+    flags: list[str] = []
+    if sleep.logged_nights and sleep.average_hours < 6.5:
+        flags.append(f"平均睡眠 {sleep.average_hours}h，低于 6.5h")
+    if short_nights:
+        flags.append(f"{short_nights}/{sleep.logged_nights} 晚不足 6.5h")
+    if avg_hrv is not None and avg_hrv < 35:
+        flags.append(f"HRV 均值 {avg_hrv}ms 偏低，恢复不足")
+
+    summary = (f"最近 {days} 天平均睡眠 {sleep.average_hours}h"
+               + (f"，HRV {avg_hrv}ms" if avg_hrv is not None else "")
+               + (f"，静息心率 {avg_hr} bpm" if avg_hr is not None else "")
+               + ("；" + "；".join(flags) if flags else "，恢复状态正常"))
+    return RecoveryStatus(
+        user_id=user_id, days=days, average_sleep_hours=sleep.average_hours,
+        average_hrv_ms=avg_hrv, average_resting_hr=avg_hr,
+        short_sleep_nights=short_nights, flags=flags, summary=summary,
+    )
+
+
+def build_medication_context(user_id: str) -> "MedicationContext":
+    from .schemas import MedicationContext
+
+    rows = events_of_type(user_id, "medication_taken", 400)
+    by_drug: dict[str, dict] = {}
+    for ev in sorted(rows, key=lambda e: e.get("event_time") or ""):
+        p = ev.get("payload") or {}
+        drug = p.get("drug") or "unknown"
+        item = by_drug.setdefault(drug, {"drug": drug, "doses": 0, "last_taken": "",
+                                         "dose_mg": p.get("dose_mg"),
+                                         "latest_week": p.get("week")})
+        item["doses"] += 1
+        item["last_taken"] = (ev.get("event_time") or "")[:10]
+        item["dose_mg"] = p.get("dose_mg") or item.get("dose_mg")
+        item["latest_week"] = p.get("week") or item.get("latest_week")
+
+    meds = list(by_drug.values())
+    last = max((m["last_taken"] for m in meds), default="")
+    if meds:
+        parts = [f"{m['drug']} {m['doses']} 次" for m in meds]
+        summary = f"用药记录：{'；'.join(parts)}，最近一次 {last}"
+    else:
+        summary = "没有用药记录"
+    return MedicationContext(user_id=user_id, medications=meds, last_taken=last, summary=summary)
+
+
+def compare_periods(user_id: str, current_days: int, previous_days: int) -> "PeriodComparison":
+    """Two adjacent windows, same metric set — the backbone of "why did it change"."""
+    from .schemas import PeriodComparison
+
+    cur_n = resolve_days(current_days, default=7, maximum=60)
+    prev_n = resolve_days(previous_days, default=7, maximum=60)
+
+    # Fetch training once and bucket by day; querying inside the per-day loop
+    # turned this into 30+ round trips.
+    train_by_day: dict[str, int] = {}
+    for ev in events_of_type(user_id, "training_session", cur_n + prev_n + 1):
+        day = (ev.get("event_time") or "")[:10]
+        if day:
+            train_by_day[day] = train_by_day.get(day, 0) + 1
+
+    def window(offset_from: int, offset_to: int) -> dict:
+        # offset 0 = today; window covers [offset_to, offset_from)
+        kcal, protein, sleep_h, sessions = [], [], [], 0
+        for i in range(offset_from, offset_to):
+            d = days_ago(i)
+            nut = nutrition_state(user_id, d)
+            if nut.kcal > 0:
+                kcal.append(nut.kcal)
+                protein.append(nut.protein_g)
+            sl = sleep_state(user_id, d)
+            if sl.entry_count:
+                sleep_h.append(sl.hours)
+            sessions += train_by_day.get(d, 0)
+        return {
+            "avg_kcal": round(sum(kcal) / len(kcal), 0) if kcal else 0,
+            "avg_protein_g": round(sum(protein) / len(protein), 1) if protein else 0,
+            "avg_sleep_h": round(sum(sleep_h) / len(sleep_h), 2) if sleep_h else 0,
+            "training_sessions": sessions,
+            "logged_days": len(kcal),
+        }
+
+    cur = window(0, cur_n)
+    prev = window(cur_n, cur_n + prev_n)
+    deltas = {k: round((cur[k] or 0) - (prev[k] or 0), 2) for k in cur}
+
+    summary = (
+        f"最近 {cur_n} 天 vs 前 {prev_n} 天："
+        f"摄入 {cur['avg_kcal']:.0f}（{deltas['avg_kcal']:+.0f}）kcal，"
+        f"蛋白 {cur['avg_protein_g']:.0f}（{deltas['avg_protein_g']:+.0f}）g，"
+        f"睡眠 {cur['avg_sleep_h']:.1f}（{deltas['avg_sleep_h']:+.1f}）h，"
+        f"训练 {cur['training_sessions']}（{deltas['training_sessions']:+.0f}）次"
+    )
+    return PeriodComparison(
+        user_id=user_id, current_days=cur_n, previous_days=prev_n,
+        metrics={"current": cur, "previous": prev}, deltas=deltas, summary=summary,
+    )
+
+
+def diagnose_plateau(user_id: str, days: int = 30) -> "PlateauDiagnosis":
+    """Rule-based multi-factor attribution for a stalled weight.
+
+    The point is to give the model *ranked, evidenced* candidates rather than
+    letting it guess "你可能是平台期，再坚持一下".
+    """
+    from .schemas import PlateauDiagnosis
+
+    days = resolve_days(days, default=30, maximum=90)
+    trend = build_weight_trend(user_id, days)
+    change = trend.change_kg
+
+    if trend.latest_kg is None or len(trend.points) < 3:
+        return PlateauDiagnosis(user_id=user_id, verdict="记录不足",
+                                summary=f"最近 {days} 天只有 {len(trend.points)} 次体重记录，无法判断")
+
+    # Use the ACTUAL span between the first and last record, not the requested
+    # window: with 14 days of data in a 30-day window, dividing by 30/7 made a
+    # 1.25kg/week loss look like 0.58kg/week and the "losing too fast" branch
+    # never fired.
+    span_days = 1
+    if len(trend.points) >= 2:
+        span_days = max(1, (datetime.fromisoformat(trend.points[-1].date)
+                            - datetime.fromisoformat(trend.points[0].date)).days)
+    weekly = (change / (span_days / 7)) if change is not None else 0
+
+    # Losing more than 1kg/week is not a plateau — it is a safety problem, and
+    # it's the exact pattern behind GLP-1 muscle loss. Catch it explicitly.
+    if weekly <= -1.0:
+        protein = build_protein_distribution(user_id, days_ago(0))
+        training = build_training_load(user_id, min(days, 14))
+        actions = []
+        if protein.target_g and protein.total_g < protein.target_g * 0.8:
+            actions.append(f"蛋白质提到 {protein.target_g:.0f}g（现在 {protein.total_g:.0f}g），每餐都要有")
+        if training.sessions == 0:
+            actions.append("每周至少 2 次力量训练，减重期保住肌肉比掉秤速度更重要")
+        actions.append("把速度压到每周 0.5-0.8kg，掉太快会同时丢肌肉和头发")
+        return PlateauDiagnosis(
+            user_id=user_id, verdict="下降过快", weight_change_30d_kg=change,
+            causes=[{"factor": "减重速度超标",
+                     "weight": 0.5,
+                     "evidence": f"折合每周 {weekly:+.2f}kg，超过安全的 0.8kg/周"}],
+            actions=actions,
+            summary=(f"最近 {days} 天体重变化 {change:+.1f}kg（每周 {weekly:+.2f}kg），"
+                     f"下降过快，肌肉与营养流失风险高"),
+        )
+
+    if change is not None and abs(change) >= 1.0:
+        return PlateauDiagnosis(
+            user_id=user_id, verdict="未停滞", weight_change_30d_kg=change,
+            summary=f"最近 {days} 天体重变化 {change:+.1f}kg，仍在变化中，暂不构成平台期",
+        )
+
+    profile = profile_brief(user_id)
+    tdee = num(profile.get("tdee"))
+    intake_target = num(profile.get("daily_intake"))
+    nutrition = build_nutrition_history(user_id, min(days, 14))
+    recovery = build_recovery_status(user_id, min(days, 14))
+    training = build_training_load(user_id, min(days, 14))
+    protein = build_protein_distribution(user_id, days_ago(0))
+
+    causes: list[dict] = []
+
+    # 1) 摄入是否真的低（很多人"觉得吃得少"）
+    if nutrition.average_kcal and tdee:
+        ratio = nutrition.average_kcal / tdee
+        if ratio >= 0.92:
+            causes.append({
+                "factor": "热量缺口不存在",
+                "weight": 0.45,
+                "evidence": f"日均摄入 {nutrition.average_kcal:.0f}kcal，TDEE {tdee:.0f}kcal，"
+                            f"缺口仅 {(1 - ratio) * 100:.0f}%",
+            })
+
+    # 2) 睡眠
+    if recovery.average_sleep_hours and recovery.average_sleep_hours < 6.5:
+        causes.append({
+            "factor": "睡眠不足",
+            "weight": 0.30,
+            "evidence": f"平均 {recovery.average_sleep_hours}h，{recovery.short_sleep_nights} 晚不足 6.5h",
+        })
+
+    # 3) 无抗阻训练（代谢适应 / 肌肉流失）
+    if training.sessions == 0:
+        causes.append({
+            "factor": "缺少抗阻训练",
+            "weight": 0.12,
+            "evidence": "最近窗口内没有力量训练记录，减重容易同时掉肌肉",
+        })
+
+    # 4) 蛋白质不足
+    if protein.target_g and protein.total_g < protein.target_g * 0.8:
+        causes.append({
+            "factor": "蛋白质不足",
+            "weight": 0.13,
+            "evidence": protein.flags[0] if protein.flags else f"{protein.total_g}g / {protein.target_g:.0f}g",
+        })
+
+    causes.sort(key=lambda c: c["weight"], reverse=True)
+
+    actions = []
+    if any(c["factor"] == "热量缺口不存在" for c in causes):
+        actions.append(f"把日均摄入压到 {int((tdee or 0) * 0.8)}kcal 左右，先记录 3 天不带评价地吃")
+    if any(c["factor"] == "睡眠不足" for c in causes):
+        actions.append("本周先把睡眠稳定到 7h：固定起床时间，睡前 1 小时离屏")
+    if any(c["factor"] == "缺少抗阻训练" for c in causes):
+        actions.append("每周 2 次全身力量训练，每次 40 分钟，保住肌肉")
+    if any(c["factor"] == "蛋白质不足" for c in causes):
+        actions.append(f"蛋白质提到 {protein.target_g:.0f}g，按每餐均分")
+    if not actions:
+        actions.append("数据看不出明显原因，建议连续记录体重与饮食 7 天后再判断")
+
+    verdict = "真平台期" if causes else "数据不足以下结论"
+    summary = (
+        f"最近 {days} 天体重变化 {change:+.1f}kg，判定：{verdict}。"
+        + ("主要因素：" + "；".join(f"{c['factor']}（{c['evidence']}）" for c in causes[:3])
+           if causes else "各项指标未见明显异常")
+    )
+    return PlateauDiagnosis(
+        user_id=user_id, verdict=verdict, weight_change_30d_kg=change,
+        causes=causes[:3], actions=actions, summary=summary,
+    )
+
+
 __all__ = [
     "AI_TIMEOUT", "client", "num",
     "build_daily_context", "build_weight_trend", "build_nutrition_history",
     "build_sleep_pattern", "build_dietary_constraints", "profile_brief",
-    "weight_events", "nutrition_state", "sleep_state",
+    "weight_events", "nutrition_state", "sleep_state", "events_of_type",
+    "build_glucose_context", "build_protein_distribution", "build_training_load",
+    "build_recovery_status", "build_medication_context",
+    "compare_periods", "diagnose_plateau",
 ]
