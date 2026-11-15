@@ -1,0 +1,28 @@
+"""Canonical default profile, shared by all storage backends."""
+
+DEFAULT_PROFILE = {
+    "name": "陈明",
+    "gender": "男",
+    "height": 176,
+    "weight": 78.6,
+    "goal_weight": 72.0,
+    "age": 34,
+    "activity_level": "中等活动",
+    "tdee": "2,650",
+    "daily_intake": "1,850",
+    "weekly_loss_target": 0.5,
+    "bmi": 25.4,
+    "exercise_preferences": ["有氧", "力量训练", "骑行"],
+    "product_preferences": ["ffit8", "鲨鱼菲特", "Optislim", "薄荷健康"],
+    "dietary_preferences": "工作日午餐多外卖，晚餐希望清淡；不喜欢太甜的代餐",
+    "favorite_foods": "鸡胸肉、牛肉、鸡蛋、豆腐、红薯、西兰花、无糖酸奶",
+    "caution_notes": "大体重阶段先避免高冲击跑跳；工作日久坐，注意晚间暴食和补水不足；如出现连续快速涨重、浮肿、气短，先复核记录并及时就医。",
+    "food_dislikes": [],
+    "food_likes": [],
+    "allergies": [],
+    "dietary_restrictions": [],
+    "conversation_history": [],
+    "max_history": 30,
+    "created_at": "",
+    "updated_at": "",
+}

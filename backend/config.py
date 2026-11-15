@@ -49,6 +49,15 @@ JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-insecure-secret-change-me")
 JWT_TTL_SECONDS = int(os.getenv("JWT_TTL_SECONDS", "86400"))
 PBKDF2_ROUNDS = int(os.getenv("PBKDF2_ROUNDS", "200000"))
 
+# Storage backend: file (JSON + SQLite, zero-config demo) or postgres (production).
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "file").lower()
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://slimtrack:slimtrack@localhost:5432/slimtrack")
+
+# L1 in-process cache. L2 (Redis) is optional — see REDIS_URL in a later iteration.
+CACHE_L1_MAXSIZE = int(os.getenv("CACHE_L1_MAXSIZE", "256"))
+CACHE_L1_TTL = int(os.getenv("CACHE_L1_TTL", "120"))  # seconds
+CACHE_SNAPSHOT_TTL = int(os.getenv("CACHE_SNAPSHOT_TTL", "60"))
+
 # CORS allowlist (comma-separated). Never use "*" together with credentials.
 CORS_ALLOW_ORIGINS = [
     o.strip() for o in os.getenv(
