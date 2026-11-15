@@ -51,7 +51,27 @@ def current_user_id(authorization: Optional[str] = Header(default=None)) -> str:
     # cached for 60s so this is not a DB hit per request.
     if not _tenant_exists(user_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists")
+    _touch_seen(user_id)
     return user_id
+
+
+def _touch_seen(user_id: str) -> None:
+    """Record activity, throttled to one UPDATE per tenant per 5 minutes.
+
+    Updating on every request would add a write to every read path. A 5-minute
+    granularity is enough for "who is actually using this" and costs nothing
+    measurable.
+    """
+    from backend import cache as cache_mod
+
+    key = f"seen:{user_id}"
+    if cache_mod.get(key):
+        return
+    cache_mod.set(key, 1, ttl=300)
+    try:
+        get_storage().users.touch(user_id)
+    except Exception:
+        pass
 
 
 def _token_only(authorization: Optional[str] = Header(default=None)) -> str:
@@ -146,6 +166,7 @@ def register(body: RegisterIn):
     save_profile(user_id, get_profile("default"))
     audit("register", user_id, username=body.username)
     get_storage().users.record_audit(user_id, "register", {"username": body.username})
+    _touch_seen(user_id)
     return TokenOut(access_token=token, user_id=user_id)
 
 
@@ -168,6 +189,9 @@ def login(body: LoginIn):
             detail=f"账号状态为 {tenant_status}，无法登录",
         )
 
+    # Login does not go through current_user_id, so record activity here —
+    # otherwise a user who only ever re-authenticates shows last_seen_at=None.
+    _touch_seen(user_id)
     audit("login_success", user_id, username=body.username)
     return TokenOut(access_token=token, user_id=user_id)
 
