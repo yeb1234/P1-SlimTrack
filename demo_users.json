@@ -1,0 +1,172 @@
+{
+  "users": [
+    {
+      "user_id": "demo_xiaoming",
+      "profile": {
+        "name": "小明",
+        "gender": "male",
+        "age": 28,
+        "height": 175,
+        "weight": 72.5,
+        "goal_weight": 68.0,
+        "bmi": 23.7,
+        "activity_level": "moderate",
+        "tdee": "2300",
+        "daily_intake": "1800",
+        "weekly_loss_target": 0.5,
+        "exercise_preferences": ["跑步", "力量训练", "游泳"],
+        "product_preferences": ["鸡胸肉", "蛋白粉", "燕麦"],
+        "dietary_preferences": "少油少盐，高蛋白",
+        "favorite_foods": "牛肉、鸡蛋、西蓝花",
+        "caution_notes": "乳糖不耐受",
+        "water_goal_ml": 2500,
+        "weighing_habit": "每天早上空腹",
+        "sleep_habit": "23:00-7:00",
+        "meal_pattern": "三餐+下午加餐"
+      },
+      "weight_trend": [
+        76.0, 75.8, 75.9, 75.5, 75.3, 75.6, 75.2, 75.0, 74.8, 74.9,
+        74.6, 74.4, 74.5, 74.2, 74.0, 74.1, 73.8, 73.6, 73.5, 73.3,
+        73.4, 73.1, 73.0, 72.8, 72.9, 72.7, 72.6, 72.5, 72.4, 72.5
+      ],
+      "diet_logs": [
+        {"meal": "早餐", "description": "燕麦+鸡蛋+牛奶", "calories": 450},
+        {"meal": "午餐", "description": "鸡胸肉沙拉+糙米", "calories": 650},
+        {"meal": "晚餐", "description": "清蒸鱼+蔬菜", "calories": 500},
+        {"meal": "加餐", "description": "蛋白粉+香蕉", "calories": 300},
+        {"meal": "早餐", "description": "全麦面包+煎蛋+豆浆", "calories": 420},
+        {"meal": "午餐", "description": "牛肉西蓝花+红薯", "calories": 680},
+        {"meal": "晚餐", "description": "鸡胸肉+生菜沙拉", "calories": 450},
+        {"meal": "加餐", "description": "希腊酸奶+坚果", "calories": 280},
+        {"meal": "早餐", "description": "鸡蛋饼+小米粥", "calories": 400},
+        {"meal": "午餐", "description": "清炒虾仁+杂粮饭", "calories": 600},
+        {"meal": "晚餐", "description": "豆腐汤+凉拌黄瓜", "calories": 380},
+        {"meal": "加餐", "description": "苹果+蛋白棒", "calories": 250},
+        {"meal": "早餐", "description": "燕麦粥+蓝莓+核桃", "calories": 430},
+        {"meal": "午餐", "description": "三文鱼+藜麦沙拉", "calories": 700},
+        {"meal": "晚餐", "description": "番茄牛腩+西蓝花", "calories": 520}
+      ],
+      "water_logs": [
+        {"amount_ml": 2000},
+        {"amount_ml": 2250},
+        {"amount_ml": 2500},
+        {"amount_ml": 2000},
+        {"amount_ml": 2250},
+        {"amount_ml": 2500},
+        {"amount_ml": 2000},
+        {"amount_ml": 2250},
+        {"amount_ml": 2500},
+        {"amount_ml": 2000}
+      ]
+    },
+    {
+      "user_id": "demo_xiaohong",
+      "profile": {
+        "name": "小红",
+        "gender": "female",
+        "age": 25,
+        "height": 162,
+        "weight": 58.0,
+        "goal_weight": 52.0,
+        "bmi": 22.1,
+        "activity_level": "light",
+        "tdee": "1750",
+        "daily_intake": "1400",
+        "weekly_loss_target": 0.3,
+        "exercise_preferences": ["瑜伽", "快走", "跳绳"],
+        "product_preferences": ["酸奶", "坚果", "水果"],
+        "dietary_preferences": "均衡饮食，控制碳水",
+        "favorite_foods": "三文鱼、牛油果、蓝莓",
+        "caution_notes": "对海鲜过敏",
+        "water_goal_ml": 2000,
+        "weighing_habit": "每周一三五早上",
+        "sleep_habit": "22:30-6:30",
+        "meal_pattern": "三餐为主"
+      },
+      "weight_trend": [58.0, 57.8, 57.9, 57.6, 57.5, 57.7, 57.4, 57.3, 57.2, 57.1],
+      "diet_logs": [
+        {"meal": "早餐", "description": "酸奶+蓝莓+燕麦", "calories": 350},
+        {"meal": "午餐", "description": "鸡胸肉+蔬菜沙拉", "calories": 500},
+        {"meal": "晚餐", "description": "清蒸豆腐+青菜", "calories": 380},
+        {"meal": "早餐", "description": "全麦吐司+牛油果", "calories": 380},
+        {"meal": "午餐", "description": "糙米饭+番茄炒蛋", "calories": 520},
+        {"meal": "晚餐", "description": "蔬菜汤+玉米", "calories": 350},
+        {"meal": "早餐", "description": "水果沙拉+坚果", "calories": 320},
+        {"meal": "午餐", "description": "鸡肉卷+生菜", "calories": 480},
+        {"meal": "晚餐", "description": "蒸蛋+西蓝花", "calories": 360},
+        {"meal": "早餐", "description": "小米粥+红枣+鸡蛋", "calories": 370}
+      ],
+      "water_logs": [
+        {"amount_ml": 1800},
+        {"amount_ml": 2000},
+        {"amount_ml": 2000},
+        {"amount_ml": 1800},
+        {"amount_ml": 2000},
+        {"amount_ml": 2250},
+        {"amount_ml": 2000},
+        {"amount_ml": 1800},
+        {"amount_ml": 2000},
+        {"amount_ml": 2000}
+      ]
+    },
+    {
+      "user_id": "demo_xiaowang",
+      "profile": {
+        "name": "小王",
+        "gender": "male",
+        "age": 32,
+        "height": 178,
+        "weight": 84.2,
+        "goal_weight": 75.0,
+        "bmi": 26.6,
+        "activity_level": "light",
+        "tdee": "2400",
+        "daily_intake": "2200",
+        "weekly_loss_target": 0.5,
+        "exercise_preferences": ["跑步", "篮球"],
+        "product_preferences": ["啤酒", "烧烤", "炸鸡"],
+        "dietary_preferences": "没特别控制，少吃点就行",
+        "favorite_foods": "红烧肉、炸鸡、可乐、火锅",
+        "caution_notes": "尿酸偏高，应少喝啤酒少吃海鲜",
+        "water_goal_ml": 2000,
+        "weighing_habit": "想起来才称",
+        "sleep_habit": "00:30-8:00",
+        "meal_pattern": "三餐不规律，经常宵夜"
+      },
+      "weight_trend": [
+        85.0, 84.8, 85.1, 84.6, 84.9, 85.3, 85.0, 84.5, 84.7, 85.2,
+        84.8, 85.4, 85.1, 84.6, 84.8, 85.5, 85.2, 84.9, 85.1, 84.7,
+        85.0, 84.8, 85.3, 84.9, 85.1, 84.6, 84.8, 84.5, 84.7, 84.2
+      ],
+      "diet_logs": [
+        {"meal": "早餐", "description": "没吃，睡过了", "calories": 0},
+        {"meal": "午餐", "description": "外卖麻辣香锅+米饭", "calories": 950},
+        {"meal": "晚餐", "description": "红烧肉+两碗米饭", "calories": 880},
+        {"meal": "宵夜", "description": "烧烤+啤酒", "calories": 1200},
+        {"meal": "早餐", "description": "包子+豆浆", "calories": 450},
+        {"meal": "午餐", "description": "炸鸡汉堡+可乐", "calories": 1100},
+        {"meal": "晚餐", "description": "火锅（没控制量）", "calories": 1300},
+        {"meal": "早餐", "description": "煎饼果子", "calories": 550},
+        {"meal": "午餐", "description": "外卖黄焖鸡+米饭", "calories": 850},
+        {"meal": "晚餐", "description": "泡面+火腿肠", "calories": 700},
+        {"meal": "宵夜", "description": "薯片+可乐", "calories": 600},
+        {"meal": "早餐", "description": "油条+豆浆", "calories": 500},
+        {"meal": "午餐", "description": "外卖烤肉饭", "calories": 900},
+        {"meal": "晚餐", "description": "朋友聚餐喝酒", "calories": 1500},
+        {"meal": "早餐", "description": "没吃", "calories": 0}
+      ],
+      "water_logs": [
+        {"amount_ml": 1200},
+        {"amount_ml": 1500},
+        {"amount_ml": 800},
+        {"amount_ml": 1500},
+        {"amount_ml": 1000},
+        {"amount_ml": 1800},
+        {"amount_ml": 1200},
+        {"amount_ml": 1500},
+        {"amount_ml": 900},
+        {"amount_ml": 1200}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+# SlimTrack 1.2
+
+SlimTrack 是健康管理应用。当前形态是”单健康助手 + 结构化健康数据接口 + MCP Server + 睡眠追踪 + 双报告生成 + Demo 场景”的完整闭环，面向减脂管理、饮食运动睡眠建议、用户健康画像沉淀和产品化演示。
+
+## 当前能力
+
+- 体重、目标、BMI、TDEE、推荐摄入和预测曲线联动。
+- 支持 kg、公斤、千克、斤等体重单位识别，`2斤 = 1kg`。
+- 聊天框可识别“增了两斤”“瘦一斤半”“掉了两斤肉”等体重变化表达。
+- 饮食识别加入意图判断，避免把“掉了两斤肉”里的“肉”误记为食物。
+- 加入体重常识判断，对极端体重、短期大幅变化和不符合人体情况的数据进行拦截或提醒。
+- 初始设置支持推荐占位值、目标体重预测、取消返回、重置确认和全量清空。
+- Demo1 展示成功减脂路径，Demo2 展示两个月停滞、评分偏低和执行问题复盘。
+- 报告系统支持专属增强报告和普通规则报告；数据少于 7 天时阻止生成并提示继续记录。
+- 专属报告支持缓存，当前演示 TTL 为 1 分钟，生产建议改为 12 小时。
+- 报告评分结合趋势、BMI、饮水、蛋白、波动和停滞情况，避免停滞场景仍显示高分。
+- 饮食、运动和产品建议更贴近中国消费者，同时保留海外代餐/营养产品吸引力。
+- 后端提供结构化用户画像、身体状态、习惯偏好和健康事件流接口，便于后续产品复用。
+- 当前前端关键动作在后端可用时会自动沉淀为结构化事件，包括档案更新、体重变化、饮食饮水记录、Demo 加载和报告生成。
+
+## 主要文件
+
+```text
+SlimTrack.html                  前端单页应用
+SlimTrack_files/app.css         拆分后的前端样式
+SlimTrack_files/app.js          拆分后的前端应用逻辑
+SlimTrack_files/chart.umd.js    本地 Chart.js 兜底依赖
+backend/main.py                 FastAPI 后端入口（同时托管前端页面）
+backend/agent.py                健康助手与报告生成逻辑
+backend/user_profiles.py        用户档案 JSON 存储
+backend/data_store.py           结构化数据接口存储层
+backend/config.py               后端 LLM 配置
+backend/mcp_server.py           MCP 服务端（向 Claude/Codex 暴露工具）
+slimtrack_mcp.py                MCP 服务端独立启动入口
+start_backend.bat               一键启动后端脚本
+start_mcp.bat                   一键启动 MCP 服务端脚本
+docs/                           工作日志和文档索引
+release_1_2.md                  最新发布记录
+improvements.md                 下一阶段产品改进方向
+encoding_incident.md            编码事故记录和安全编辑规范
+```
+
+## 本地启动
+
+方式一：双击启动
+
+```text
+start_backend.bat
+```
+
+方式二：手动启动
+
+```powershell
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8001
+```
+
+访问：
+
+```text
+http://127.0.0.1:8001/
+```
+
+后端同时提供 API 和前端页面，无需单独启动静态服务。
+
+如需 MCP 集成（Claude Desktop / Codex），还需运行：
+
+```text
+start_mcp.bat
+```
+
+## 文档
+
+- [English README](README.md)
+- [文档索引](docs/README.md)
+- [1.2 发布记录](release_1_2.md)
+- [MCP 工具参考](docs/mcp-tools.md)
+- [下一阶段改进方向](improvements.md)
+- [编码事故记录](encoding_incident.md)
+- [聊天日志](docs/chat_log_2026-05-04.md)
+
+## 产品判断
+
+当前不急着拆多智能体。更优先的是把“用户健康画像 + 事件流 + 状态投影”做稳。后续要做 App、小程序、教练端、CRM、智能周报、RAG 知识库或多智能体，都可以复用这层数据底座。
+
+## 工程化说明
+
+前端已经从原来的巨大单文件 HTML 拆成较小的 HTML 壳，以及外部 `app.css` 和 `app.js`。页面结构和视觉不变，但后续编辑样式或业务逻辑时不再需要重写整份 HTML，可以降低编码损坏风险。
+
+后端在 8001 端口同时托管前端页面和 API，前端使用相对路径调用接口，单端口即可运行完整应用。
+
+## 内容边界
+
+饮食、运动和产品推荐仅作为健康管理建议，不替代医生或营养师意见。代餐、补剂和食品推荐按“场景适配、替代一餐、补足缺口”表达，避免承诺治疗、快速减重或直接燃脂效果。

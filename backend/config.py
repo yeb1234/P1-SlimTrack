@@ -1,0 +1,38 @@
+"""SlimTrack Backend Configuration."""
+
+import os
+
+
+def _load_env_file(path: str) -> None:
+    """Load KEY=VALUE lines from a .env file into the environment.
+
+    Environment variables that are already set take precedence, which lets
+    Docker Compose inject values via its `environment:` block.
+    """
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+# Load backend/.env if present (kept out of git).
+_load_env_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+
+# LLM API Configuration — supplied via environment / .env, never hardcoded.
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://token.sensenova.cn/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-v4-flash")
+
+# Server
+HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", "8001"))
+
+# Agent
+MAX_TOKENS_DEFAULT = 300       # short reply
+MAX_TOKENS_DETAILED = 1500     # detailed reply
+TEMPERATURE = 0.7
