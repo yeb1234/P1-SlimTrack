@@ -20,7 +20,6 @@ pydantic==2.13.4
 # path for the changes IF NOT EXISTS cannot express (column types, drops).
 alembic==1.20.1
 sqlalchemy==2.0.36
-# Pilot only — see backend/storage/sqlmodel_pilot.py. The ORM is not wired into
-# the data layer; this is the dependency that lets the coexistence experiment
-# with RLS be re-run. Drop it if the pilot is ever removed.
+# Data layer. SQLModel (SQLAlchemy + Pydantic) backs every repository since the
+# storage rewrite; see backend/storage/sqlmodel_store.py for the RLS handling.
 sqlmodel==0.0.50

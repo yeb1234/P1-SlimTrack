@@ -23,8 +23,8 @@ def get_storage():
                 f"STORAGE_BACKEND={STORAGE_BACKEND!r} 不再支持：file 后端已移除。"
                 "请设置 STORAGE_BACKEND=postgres（或删除该环境变量）。"
             )
-        from .postgres import PostgresStorage
-        _backend = PostgresStorage()
+        from .sqlmodel_store import SqlModelStorage
+        _backend = SqlModelStorage()
     return _backend
 
 
