@@ -61,6 +61,11 @@ DATABASE_ADMIN_URL = os.getenv(
 )
 APP_DB_ROLE = os.getenv("APP_DB_ROLE", "slimtrack_app")
 APP_DB_PASSWORD = os.getenv("APP_DB_PASSWORD", "slimtrack_app_pw")
+# Pool sizing: Postgres spawns a process per connection, so this must stay
+# small per replica. Raise it only with PgBouncer in front.
+DB_POOL_MIN = int(os.getenv("DB_POOL_MIN", "1"))
+DB_POOL_MAX = int(os.getenv("DB_POOL_MAX", "10"))
+DB_POOL_TIMEOUT = float(os.getenv("DB_POOL_TIMEOUT", "10"))
 
 # L1 in-process cache. L2 (Redis) is optional — see REDIS_URL in a later iteration.
 CACHE_L1_MAXSIZE = int(os.getenv("CACHE_L1_MAXSIZE", "256"))

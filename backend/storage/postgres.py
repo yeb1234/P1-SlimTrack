@@ -25,7 +25,10 @@ from .base import (
     StorageBackend, UserRepository,
 )
 from .defaults import DEFAULT_PROFILE
-from ..config import APP_DB_PASSWORD, APP_DB_ROLE, DATABASE_ADMIN_URL, DATABASE_URL
+from ..config import (
+    APP_DB_PASSWORD, APP_DB_ROLE, DATABASE_ADMIN_URL, DATABASE_URL,
+    DB_POOL_MAX, DB_POOL_MIN, DB_POOL_TIMEOUT,
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS user_profiles (
@@ -342,7 +345,11 @@ class PostgresStorage(StorageBackend):
         admin_dsn = admin_dsn or DATABASE_ADMIN_URL
         self._bootstrap(admin_dsn)
         self.pool = ConnectionPool(
-            dsn, min_size=1, max_size=10, open=True,
+            dsn,
+            min_size=DB_POOL_MIN,
+            max_size=DB_POOL_MAX,
+            timeout=DB_POOL_TIMEOUT,     # fail fast instead of queueing forever
+            open=True,
             kwargs={"row_factory": dict_row},
         )
 

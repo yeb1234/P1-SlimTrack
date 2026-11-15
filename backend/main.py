@@ -42,7 +42,39 @@ def _require_iso_date(value: str, field: str = "date") -> str:
 # so quotas stay consistent across replicas. Degrades to L1-only if Redis is down.
 CACHE_STATE = init_cache()
 
-app = FastAPI(title="SlimTrack AI Backend", version="1.2.0")
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    """Close pooled connections on shutdown.
+
+    Without this the process exits with unclosed Redis/Postgres pools, which
+    shows up as warnings in logs and, in tests, as leaking connections.
+    """
+    yield
+    try:
+        from backend import cache
+        cache.detach_l2()
+    except Exception:
+        pass
+    for role in ("limiter", "revocation"):
+        client = getattr(CACHE_STATE.get(role), "client", None)
+        if client is not None:
+            try:
+                client.close()
+            except Exception:
+                pass
+    try:
+        from backend.storage import get_storage
+        pool = getattr(get_storage(), "pool", None)
+        if pool is not None:
+            pool.close()
+    except Exception:
+        pass
+
+
+app = FastAPI(title="SlimTrack AI Backend", version="1.2.0", lifespan=lifespan)
 
 # Security headers + rate limiting (order: last added runs first).
 app.add_middleware(SecurityHeadersMiddleware)
