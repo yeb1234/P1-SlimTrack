@@ -20,7 +20,10 @@ from backend.data_store import (
     read_events,
     update_profile_section,
 )
-from backend.security import RateLimitMiddleware, SecurityHeadersMiddleware
+from backend.security import (
+    RateLimitMiddleware, SecurityHeadersMiddleware, StaticCacheMiddleware,
+)
+from backend import metrics
 from backend.cache.bootstrap import init_cache
 from backend.storage import get_storage
 from datetime import date as _date
@@ -57,6 +60,10 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.add_middleware(StaticCacheMiddleware)
+# Registered last so it wraps everything: 4xx/5xx and rate-limited responses
+# are measured too.
+app.add_middleware(metrics.MetricsMiddleware)
 
 # v2 multi-tenant authenticated API (interview-focused surface)
 from backend.api_v2 import router as v2_router
@@ -121,6 +128,15 @@ class UserEventsBatchRequest(BaseModel):
 def health_check():
     """Liveness: process is up. Deliberately dependency-free and cheap."""
     return {"status": "ok", "service": "SlimTrack AI Backend"}
+
+
+@app.get("/metrics")
+def prometheus_metrics():
+    """Prometheus scrape endpoint (text exposition format 0.0.4)."""
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(
+        metrics.render(), media_type="text/plain; version=0.0.4; charset=utf-8"
+    )
 
 
 @app.get("/ready")

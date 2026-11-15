@@ -1,24 +1,41 @@
 # SlimTrack 文档索引
 
-这里保留工作日志和辅助文档索引。正式发布记录和后续改进方向放在根目录，便于演示和交付时直接查看。
+## 面试与交付
+
+| 文档 | 用途 |
+|---|---|
+| [面试演示脚本](INTERVIEW_DEMO_SCRIPT.md) | 3 分钟 / 10 分钟两版逐句讲稿、前置检查、翻车预案 |
+| [简历与自我介绍描述](RESUME_PROJECT_BLURB.md) | 一句话 / 一段话 / 三条亮点 / 关键词，中英双版 |
+| [全链路审计报告](AUDIT_AND_FIXES.md) | 12 个真实问题、证据、修复与前后对比 |
+
+## 技术专题
+
+| 文档 | 内容 |
+|---|---|
+| [MCP Server v2 设计](mcp-tools.md) | 业务问题→数据映射、17 工具 / 6 资源 / 4 Prompt、与旧版对比 |
+| [数据库与缓存改造](DB_AND_CACHE_LEARNING.md) | 选型决策、8 个真实踩坑、20 个面试深挖问题、已知局限 |
+| [腾讯云上线方案](DEPLOY_TENCENT_CLOUD.md) | CVM / TKE 两套方案、成本估算、扩容路径 |
 
 ## 根目录文档
 
-- [Project README](../README.md)
-- [中文 README](../README_CN.md)
+- [Project README（英文）](../README.md)
+- [项目说明（中文）](../README_CN.md)
 - [1.2 发布记录](../release_1_2.md)
 - [后续改进方向](../improvements.md)
 - [编码事故记录](../encoding_incident.md)
 
-## MCP 文档
-
-- [MCP 工具参考](mcp-tools.md) — 18 个工具、2 个 Prompt、1 个 Resource、后端 API 端点列表、Claude/Codex 配置
-
-## 日志
+## 历史记录
 
 - [聊天日志 2026-05-04](chat_log_2026-05-04.md)
 - [MCP 配置与测试记录 2026-06-03](2026-06-03-mcp-codex-claude-setup.md)
 
-## 当前项目状态
+## 当前状态
 
-SlimTrack 1.2：后端同时托管前端页面和 API（端口 8001），新增睡眠追踪、MCP Server（18 个工具）、输入校验和 Bug 修复。`start_backend.bat` 一键启动。
+后端 FastAPI + PostgreSQL + Redis，同时托管前端页面与 API（端口 8001）。
+v2 路由全程鉴权并启用数据库行级安全；MCP 服务以独立 stdio 进程对外暴露 17 个业务化工具。
+
+```bash
+docker compose up -d --build     # 起 PG + Redis + 应用
+python run_tests.py              # 11 套测试，约 20 秒
+python run_tests.py --llm        # 额外跑真实 LLM 用例
+```
