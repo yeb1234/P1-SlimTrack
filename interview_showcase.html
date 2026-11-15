@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SlimTrack · AI 健康助手 · 面试展示</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --surface:#ffffff; --ink:#1a1d24; --muted:#5b6472;
+    --line:#e5e8ee; --brand:#2563eb; --brand-soft:#eef3ff;
+    --green:#0f9d58; --green-soft:#e8f6ee; --amber:#b45309; --amber-soft:#fdf3e3;
+    --purple:#6d28d9; --purple-soft:#f2ecff; --code:#0d1117; --codeink:#e6edf3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;font-size:15px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:52px 0 44px}
+  header .tag{display:inline-block;background:rgba(255,255,255,.16);padding:5px 13px;border-radius:20px;
+    font-size:12px;letter-spacing:.5px;margin-bottom:18px}
+  header h1{font-size:34px;font-weight:700;letter-spacing:-.5px}
+  header .sub{font-size:16px;opacity:.92;margin-top:10px;max-width:720px}
+  header .chips{margin-top:22px;display:flex;flex-wrap:wrap;gap:9px}
+  header .chips span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+    padding:5px 12px;border-radius:8px;font-size:12.5px}
+
+  nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:4px;overflow-x:auto}
+  nav a{padding:13px 14px;color:var(--muted);text-decoration:none;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent}
+  nav a:hover{color:var(--brand);border-color:var(--brand)}
+
+  section{padding:44px 0 8px}
+  .eyebrow{color:var(--brand);font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+  h2{font-size:24px;margin:6px 0 20px;letter-spacing:-.3px}
+  h3{font-size:17px;margin:22px 0 10px}
+  p{color:var(--muted);margin-bottom:12px}
+  .lead{font-size:15.5px;color:#414b5a}
+
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h4{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .card p{font-size:13.5px;margin-bottom:0}
+  .ic{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:700;flex:none}
+  .ic.b{background:var(--brand-soft);color:var(--brand)}
+  .ic.g{background:var(--green-soft);color:var(--green)}
+  .ic.a{background:var(--amber-soft);color:var(--amber)}
+  .ic.p{background:var(--purple-soft);color:var(--purple)}
+
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .stat .n{font-size:28px;font-weight:700;color:var(--brand)}
+  .stat .l{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+  .flow{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;overflow-x:auto}
+  .layer{border-radius:12px;padding:14px 18px;margin-bottom:12px;border:1px solid}
+  .layer b{font-size:14px}
+  .layer small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+  .l1{background:var(--brand-soft);border-color:#c9d9ff}
+  .l2{background:var(--purple-soft);border-color:#ddd0ff}
+  .l3{background:var(--green-soft);border-color:#bfe6cf}
+  .l4{background:var(--amber-soft);border-color:#f0d9ac}
+  .arrow{text-align:center;color:#9aa4b2;font-size:18px;line-height:1;margin:-6px 0 6px}
+
+  pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:18px;overflow-x:auto;
+    font-size:12.5px;line-height:1.6;margin:12px 0}
+  code{font-family:"SF Mono",Consolas,"Liberation Mono",monospace}
+  :not(pre)>code{background:#eef1f5;color:#b5306b;padding:1px 6px;border-radius:5px;font-size:12.5px}
+
+  table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;
+    border:1px solid var(--line);font-size:13.5px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:#f2f5fa;font-weight:600;color:#3b4350}
+  tr:last-child td{border-bottom:none}
+
+  details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:600;font-size:14.5px}
+  details p{margin-top:10px;font-size:13.5px}
+  details .ans{color:#3f4856}
+
+  .badge{display:inline-block;padding:2px 9px;border-radius:6px;font-size:11.5px;font-weight:600}
+  .b-ok{background:var(--green-soft);color:var(--green)}
+  .b-warn{background:var(--amber-soft);color:var(--amber)}
+
+  .demo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .demo .row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .demo input,.demo textarea{flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:9px;font-size:13.5px;font-family:inherit}
+  .demo button{background:var(--brand);color:#fff;border:none;padding:10px 18px;border-radius:9px;
+    cursor:pointer;font-size:13.5px;font-weight:600}
+  .demo button:hover{background:#1d4ed8}
+  .demo button.ghost{background:#eef1f5;color:var(--ink)}
+  .demo .out{background:#0d1117;color:#7ee787;border-radius:10px;padding:14px;font-family:monospace;
+    font-size:12.5px;min-height:60px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  .who{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .who b{color:var(--brand)}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:40px 0 30px;margin-top:30px;border-top:1px solid var(--line)}
+  .note{background:var(--amber-soft);border-left:3px solid var(--amber);padding:12px 16px;border-radius:0 8px 8px 0;
+    font-size:13px;color:#7c4a06;margin:12px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="tag">求职作品集 · AI Agent 工程项目</span>
+    <h1>SlimTrack · 多租户 AI 健康助手</h1>
+    <p class="sub">从单体健康 Web 应用演进为带 MCP 工具层、JWT 多租户隔离、可上云的完整后端系统。这是一个用真实工程问题驱动、覆盖"开发 → 测试 → 部署 → 安全"全链路的面试展示项目。</p>
+    <div class="chips">
+      <span>FastAPI</span><span>LangChain / OpenAI</span><span>MCP Server</span><span>JWT + PBKDF2</span>
+      <span>Docker Compose</span><span>Nginx 网关</span><span>腾讯云方案</span><span>pytest 测试</span>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#overview">项目概览</a>
+  <a href="#arch">系统架构</a>
+  <a href="#features">核心能力</a>
+  <a href="#multi">多租户隔离</a>
+  <a href="#security">安全 & 网关</a>
+  <a href="#cloud">上线方案</a>
+  <a href="#demo">现场演示</a>
+  <a href="#qa">面试 Q&A</a>
+</div></nav>
+
+<section id="overview"><div class="wrap">
+  <div class="eyebrow">Overview</div>
+  <h2>项目概览</h2>
+  <p class="lead">SlimTrack 是一个健康管理应用：体重追踪、饮食/睡眠记录、AI 对话建议、健康报告。项目分两条 API 线：<b>v1</b> 保留原始 demo 前端可用；<b>v2</b> 是完全重构的多租户鉴权 API，也是本展示的技术重点。</p>
+  <div class="grid g4" style="margin-top:18px">
+    <div class="stat"><div class="n">26+</div><div class="l">REST API 端点</div></div>
+    <div class="stat"><div class="n">18</div><div class="l">MCP 工具数</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">自动化测试通过</div></div>
+    <div class="stat"><div class="n">6</div><div class="l">Git 功能分支/PR</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h4><span class="ic b">G</span>Git 工程化</h4><p>每个功能独立分支开发、测试通过后 --no-ff 合并，保留清晰 PR 历史。密钥零入库，.env 分离。</p></div>
+    <div class="card"><h4><span class="ic g">A</span>Agent 能力</h4><p>LangChain 驱动的健康助手，能从自然语言识别体重/睡眠变化并落库；MCP Server 向 Claude/Codex 暴露 18 个工具。</p></div>
+  </div>
+</div></section>
+
+<section id="arch"><div class="wrap">
+  <div class="eyebrow">Architecture</div>
+  <h2>系统架构</h2>
+  <div class="flow">
+    <div class="layer l1"><b>客户端层</b><small>面试展示 HTML · Web 前端 · API 调试 · 外部 AI（Claude / Codex 经 MCP）</small></div>
+    <div class="arrow">▼</div>
+    <div class="layer l2"><b>API 网关层</b><small>Nginx / 云 CLB · TLS 终止 · 双层限流 · 安全响应头 · 请求体限制 · 路由转发</small></div>
+    <div class="arrow">▼</div>
+    <div class="layer l3"><b>FastAPI 应用层</b><small>JWT 鉴权 · user_id 从 token 派生 · PBKDF2 密码哈希 · Pydantic 校验 · 审计日志 · Agent 编排</small></div>
+    <div class="arrow">▼</div>
+    <div class="layer l4"><b>数据层</b><small>SQLite 用户库 · profiles/events/nutrition/sleep 按 user_id 隔离 · Docker named volume 持久化</small></div>
+  </div>
+  <div class="note">设计取舍：v1 路由保持不动以兼容原 demo 前端；v2 路由全程鉴权，作为面试讲解重点。这样"能跑的 demo"和"能讲的安全架构"两者兼得。</div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="eyebrow">Capabilities</div>
+  <h2>核心能力</h2>
+  <div class="grid g3">
+    <div class="card"><h4><span class="ic b">1</span>健康数据底座</h4><p>体重/BMI/TDEE/目标联动，中文单位识别（2斤=1kg），健康评分结合趋势、波动、停滞风险。</p></div>
+    <div class="card"><h4><span class="ic b">2</span>LLM 对话助手</h4><p>LangChain + 推理模型，关闭思维链、低思考保证响应速度；聊天识别自然语言并自动记录。</p></div>
+    <div class="card"><h4><span class="ic g">3</span>MCP 工具层</h4><p>18 个工具经 MCP 协议暴露，外部 Agent 可直接查询/写入健康数据——从"应用"升级为"可被 Agent 调用的服务"。</p></div>
+    <div class="card"><h4><span class="ic p">4</span>多租户隔离</h4><p>注册/登录/JWT，所有业务 API 的 user_id 从 token 派生，攻击者伪造请求体也无法越权访问他人数据。</p></div>
+    <div class="card"><h4><span class="ic a">5</span>双层安全</h4><p>Nginx + 应用层限流，登录接口更严格；安全响应头、CORS 白名单、审计日志、输入校验。</p></div>
+    <div class="card"><h4><span class="ic g">6</span>一键上云</h4><p>Docker Compose 单机起全栈，prod overlay 加网关；配套腾讯云 CVM/TKE 部署与扩容路径文档。</p></div>
+  </div>
+</div></section>
+
+<section id="multi"><div class="wrap">
+  <div class="eyebrow">Multi-tenancy</div>
+  <h2>多用户隔离设计</h2>
+  <p class="lead">隔离的核心只有一条原则：<b>身份永远从 JWT 派生，绝不信任客户端传来的 user_id</b>。这样即使请求体里塞了别人的 user_id，也会被强制覆盖为当前登录用户。</p>
+  <pre><code># 攻击者请求：想往"租户B"的账本写数据
+POST /api/v2/events
+Authorization: Bearer &lt;租户A的token&gt;
+{ "event_type": "weight_recorded",
+  "user_id": "u_租户B",        ← 伪造，被忽略
+  "payload": {"value_kg": 999} }
+
+# 服务端依赖注入：user_id 来自 token
+def create_event(body, user_id = Depends(current_user_id)):
+    event = {"event_type": ..., "payload": ...}
+    event["user_id"] = user_id   ← 强制覆盖为租户A
+    return append_event(user_id, event)</code></pre>
+  <div class="grid g2">
+    <div class="card"><h4><span class="ic g">✓</span>已验证的隔离保证</h4><p>两个租户各自改档案互不影响；A 伪造 B 的 id 写数据，落库后仍归 A；篡改 token 直接 401；无 token 401。</p></div>
+    <div class="card"><h4><span class="ic a">↗</span>扩展到生产</h4><p>SQLite 换云数据库、文件换 COS、限流换 Redis，应用变无状态后交给 TKE 弹性伸缩（详见部署文档）。</p></div>
+  </div>
+</div></section>
+
+<section id="security"><div class="wrap">
+  <div class="eyebrow">Security & Gateway</div>
+  <h2>安全与网关</h2>
+  <table>
+    <tr><th>层面</th><th>措施</th><th>防的问题</th></tr>
+    <tr><td>身份</td><td>JWT HS256 + 过期时间 + 签名校验</td><td>伪造身份、越权</td></tr>
+    <tr><td>凭据</td><td>PBKDF2 20 万轮 + 每用户随机 salt</td><td>彩虹表、拖库</td></tr>
+    <tr><td>网关</td><td>Nginx 限流（API 2r/s，登录 10r/m）</td><td>爆破、CC 攻击</td></tr>
+    <tr><td>响应</td><td>nosniff / DENY / HSTS / Referrer-Policy</td><td>XSS、点击劫持</td></tr>
+    <tr><td>配置</td><td>CORS 白名单 + 密钥走 .env + 隐藏版本号</td><td>CSRF、信息泄露</td></tr>
+    <tr><td>可观测</td><td>结构化审计日志 + /health 探活</td><td>事后追溯、故障发现</td></tr>
+  </table>
+  <p style="margin-top:12px"><span class="badge b-ok">测试覆盖</span> 安全响应头断言、登录限流第 11 次触发 429、健康检查不限流——均有 pytest 用例验证。</p>
+</div></section>
+
+<section id="cloud"><div class="wrap">
+  <div class="eyebrow">Deployment</div>
+  <h2>腾讯云上线方案</h2>
+  <div class="grid g2">
+    <div class="card"><h4><span class="ic b">方案 A</span>单机 CVM + Compose</h4><p>2核4G CVM，安全组只放 80/443，docker compose 一键起应用+网关，CLB 挂免费 SSL。成本低、见效快，适合 demo。</p></div>
+    <div class="card"><h4><span class="ic p">方案 B</span>TKE 容器服务</h4><p>Deployment 双副本 + Service + CLB，HPA 按 CPU 扩缩；数据迁云数据库/COS，更贴近生产形态。</p></div>
+  </div>
+  <pre><code># 生产启动（应用端口不外露，仅网关暴露 80/443）
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+# 密钥全部从 .env 注入，绝不写死在镜像里
+JWT_SECRET=&lt;openssl rand -hex 32&gt;
+CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
+  <p>完整方案（架构图、步骤、成本估算、扩容路径）见项目内 <code>docs/DEPLOY_TENCENT_CLOUD.md</code>。</p>
+</div></section>
+
+<section id="demo"><div class="wrap">
+  <div class="eyebrow">Live Demo</div>
+  <h2>现场演示 · 多租户隔离</h2>
+  <p class="lead">在页面里注册两个用户，切换 token 对话，直观看到数据互不影响。需后端运行在 <code>http://127.0.0.1:8001</code>。</p>
+  <div class="demo">
+    <div class="who">当前身份：<b id="who">未登录</b></div>
+    <div class="row">
+      <input id="user" placeholder="用户名（≥3字符）">
+      <input id="pass" type="password" placeholder="密码（≥6位）">
+      <button onclick="auth('register')">注册</button>
+      <button onclick="auth('login')">登录</button>
+      <button class="ghost" onclick="callApi('/me','GET')">查身份</button>
+    </div>
+    <div class="row">
+      <input id="msg" placeholder="对我说点什么，例如：我今天体重涨了一斤">
+      <button onclick="chat()">发送</button>
+      <button class="ghost" onclick="callApi('/snapshot','GET')">查快照</button>
+    </div>
+    <div class="out" id="out">// 结果会显示在这里</div>
+  </div>
+  <div class="note">演示脚本：注册 alice 和 bob 两个账号 → 用 alice 说"我体重70公斤" → 切到 bob 查快照，看到的是 bob 自己的初始数据，而非 alice 的 70 公斤。这就是 user_id 从 token 派生的效果。</div>
+</div></section>
+
+<section id="qa"><div class="wrap">
+  <div class="eyebrow">Interview Q&A</div>
+  <h2>面试高频问题准备</h2>
+
+  <details open><summary>Q1 · 如何防止用户 A 访问用户 B 的数据？（水平越权）</summary>
+    <p class="ans">不信任客户端传来的 user_id。登录时服务端签发 JWT，里面带 sub=user_id；所有业务接口用一个 FastAPI 依赖 current_user_id 从 token 解析身份，写入/查询数据时强制用这个 id。测试里专门造了"A 带 token 却把请求体的 user_id 改成 B"的场景，落库后仍归 A，证明越权无效。生产上再加一层：数据库查询强制带 tenant_id 过滤（或用行级安全 RLS）。</p></details>
+
+  <details><summary>Q2 · 密码为什么要 PBKDF2 + salt，而不是 MD5？</summary>
+    <p class="ans">MD5/SHA 是快哈希，GPU 每秒能算几十亿次，彩虹表和暴力破解成本低。PBKDF2 通过高迭代次数（这里 20 万轮）刻意拖慢单次计算；每用户随机 salt 保证相同密码的哈希值不同，彩虹表失效。这是用"可接受的登录延迟"换"离线破解的高成本"。</p></details>
+
+  <details><summary>Q3 · JWT 无状态，怎么实现登出/吊销？</summary>
+    <p class="ans">这是 JWT 的经典权衡。demo 里 access token 24 小时有效，未做吊销。生产方案：① 缩短 access token 到 15 分钟，配 refresh token；② 登出时把 token 的 jti 加入 Redis 黑名单直到过期；③ 或改用服务端会话。面试时我会主动指出这个局限并给出方案，而不是假装没有。</p></details>
+
+  <details><summary>Q4 · 为什么要关掉思维链、用低思考？</summary>
+    <p class="ans">deepseek-v4.1-flash 是推理模型，默认会在 reasoning_content 里产出大量思考 token，首字延迟高、成本也高。健康聊天场景要的是快速短回复，所以通过 extra_body 传 chat_template_kwargs.thinking=false 关闭思考，reasoning_effort=low 控制推理强度。实测关闭后 reasoning_tokens 归零、回复正常。这个开关做成 .env 配置，方便不同场景切换。</p></details>
+
+  <details><summary>Q5 · 单机 SQLite + 文件存储，怎么扩展成多副本？</summary>
+    <p class="ans">两个障碍：本地文件不共享、SQLite 多进程写竞争。解法是把状态外移：用户库迁云数据库（TencentDB MySQL/PG），健康数据文件迁 COS 或结构化入关系库，进程内限流计数迁 Redis，Agent 缓存迁 Redis。应用本身无状态后，就能用 TKE 的 Deployment 多副本 + HPA 弹性扩缩，CLB 做流量分发。</p></details>
+
+  <details><summary>Q6 · 为什么要做 MCP Server？</summary>
+    <p class="ans">它把健康助手从"一个 Web 应用"变成"一个可被任何 Agent 调用的能力服务"。通过 MCP 协议暴露 18 个工具（记录体重、查摘要、生成报告等），Claude Desktop / Codex 这类外部 Agent 可以直接编排这些工具。这体现了面向 Agent 的 API 设计思路——也是我求职 AI Agent 岗位最想展示的能力点。</p></details>
+
+  <details><summary>Q7 · 密钥管理踩过什么坑？</summary>
+    <p class="ans">1.2 原始版本把 LLM API key 明文硬编码在 config.py 里——这是严重隐患，一旦推到 GitHub 就会泄露。我在建 git 前把它改成从 .env 读取，.env 加入 .gitignore，仓库里只留 .env.example 占位；JWT secret 也强制走环境变量并用随机 64 位 hex。面试我会强调：密钥绝不进代码库，且 rotate 要快。</p></details>
+</div></section>
+
+<footer><div class="wrap">
+  SlimTrack · 面试展示页 · 本项目所有功能均经过本地测试验证 · 密钥与隐私数据已做脱敏
+</div></footer>
+
+<script>
+const API = 'http://127.0.0.1:8001/api/v2';
+let token = '';
+const $ = id => document.getElementById(id);
+function show(o){ $('out').textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2); }
+
+async function auth(action){
+  try{
+    const r = await fetch(`${API}/auth/${action}`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username:$('user').value.trim(), password:$('pass').value})
+    });
+    const j = await r.json();
+    if(!r.ok){ show({error:r.status, detail:j.detail}); return; }
+    token = j.access_token;
+    $('who').textContent = `${$('user').value.trim()} (${j.user_id})`;
+    show(j);
+  }catch(e){ show('请求失败：' + e.message + '\n请确认后端已启动在 8001 端口'); }
+}
+
+async function callApi(path, method='GET', body){
+  try{
+    const r = await fetch(`${API}${path}`, {
+      method,
+      headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const j = await r.json();
+    show(j);
+  }catch(e){ show('请求失败：' + e.message); }
+}
+
+async function chat(){
+  if(!token){ show('请先注册或登录'); return; }
+  await callApi('/chat','POST',{message:$('msg').value});
+}
+</script>
+</body>
+</html>
