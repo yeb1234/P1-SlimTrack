@@ -114,6 +114,7 @@ POST /api/v2/cache/warmup 预热当前租户热点 key
 - [文档索引](docs/README.md)
 - [1.2 发布记录](release_1_2.md)
 - [数据库与缓存改造：决策、踩坑与面试清单](docs/DB_AND_CACHE_LEARNING.md)
+- [全链路审计报告：发现的问题与修复验证](docs/AUDIT_AND_FIXES.md)
 - [腾讯云上线方案](docs/DEPLOY_TENCENT_CLOUD.md)
 - [MCP 工具参考](docs/mcp-tools.md)
 - [下一阶段改进方向](improvements.md)

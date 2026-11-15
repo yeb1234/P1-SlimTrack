@@ -57,7 +57,7 @@ def main():
         expect=400, label="empty foods should 400")
     req("POST", "/nutrition-log", {"user_id": UID, "date": "not-a-date", "meal_type": "lunch",
                                    "foods": [{"name": "X", "kcal": 10}]},
-        label="INVALID DATE ACCEPTED?")
+        expect=400, label="bad date rejected")
     _, nut = req("GET", f"/nutrition-summary?user_id={UID}&date={TODAY}")
     if nut.get("daily_summary"):
         s = nut["daily_summary"]
@@ -128,11 +128,11 @@ def main():
     req("GET", "/api/v2/me", token=tok_a, expect=401, label="revoked should 401")
 
     # --- static (HTML, not JSON) ---
-    for p in ["/", "/interview", "/favicon.ico"]:
+    for p, want in [("/", 200), ("/interview", 200), ("/favicon.ico", 204)]:
         try:
             with urllib.request.urlopen(BASE + p, timeout=10) as resp:
                 size = len(resp.read())
-                RESULTS.append((resp.status == 200, "GET", p, resp.status, 200, f"{size}B"))
+                RESULTS.append((resp.status == want, "GET", p, resp.status, want, f"{size}B"))
                 print(f"OK   GET    {p:52} {resp.status} ({size} bytes)")
         except Exception as exc:
             RESULTS.append((False, "GET", p, -1, 200, repr(exc)))
