@@ -13,7 +13,8 @@ sys.path.insert(0, ".")
 import psycopg  # noqa: E402
 
 FAILED = []
-DSN = os.getenv("DATABASE_ADMIN_URL", "postgresql://slimtrack:slimtrack@127.0.0.1:5433/slimtrack")
+# 由 run_tests.py / 测试栈环境变量注入；未设置时跳过，绝不回落到业务库。
+DSN = os.getenv("DATABASE_ADMIN_URL", "")
 
 EXPECTED_TABLES = {
     "user_profiles", "health_events", "app_users", "nutrition_logs",
@@ -93,6 +94,9 @@ def test_second_migration_applied():
 
 
 if __name__ == "__main__":
+    if not DSN:
+        print("SKIP: DATABASE_ADMIN_URL not set")
+        sys.exit(0)
     test_at_head()
     test_tables_present()
     test_rls_enabled()

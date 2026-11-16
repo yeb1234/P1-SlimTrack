@@ -1,4 +1,16 @@
-"""Canonical default profile, shared by all storage backends."""
+"""Canonical default profile, shared by all storage backends.
+
+Two distinct defaults live here on purpose:
+
+* ``DEFAULT_PROFILE`` — the schema skeleton / merge fallback used by both storage
+  backends and the scenario builder. Missing keys on an existing row are filled
+  from it; it also keeps the legacy baseline values that existing fallbacks and
+  tests rely on.
+* ``blank_profile()`` — what a **newly registered** tenant actually starts from.
+  Same key set, but every personal field is blank/zero, preference lists and
+  history are empty. Registration must never copy the demo skeleton (that was
+  the bug where every new account became the demo person).
+"""
 
 DEFAULT_PROFILE = {
     "name": "陈明",
@@ -27,4 +39,44 @@ DEFAULT_PROFILE = {
     "max_history": 30,
     "created_at": "",
     "updated_at": "",
+    "meal_pattern": "",
 }
+
+
+def blank_profile() -> dict:
+    """Fresh empty profile for a newly registered tenant.
+
+    Same key set as :data:`DEFAULT_PROFILE`. Personal fields are blank/zero,
+    preference lists are empty, conversation history is empty; only
+    ``max_history`` keeps its default. Values chosen to survive every consumer
+    that parses body metrics: numeric fields are ``0`` (falsy, skipped by the
+    BMI/ratio guards), free-text fields are ``""``, lists are ``[]``.
+    """
+    return {
+        "name": "",
+        "gender": "",
+        "height": 0,
+        "weight": 0,
+        "goal_weight": 0,
+        "age": 0,
+        "city": "",
+        "activity_level": "",
+        "tdee": "",
+        "daily_intake": "",
+        "weekly_loss_target": 0,
+        "bmi": 0,
+        "exercise_preferences": [],
+        "product_preferences": [],
+        "dietary_preferences": "",
+        "favorite_foods": "",
+        "caution_notes": "",
+        "food_dislikes": [],
+        "food_likes": [],
+        "allergies": [],
+        "dietary_restrictions": [],
+        "conversation_history": [],
+        "max_history": 30,
+        "created_at": "",
+        "updated_at": "",
+        "meal_pattern": "",
+    }

@@ -12,7 +12,7 @@ import urllib.request
 
 sys.path.insert(0, ".")
 
-BASE = "http://127.0.0.1:8001"
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 ADMIN = os.getenv("ADMIN_TOKEN", "dev-admin-token")
 FAILED = []
 

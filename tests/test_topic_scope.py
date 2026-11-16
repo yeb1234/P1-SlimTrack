@@ -12,6 +12,7 @@ Usage: python tests/test_topic_scope.py
 """
 import json
 import logging
+import os
 import re
 import sys
 import time
@@ -22,7 +23,7 @@ import uuid
 sys.path.insert(0, ".")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-BASE = "http://127.0.0.1:8001"
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 FAILED = []
 
 # 偏题时出现这些词 = 模型真的展开讲了

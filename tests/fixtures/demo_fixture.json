@@ -1,0 +1,3878 @@
+{
+  "profiles": [
+    {
+      "user_id": "demo_cgm",
+      "data": {
+        "age": 41,
+        "bmi": 26.3,
+        "city": "北京",
+        "name": "李哲",
+        "tdee": "2350",
+        "gender": "男",
+        "height": 178,
+        "weight": 83.2,
+        "allergies": [],
+        "created_at": "",
+        "food_likes": [],
+        "updated_at": "",
+        "goal_weight": 76.0,
+        "max_history": 30,
+        "daily_intake": "1800",
+        "caution_notes": "父亲 2 型糖尿病；佩戴 CGM 第 3 周，主诉午后困倦",
+        "food_dislikes": [],
+        "activity_level": "轻度",
+        "favorite_foods": "牛肉面、米饭",
+        "weekly_loss_target": 0.5,
+        "dietary_preferences": "工作日午餐外卖，喜欢面食",
+        "product_preferences": [],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": [
+          "快走"
+        ]
+      }
+    },
+    {
+      "user_id": "demo_glp1",
+      "data": {
+        "age": 34,
+        "bmi": 29.0,
+        "city": "上海",
+        "name": "周雅",
+        "tdee": "1850",
+        "gender": "女",
+        "height": 162,
+        "weight": 76.0,
+        "allergies": [],
+        "created_at": "",
+        "food_likes": [],
+        "updated_at": "",
+        "goal_weight": 62.0,
+        "max_history": 30,
+        "daily_intake": "1500",
+        "caution_notes": "司美格鲁肽第 8 周，自述乏力、掉发；BMI 偏高但已快速下降",
+        "food_dislikes": [],
+        "activity_level": "久坐",
+        "favorite_foods": "鱼、豆腐",
+        "weekly_loss_target": 0.6,
+        "dietary_preferences": "用药后食欲差，吃一点就饱",
+        "product_preferences": [
+          "代餐奶昔"
+        ],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": []
+      }
+    },
+    {
+      "user_id": "demo_recomp",
+      "data": {
+        "age": 28,
+        "bmi": 23.5,
+        "city": "深圳",
+        "name": "张一鸣",
+        "tdee": "2600",
+        "gender": "男",
+        "height": 175,
+        "weight": 72.0,
+        "allergies": [],
+        "created_at": "",
+        "food_likes": [],
+        "updated_at": "",
+        "goal_weight": 72.0,
+        "max_history": 30,
+        "daily_intake": "2300",
+        "caution_notes": "目标是从 22% 体脂降到 15%，体重保持；训练 6 个月",
+        "food_dislikes": [],
+        "activity_level": "中等活动",
+        "favorite_foods": "牛排、意面",
+        "weekly_loss_target": 0.0,
+        "dietary_preferences": "不忌口，但早餐习惯白粥",
+        "product_preferences": [
+          "蛋白粉"
+        ],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": [
+          "力量训练"
+        ]
+      }
+    },
+    {
+      "user_id": "demo_sleep_stress",
+      "data": {
+        "age": 37,
+        "bmi": 25.1,
+        "city": "杭州",
+        "name": "陈曦",
+        "tdee": "1900",
+        "gender": "女",
+        "height": 165,
+        "weight": 68.2,
+        "allergies": [],
+        "created_at": "",
+        "food_likes": [],
+        "updated_at": "",
+        "goal_weight": 60.0,
+        "max_history": 30,
+        "daily_intake": "1300",
+        "caution_notes": "两个孩子的妈妈，长期睡眠不足；减重停滞 6 周，自认吃得很少",
+        "food_dislikes": [],
+        "activity_level": "轻度",
+        "favorite_foods": "火锅、奶茶",
+        "weekly_loss_target": 0.4,
+        "dietary_preferences": "工作日吃很少，周末容易失控",
+        "product_preferences": [],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": [
+          "瑜伽"
+        ]
+      }
+    },
+    {
+      "user_id": "demo_xiaohong",
+      "data": {
+        "age": 25,
+        "bmi": 22.1,
+        "name": "小红",
+        "tdee": "1750",
+        "gender": "female",
+        "height": 162,
+        "weight": 58.0,
+        "allergies": [],
+        "created_at": "2026-11-15T19:40:19.288716",
+        "food_likes": [],
+        "updated_at": "2026-11-15T20:16:18.196168",
+        "goal_weight": 52.0,
+        "max_history": 30,
+        "sleep_habit": "22:30-6:30",
+        "daily_intake": "1400",
+        "meal_pattern": "三餐为主",
+        "caution_notes": "对海鲜过敏",
+        "food_dislikes": [],
+        "water_goal_ml": 2000,
+        "activity_level": "light",
+        "favorite_foods": "三文鱼、牛油果、蓝莓",
+        "weighing_habit": "每周一三五早上",
+        "weekly_loss_target": 0.3,
+        "dietary_preferences": "均衡饮食，控制碳水",
+        "product_preferences": [
+          "酸奶",
+          "坚果",
+          "水果"
+        ],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": [
+          "瑜伽",
+          "快走",
+          "跳绳"
+        ]
+      }
+    },
+    {
+      "user_id": "demo_xiaoming",
+      "data": {
+        "age": 28,
+        "bmi": 23.7,
+        "name": "小明",
+        "tdee": "2300",
+        "gender": "male",
+        "height": 175,
+        "weight": 72.5,
+        "allergies": [],
+        "created_at": "2026-11-15T19:40:19.281717",
+        "food_likes": [],
+        "updated_at": "2026-11-15T20:16:18.201171",
+        "goal_weight": 68.0,
+        "max_history": 30,
+        "sleep_habit": "23:00-7:00",
+        "daily_intake": "1800",
+        "meal_pattern": "三餐+下午加餐",
+        "caution_notes": "乳糖不耐受",
+        "food_dislikes": [],
+        "water_goal_ml": 2500,
+        "activity_level": "moderate",
+        "favorite_foods": "牛肉、鸡蛋、西蓝花",
+        "weighing_habit": "每天早上空腹",
+        "weekly_loss_target": 0.5,
+        "dietary_preferences": "少油少盐，高蛋白",
+        "product_preferences": [
+          "鸡胸肉",
+          "蛋白粉",
+          "燕麦"
+        ],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": [
+          "跑步",
+          "力量训练",
+          "游泳"
+        ]
+      }
+    },
+    {
+      "user_id": "demo_xiaowang",
+      "data": {
+        "age": 32,
+        "bmi": 26.6,
+        "name": "小王",
+        "tdee": "2400",
+        "gender": "male",
+        "height": 178,
+        "weight": 84.2,
+        "allergies": [],
+        "created_at": "2026-11-15T19:40:19.295220",
+        "food_likes": [],
+        "updated_at": "2026-11-15T20:16:18.205678",
+        "goal_weight": 75.0,
+        "max_history": 30,
+        "sleep_habit": "00:30-8:00",
+        "daily_intake": "2200",
+        "meal_pattern": "三餐不规律，经常宵夜",
+        "caution_notes": "尿酸偏高，应少喝啤酒少吃海鲜",
+        "food_dislikes": [],
+        "water_goal_ml": 2000,
+        "activity_level": "light",
+        "favorite_foods": "红烧肉、炸鸡、可乐、火锅",
+        "weighing_habit": "想起来才称",
+        "weekly_loss_target": 0.5,
+        "dietary_preferences": "没特别控制，少吃点就行",
+        "product_preferences": [
+          "啤酒",
+          "烧烤",
+          "炸鸡"
+        ],
+        "conversation_history": [],
+        "dietary_restrictions": [],
+        "exercise_preferences": [
+          "跑步",
+          "篮球"
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "event_id": "3d981949-0b62-468c-9c2c-e658078d1424",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-02T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-02",
+        "value_kg": 84.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081109+00:00"
+    },
+    {
+      "event_id": "f4076f6d-f749-4a34-a01e-7cfbe0eaa575",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-02T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 5.8,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081126+00:00"
+    },
+    {
+      "event_id": "e7b704b0-91f0-476b-9c3b-36b6edb5bc45",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-02T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 10.0,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081132+00:00"
+    },
+    {
+      "event_id": "1db1bccc-ac8b-454c-b4d3-3400e1e76668",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-02T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.8,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081136+00:00"
+    },
+    {
+      "event_id": "ff7e4cfe-078e-4a69-bbac-aa8325ad3909",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-03T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-03",
+        "value_kg": 83.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081139+00:00"
+    },
+    {
+      "event_id": "0fdae3b4-5bf8-4f2a-b240-8e423671be83",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-03T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.0,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081142+00:00"
+    },
+    {
+      "event_id": "8f07f449-e27c-47a4-a581-56c33ee811ec",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-03T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 9.9,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081145+00:00"
+    },
+    {
+      "event_id": "4f8bffe6-7489-47d0-ab52-1165878ef441",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-03T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.8,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081148+00:00"
+    },
+    {
+      "event_id": "95ace2b3-a67a-4d31-ae23-fd805c27feca",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-04T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-04",
+        "value_kg": 84.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081152+00:00"
+    },
+    {
+      "event_id": "db5dbed5-6073-4aa7-835e-83553bb5b6fc",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-04T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.2,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081155+00:00"
+    },
+    {
+      "event_id": "c56d2b1e-4301-46d1-8fc8-6f4927c410f4",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-04T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 9.9,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081158+00:00"
+    },
+    {
+      "event_id": "14a60b22-6c65-4ff1-81cd-516f95914c76",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-04T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.3,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081167+00:00"
+    },
+    {
+      "event_id": "16d531df-487e-4ec4-aba1-8dc6cd41360a",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-05T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-05",
+        "value_kg": 84.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081170+00:00"
+    },
+    {
+      "event_id": "dbe9583c-0a7d-430b-950b-a3ef336f06a3",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-05T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 5.8,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081173+00:00"
+    },
+    {
+      "event_id": "016dd04d-a5cc-4f83-ad35-0dc8850ef991",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-05T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 9.9,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081176+00:00"
+    },
+    {
+      "event_id": "0493c92f-494b-4cab-825a-d728f0a066d8",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-05T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.2,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081179+00:00"
+    },
+    {
+      "event_id": "e16c318d-0ac1-4c78-9dd8-09bf4c2605e0",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-06",
+        "value_kg": 83.7
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081182+00:00"
+    },
+    {
+      "event_id": "f11a0910-cdb5-42ea-88bc-4a39ea1ee4d8",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-06T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.4,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081185+00:00"
+    },
+    {
+      "event_id": "51b95984-e8ee-43e4-b59b-e9d6d0d4d4fc",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-06T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 9.5,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081188+00:00"
+    },
+    {
+      "event_id": "c0abfefb-4ba7-4dbe-8d58-06adeba6455e",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-06T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.5,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081192+00:00"
+    },
+    {
+      "event_id": "6cb7cda4-bdfd-4ed2-860b-871d5880ec68",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-07",
+        "value_kg": 83.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081195+00:00"
+    },
+    {
+      "event_id": "502d0c1f-7b11-406e-856d-990dd69a0c42",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-07T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.2,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081198+00:00"
+    },
+    {
+      "event_id": "d5422db5-40f8-407e-85d5-f8e7b5f7146a",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-07T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 9.7,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081201+00:00"
+    },
+    {
+      "event_id": "91de06ac-0f01-459e-8f58-f8dc9e3c0312",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-07T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.2,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081204+00:00"
+    },
+    {
+      "event_id": "fa8239a4-04af-4e7a-99cc-76f8c79c6c67",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-08",
+        "value_kg": 83.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081207+00:00"
+    },
+    {
+      "event_id": "b3c38e84-4aed-4655-82db-734b05ade21f",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-08T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.0,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081209+00:00"
+    },
+    {
+      "event_id": "e38947d3-fadc-4b99-8f5d-5f7f4537199f",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-08T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 9.8,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081212+00:00"
+    },
+    {
+      "event_id": "08a47ce9-8f78-45e4-ac33-18dfe899385a",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-08T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.6,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081215+00:00"
+    },
+    {
+      "event_id": "1fb3ebf3-5fd1-44f3-bb21-c074844d099f",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-09",
+        "value_kg": 83.6
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081218+00:00"
+    },
+    {
+      "event_id": "631f9cef-910f-45d4-a7f1-79a5d1237278",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-09T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.4,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081220+00:00"
+    },
+    {
+      "event_id": "a45c6433-6e2d-4b90-bbf2-7e687fee5e63",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-09T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 8.3,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081224+00:00"
+    },
+    {
+      "event_id": "0bbab2d6-5a2f-46cd-bc47-5e33b1d1208b",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-09T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.8,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081227+00:00"
+    },
+    {
+      "event_id": "d73ce470-be2c-4f73-a003-f7b57d1d3e5a",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-10",
+        "value_kg": 83.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081229+00:00"
+    },
+    {
+      "event_id": "4872ae34-338a-4f3e-a560-9297093ba5b0",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-10T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 5.8,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081232+00:00"
+    },
+    {
+      "event_id": "ed4722c0-7897-4937-ac8a-c6c1320622d8",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-10T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 8.5,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081235+00:00"
+    },
+    {
+      "event_id": "8369a93f-d164-4156-9a76-f6ef1a346c6d",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-10T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.1,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081237+00:00"
+    },
+    {
+      "event_id": "e9c9922b-e4a4-4f2c-adb7-5752f8f684ec",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-11",
+        "value_kg": 83.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081240+00:00"
+    },
+    {
+      "event_id": "80357d6f-ebbb-466e-8aa3-df14dbd51af3",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-11T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.3,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081243+00:00"
+    },
+    {
+      "event_id": "27c0ef3d-375e-4c67-bb39-521c0b7bfdfc",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-11T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 8.5,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081246+00:00"
+    },
+    {
+      "event_id": "e3dd9f38-7d6e-42fa-8a87-a423f8011883",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-11T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.9,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081248+00:00"
+    },
+    {
+      "event_id": "0db46d76-9929-44ca-94f5-9257d98223f0",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-12",
+        "value_kg": 83.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081251+00:00"
+    },
+    {
+      "event_id": "764f7efa-a9a1-4dd0-afeb-339ba42d7777",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-12T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.0,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081255+00:00"
+    },
+    {
+      "event_id": "88c010de-a29c-4aa1-a818-71a5f08be171",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-12T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 8.2,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081258+00:00"
+    },
+    {
+      "event_id": "d0c409b8-6268-47ab-8f43-bf0d04bcf983",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-12T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.1,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081260+00:00"
+    },
+    {
+      "event_id": "8e418d58-0ae2-4bfa-aeca-62157c6960e7",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-13",
+        "value_kg": 83.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081263+00:00"
+    },
+    {
+      "event_id": "ca16d9bf-ad53-43e7-934e-ad1fbc421bd3",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-13T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.2,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081266+00:00"
+    },
+    {
+      "event_id": "270c667b-1370-4171-bf4c-43adbef1c2a6",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-13T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.7,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081269+00:00"
+    },
+    {
+      "event_id": "04281141-a80d-43c8-a9c6-2a26c538204c",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-13T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.6,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081272+00:00"
+    },
+    {
+      "event_id": "0a754db4-bd08-44e8-8d00-84f8ff9eaec3",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-14",
+        "value_kg": 83.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081274+00:00"
+    },
+    {
+      "event_id": "66d718cd-ddaa-489d-8c72-d84e6cbc09a8",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-14T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.1,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081277+00:00"
+    },
+    {
+      "event_id": "dccc0e33-c8f7-4365-85dd-416cac8b27db",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-14T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 8.5,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081280+00:00"
+    },
+    {
+      "event_id": "0463b810-6d0e-4e58-8fc5-ee45108bb12f",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-14T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 7.6,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081283+00:00"
+    },
+    {
+      "event_id": "05d880c2-d6a9-456c-92d8-843df02fb141",
+      "user_id": "demo_cgm",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-15",
+        "value_kg": 83.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081288+00:00"
+    },
+    {
+      "event_id": "a9c4949c-0559-4e88-b308-5fc25c8d519a",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-15T09:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 5.9,
+        "context": "post_breakfast"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081294+00:00"
+    },
+    {
+      "event_id": "29944f46-284a-41c2-a612-151a0be1c14f",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-15T14:00:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 8.5,
+        "context": "post_lunch"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081297+00:00"
+    },
+    {
+      "event_id": "e6182347-c4e5-4079-871f-a01323dc7564",
+      "user_id": "demo_cgm",
+      "event_type": "glucose_reading",
+      "event_time": "2026-11-15T20:30:00+08:00",
+      "source": "cgm",
+      "payload": {
+        "mmol_l": 6.8,
+        "context": "post_dinner"
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.081302+00:00"
+    },
+    {
+      "event_id": "93f23492-41a7-4fdf-90ab-90836e222265",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-02T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-02",
+        "value_kg": 78.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777779+00:00"
+    },
+    {
+      "event_id": "0549c24f-eeee-4ff4-9333-74380acced21",
+      "user_id": "demo_glp1",
+      "event_type": "medication_taken",
+      "event_time": "2026-11-02T20:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "drug": "semaglutide",
+        "site": "腹部",
+        "week": 8,
+        "dose_mg": 0.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777839+00:00"
+    },
+    {
+      "event_id": "424769e2-3100-4cf9-8c76-2846a56243bc",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-03T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-03",
+        "value_kg": 78.4
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777788+00:00"
+    },
+    {
+      "event_id": "dd19bf1e-5630-4865-b7d8-de34df132316",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-04T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-04",
+        "value_kg": 78.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777792+00:00"
+    },
+    {
+      "event_id": "9d009630-bee3-4a9d-a8a8-16e088dd562a",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-05T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-05",
+        "value_kg": 77.9
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777795+00:00"
+    },
+    {
+      "event_id": "cc8452dc-e512-4429-94bf-9dc237533e03",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-06",
+        "value_kg": 77.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777799+00:00"
+    },
+    {
+      "event_id": "116eb527-84c0-40d5-9775-560e994915a7",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-07",
+        "value_kg": 77.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777802+00:00"
+    },
+    {
+      "event_id": "b00ea175-575b-41e5-ae0d-d99c0fcbd86a",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-08",
+        "value_kg": 77.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777806+00:00"
+    },
+    {
+      "event_id": "e448e750-175a-4601-921e-7a1d0bfab98c",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-09",
+        "value_kg": 77.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777812+00:00"
+    },
+    {
+      "event_id": "a2425a12-4817-4dbd-bce4-9e0c0272af4e",
+      "user_id": "demo_glp1",
+      "event_type": "medication_taken",
+      "event_time": "2026-11-09T20:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "drug": "semaglutide",
+        "site": "腹部",
+        "week": 9,
+        "dose_mg": 0.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777842+00:00"
+    },
+    {
+      "event_id": "60a7d652-c624-405f-ac82-0a62a5f4dd07",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-10",
+        "value_kg": 77.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777821+00:00"
+    },
+    {
+      "event_id": "59dc8037-ae79-4dd1-b498-a63642761fdb",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-11",
+        "value_kg": 76.9
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777825+00:00"
+    },
+    {
+      "event_id": "ee2db56e-a005-42ae-ae13-f367fe37a38e",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-12",
+        "value_kg": 76.6
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777828+00:00"
+    },
+    {
+      "event_id": "f663efce-89c4-47d8-960e-cb816d76b37c",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-13",
+        "value_kg": 76.5
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777830+00:00"
+    },
+    {
+      "event_id": "d7620656-1900-4995-abac-62d210639e15",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-14",
+        "value_kg": 76.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777833+00:00"
+    },
+    {
+      "event_id": "8f8c08dc-e16b-442d-9bdd-b8d4a43ce2e0",
+      "user_id": "demo_glp1",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T07:10:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-15",
+        "value_kg": 76.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:57.777836+00:00"
+    },
+    {
+      "event_id": "2f806b60-2e86-4186-b1b5-bed44dff5379",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-02T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-02",
+        "value_kg": 72.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380138+00:00"
+    },
+    {
+      "event_id": "3a83a7f5-99ac-45ba-9855-4950c42783d4",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-02T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "拉",
+        "volume_kg": 5497,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380192+00:00"
+    },
+    {
+      "event_id": "55c3b90b-9dfb-42cf-9128-9408eafd18e6",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-03T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-03",
+        "value_kg": 71.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380146+00:00"
+    },
+    {
+      "event_id": "cacbde88-7e84-456b-8895-0a71215fe9fd",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-04T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-04",
+        "value_kg": 72.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380149+00:00"
+    },
+    {
+      "event_id": "939ae2ce-f9c3-4b69-9959-82d66bf99ea8",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-04T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "拉",
+        "volume_kg": 5376,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380195+00:00"
+    },
+    {
+      "event_id": "f57509a3-233a-413b-89c0-45fee5051ab6",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-05T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-05",
+        "value_kg": 72.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380153+00:00"
+    },
+    {
+      "event_id": "ae06892f-38a0-4e2d-b3ca-9a1926762ef0",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-06",
+        "value_kg": 72.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380156+00:00"
+    },
+    {
+      "event_id": "494420b2-4c12-4359-93eb-35fef364636d",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-07",
+        "value_kg": 72.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380159+00:00"
+    },
+    {
+      "event_id": "534e92b5-ba8b-4dda-b75a-0b774d64b31f",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-07T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "推",
+        "volume_kg": 5253,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380198+00:00"
+    },
+    {
+      "event_id": "41822cf7-93e8-4492-a0db-361dd8dc899d",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-08",
+        "value_kg": 72.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380161+00:00"
+    },
+    {
+      "event_id": "d31533c7-d473-443e-9015-dfdb6aca96a8",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-09",
+        "value_kg": 72.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380164+00:00"
+    },
+    {
+      "event_id": "e277086a-d67b-4334-9d7c-e42809229fd7",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-09T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "推",
+        "volume_kg": 6596,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380200+00:00"
+    },
+    {
+      "event_id": "f7979f63-5b2d-4540-9d87-8862045a3329",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-10",
+        "value_kg": 72.3
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380167+00:00"
+    },
+    {
+      "event_id": "71490b63-6b23-45ff-a336-4cc1584093a1",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-11",
+        "value_kg": 71.7
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380178+00:00"
+    },
+    {
+      "event_id": "a3f1cbb9-d0e3-4634-a52b-ea6cba591580",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-11T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "推",
+        "volume_kg": 6396,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380203+00:00"
+    },
+    {
+      "event_id": "ec837261-a059-49f4-92cb-85cfd7ba74b9",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-12",
+        "value_kg": 71.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380181+00:00"
+    },
+    {
+      "event_id": "783bd74a-cebd-41c3-ba7c-46bc97ca0f22",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-13",
+        "value_kg": 72.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380184+00:00"
+    },
+    {
+      "event_id": "e278f96b-5720-4125-857d-1b84264317b1",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-13T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "推",
+        "volume_kg": 6095,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380206+00:00"
+    },
+    {
+      "event_id": "de8dfc1b-9070-4f5b-95fd-c24e2d85a2cb",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-14",
+        "value_kg": 71.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380187+00:00"
+    },
+    {
+      "event_id": "c3199b18-b088-4c21-9a3a-ed86960f5d21",
+      "user_id": "demo_recomp",
+      "event_type": "training_session",
+      "event_time": "2026-11-14T19:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "rpe": 8,
+        "kind": "strength",
+        "focus": "拉",
+        "volume_kg": 5398,
+        "duration_min": 55
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380209+00:00"
+    },
+    {
+      "event_id": "6897a8ba-879b-4a48-aa62-7389f7f585db",
+      "user_id": "demo_recomp",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T07:30:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-15",
+        "value_kg": 72.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.380190+00:00"
+    },
+    {
+      "event_id": "6000cea1-2846-4e07-bdf6-16be1a93a99f",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-02T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-02",
+        "value_kg": 67.9
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637886+00:00"
+    },
+    {
+      "event_id": "ee51ecb3-578c-47a2-b985-370d3dccb6cf",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-02T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 35,
+        "resting_hr": 69
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637894+00:00"
+    },
+    {
+      "event_id": "2e327103-ef7a-44b5-85e7-e9f510346686",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-03T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-03",
+        "value_kg": 67.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637897+00:00"
+    },
+    {
+      "event_id": "dd8ea0ed-7314-4978-bde5-eef79e506444",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-03T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 27,
+        "resting_hr": 68
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637900+00:00"
+    },
+    {
+      "event_id": "1b7ff824-445f-4301-9ea3-1e40de273af0",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-04T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-04",
+        "value_kg": 67.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637903+00:00"
+    },
+    {
+      "event_id": "3754159b-76d9-4696-87b9-0a770eb9d36d",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-04T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 36,
+        "resting_hr": 74
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637906+00:00"
+    },
+    {
+      "event_id": "c24d9c91-1e3c-4f3a-acd2-366710e1d7a0",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-05T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-05",
+        "value_kg": 67.9
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637909+00:00"
+    },
+    {
+      "event_id": "961545fc-35fb-4bf8-81d9-6ccf512727f6",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-05T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 33,
+        "resting_hr": 71
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637912+00:00"
+    },
+    {
+      "event_id": "57f0918c-1c7c-4503-afdd-3b9b52f3c8af",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-06",
+        "value_kg": 67.7
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637915+00:00"
+    },
+    {
+      "event_id": "af5aa1a6-2907-4a58-802c-0d3c189bb8b6",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-06T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 32,
+        "resting_hr": 69
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637918+00:00"
+    },
+    {
+      "event_id": "ff88055e-b47e-4827-a8f4-808809ef441a",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-07",
+        "value_kg": 67.7
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637921+00:00"
+    },
+    {
+      "event_id": "f0dce6d7-c7db-4317-82e8-a63d073918e7",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-07T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 36,
+        "resting_hr": 69
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637924+00:00"
+    },
+    {
+      "event_id": "777869c3-6bc8-4cd7-b3a0-312a72faa453",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-08",
+        "value_kg": 68.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637927+00:00"
+    },
+    {
+      "event_id": "f7633856-fe0d-41b8-9d9e-5fcc129d5b94",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-08T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 26,
+        "resting_hr": 71
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637930+00:00"
+    },
+    {
+      "event_id": "df715c36-c62e-4bf1-8419-3fbc8adbfbe6",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-09",
+        "value_kg": 68.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637933+00:00"
+    },
+    {
+      "event_id": "0227f5ea-069c-4d39-b2ef-6f3bac9fff2f",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-09T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 28,
+        "resting_hr": 70
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637936+00:00"
+    },
+    {
+      "event_id": "1ef7d475-8de2-4efe-bc93-4f329edd56e9",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-10",
+        "value_kg": 67.8
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637938+00:00"
+    },
+    {
+      "event_id": "297cdf81-9d42-4a6a-9021-b6edc13dab29",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-10T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 33,
+        "resting_hr": 75
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637941+00:00"
+    },
+    {
+      "event_id": "b6ed0b05-79b9-4629-9672-dae77ddf84ea",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-11",
+        "value_kg": 68.0
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637944+00:00"
+    },
+    {
+      "event_id": "329a2518-75ba-46b5-a0ac-865353b5cfb2",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-11T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 33,
+        "resting_hr": 74
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637947+00:00"
+    },
+    {
+      "event_id": "84da1928-72eb-4d7c-8fd1-9af1522dc8aa",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-12",
+        "value_kg": 68.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637950+00:00"
+    },
+    {
+      "event_id": "2131030f-c106-4085-9d67-9c6bb615de36",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-12T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 34,
+        "resting_hr": 73
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637953+00:00"
+    },
+    {
+      "event_id": "de05c25d-1274-4f04-be7f-57880b23412c",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-13",
+        "value_kg": 68.1
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637956+00:00"
+    },
+    {
+      "event_id": "d2445faa-a941-46f5-8b6f-d237ddcce791",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-13T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 28,
+        "resting_hr": 72
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637959+00:00"
+    },
+    {
+      "event_id": "762ecd03-1da0-42a9-b99b-1dd66d59eae2",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-14",
+        "value_kg": 68.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637961+00:00"
+    },
+    {
+      "event_id": "27a75546-0805-40c6-8dd9-87effd7f7d99",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-14T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 29,
+        "resting_hr": 75
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637964+00:00"
+    },
+    {
+      "event_id": "399d4246-04e6-4756-8c58-49472b2a957d",
+      "user_id": "demo_sleep_stress",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T07:00:00+08:00",
+      "source": "demo",
+      "payload": {
+        "date": "2026-11-15",
+        "value_kg": 68.2
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637967+00:00"
+    },
+    {
+      "event_id": "5b2f919a-f5d5-4e61-8382-1239406a3817",
+      "user_id": "demo_sleep_stress",
+      "event_type": "hrv_reading",
+      "event_time": "2026-11-15T07:05:00+08:00",
+      "source": "wearable",
+      "payload": {
+        "rmssd_ms": 28,
+        "resting_hr": 70
+      },
+      "confidence": null,
+      "warnings": [],
+      "created_at": "2026-11-15T14:28:58.637969+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_001",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 58.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-06T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_001",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-06T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1800
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-06T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_001",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-06T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 350,
+        "description": "酸奶+蓝莓+燕麦"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-06T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_002",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-07T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 500,
+        "description": "鸡胸肉+蔬菜沙拉"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-07T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_002",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-07T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_002",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-07T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-07T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_003",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-08T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-08T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_003",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-08T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 380,
+        "description": "清蒸豆腐+青菜"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-08T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_003",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-08T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_004",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-09T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 380,
+        "description": "全麦吐司+牛油果"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-09T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_004",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-09T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1800
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-09T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_004",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-09T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_005",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-10T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 520,
+        "description": "糙米饭+番茄炒蛋"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-10T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_005",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-10T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_005",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-10T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-10T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_006",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.7
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-11T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_006",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-11T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 350,
+        "description": "蔬菜汤+玉米"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-11T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_006",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-11T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2250
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-11T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_007",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-12T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 320,
+        "description": "水果沙拉+坚果"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-12T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_007",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.4
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-12T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_007",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-12T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-12T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_008",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-13T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1800
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-13T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_008",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-13T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 480,
+        "description": "鸡肉卷+生菜"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-13T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_008",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.3
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-13T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_009",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-14T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 360,
+        "description": "蒸蛋+西蓝花"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-14T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_009",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.2
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-14T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_009",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-14T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-14T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_h_010",
+      "user_id": "demo_xiaohong",
+      "event_type": "water_logged",
+      "event_time": "2026-11-15T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-15T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_d_010",
+      "user_id": "demo_xiaohong",
+      "event_type": "diet_logged",
+      "event_time": "2026-11-15T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 370,
+        "description": "小米粥+红枣+鸡蛋"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-15T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaohong_w_010",
+      "user_id": "demo_xiaohong",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T11:40:19.290716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 57.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-15T11:40:19.290716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_001",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-17T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 76.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-17T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_001",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-17T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 450,
+        "description": "燕麦+鸡蛋+牛奶"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-17T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_001",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-17T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-17T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_002",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-18T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2250
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-18T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_002",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-18T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-18T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_002",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-18T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 650,
+        "description": "鸡胸肉沙拉+糙米"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-18T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_003",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-19T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 500,
+        "description": "清蒸鱼+蔬菜"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-19T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_003",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-19T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2500
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-19T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_003",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-19T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-19T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_004",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-20T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-20T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_004",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-20T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "加餐",
+        "calories": 300,
+        "description": "蛋白粉+香蕉"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-20T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_004",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-20T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-20T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_005",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-21T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2250
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-21T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_005",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-21T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 420,
+        "description": "全麦面包+煎蛋+豆浆"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-21T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_005",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-21T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.3
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-21T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_006",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-22T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2500
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-22T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_006",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-22T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 680,
+        "description": "牛肉西蓝花+红薯"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-22T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_006",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-22T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-22T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_007",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-23T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-23T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_007",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-23T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 450,
+        "description": "鸡胸肉+生菜沙拉"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-23T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_007",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-23T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.2
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-23T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_008",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-24T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "加餐",
+        "calories": 280,
+        "description": "希腊酸奶+坚果"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-24T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_008",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-24T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 75.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-24T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_008",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-24T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2250
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-24T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_009",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-25T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2500
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-25T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_009",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-25T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 400,
+        "description": "鸡蛋饼+小米粥"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-25T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_009",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-25T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-25T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_h_010",
+      "user_id": "demo_xiaoming",
+      "event_type": "water_logged",
+      "event_time": "2026-10-26T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 2000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-26T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_010",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-26T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-26T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_010",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-26T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 600,
+        "description": "清炒虾仁+杂粮饭"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-26T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_011",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-27T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 380,
+        "description": "豆腐汤+凉拌黄瓜"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-27T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_011",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-27T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-27T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_012",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-28T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.4
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-28T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_012",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-28T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "加餐",
+        "calories": 250,
+        "description": "苹果+蛋白棒"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-28T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_013",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-29T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-29T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_013",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-29T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 430,
+        "description": "燕麦粥+蓝莓+核桃"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-29T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_014",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-30T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 700,
+        "description": "三文鱼+藜麦沙拉"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-30T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_014",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-30T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.2
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-30T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_d_015",
+      "user_id": "demo_xiaoming",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-31T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 520,
+        "description": "番茄牛腩+西蓝花"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-31T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_015",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-31T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-31T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_016",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-01T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 74.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-01T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_017",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-02T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-02T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_018",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-03T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-03T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_019",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-04T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-04T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_020",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-05T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.3
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-05T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_021",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.4
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-06T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_022",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-07T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_023",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 73.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-08T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_024",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-09T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_025",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-10T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_026",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.7
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-11T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_027",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-12T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_028",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-13T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_029",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.4
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-14T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaoming_w_030",
+      "user_id": "demo_xiaoming",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T11:40:19.284716+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 72.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-15T11:40:19.284716+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_001",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-17T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1200
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-17T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_001",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-17T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-17T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_001",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-17T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 0,
+        "description": "没吃，睡过了"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-17T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_002",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-18T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-18T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_002",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-18T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 950,
+        "description": "外卖麻辣香锅+米饭"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-18T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_002",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-18T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1500
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-18T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_003",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-19T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 800
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-19T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_003",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-19T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 880,
+        "description": "红烧肉+两碗米饭"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-19T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_003",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-19T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-19T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_004",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-20T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "宵夜",
+        "calories": 1200,
+        "description": "烧烤+啤酒"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-20T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_004",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-20T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1500
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-20T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_004",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-20T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-20T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_005",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-21T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1000
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-21T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_005",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-21T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-21T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_005",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-21T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 450,
+        "description": "包子+豆浆"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-21T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_006",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-22T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1800
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-22T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_006",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-22T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.3
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-22T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_006",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-22T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 1100,
+        "description": "炸鸡汉堡+可乐"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-22T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_007",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-23T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-23T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_007",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-23T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1200
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-23T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_007",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-23T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 1300,
+        "description": "火锅（没控制量）"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-23T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_008",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-24T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 550,
+        "description": "煎饼果子"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-24T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_008",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-24T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1500
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-24T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_008",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-24T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-24T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_009",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-25T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.7
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-25T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_009",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-25T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 900
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-25T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_009",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-25T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 850,
+        "description": "外卖黄焖鸡+米饭"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-25T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_h_010",
+      "user_id": "demo_xiaowang",
+      "event_type": "water_logged",
+      "event_time": "2026-10-26T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "amount_ml": 1200
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-26T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_010",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-26T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 700,
+        "description": "泡面+火腿肠"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-26T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_010",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-26T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.2
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-26T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_011",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-27T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-27T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_011",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-27T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "宵夜",
+        "calories": 600,
+        "description": "薯片+可乐"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-27T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_012",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-28T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 500,
+        "description": "油条+豆浆"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-28T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_012",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-28T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.4
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-28T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_013",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-29T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-29T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_013",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-29T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "午餐",
+        "calories": 900,
+        "description": "外卖烤肉饭"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-29T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_014",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-30T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "晚餐",
+        "calories": 1500,
+        "description": "朋友聚餐喝酒"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-30T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_014",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-30T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-30T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_d_015",
+      "user_id": "demo_xiaowang",
+      "event_type": "diet_logged",
+      "event_time": "2026-10-31T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "meal": "早餐",
+        "calories": 0,
+        "description": "没吃"
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-31T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_015",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-10-31T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-10-31T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_016",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-01T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-01T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_017",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-02T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.2
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-02T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_018",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-03T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-03T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_019",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-04T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-04T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_020",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-05T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.7
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-05T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_021",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-06T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.0
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-06T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_022",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-07T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-07T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_023",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-08T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.3
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-08T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_024",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-09T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.9
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-09T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_025",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-10T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 85.1
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-10T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_026",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-11T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.6
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-11T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_027",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-12T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.8
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-12T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_028",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-13T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.5
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-13T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_029",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-14T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.7
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-14T11:40:19.298453+00:00"
+    },
+    {
+      "event_id": "demo_xiaowang_w_030",
+      "user_id": "demo_xiaowang",
+      "event_type": "weight_recorded",
+      "event_time": "2026-11-15T11:40:19.298453+00:00",
+      "source": "demo_seed",
+      "payload": {
+        "value_kg": 84.2
+      },
+      "confidence": 1,
+      "warnings": [],
+      "created_at": "2026-11-15T11:40:19.298453+00:00"
+    }
+  ],
+  "date_basis": "events are a read-only snapshot (2026-10-17..2026-11-15); scripts/seed_test_demo.py rebases them to seed_day-span..seed_day-1 at seed time. Do not rely on the absolute dates below at runtime."
+}

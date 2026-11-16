@@ -5,6 +5,7 @@ side — what happens when a tenant stops existing, and what stops one tenant fr
 consuming resources the others share.
 """
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -13,7 +14,7 @@ import uuid
 
 sys.path.insert(0, ".")
 
-BASE = "http://127.0.0.1:8001"
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 FAILED = []
 
 
@@ -243,7 +244,7 @@ def reset_auth_rate_limit() -> None:
     try:
         import redis
 
-        client = redis.Redis.from_url("redis://127.0.0.1:6381/0", socket_timeout=2)
+        client = redis.Redis.from_url(os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0"), socket_timeout=2)
         for key in client.scan_iter("slimtrack:rl:*"):
             client.delete(key)
     except Exception:

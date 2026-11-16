@@ -7,11 +7,12 @@ cannot silently undo it:
 - HEAD works on the HTML routes (uptime checks use it)
 - startup warms storage, so the first user request is not paying for DDL
 """
+import os
 import statistics
 import time
 import urllib.request
 
-BASE = "http://127.0.0.1:8001"
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 FAILED = []
 
 

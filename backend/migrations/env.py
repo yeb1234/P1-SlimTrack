@@ -13,7 +13,11 @@ from sqlalchemy import engine_from_config, pool
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # disable_existing_loggers=False: this env runs in-process inside the app
+    # (lazy first DB access), not only under the alembic CLI. The stock default
+    # disables every pre-existing logger, which silently drops the app's
+    # request/MCP/LLM audit lines.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 url = os.getenv("DATABASE_ADMIN_URL") or config.get_main_option("sqlalchemy.url")
 # SQLAlchemy maps postgresql:// to psycopg2; this project uses psycopg 3.
