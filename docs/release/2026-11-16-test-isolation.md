@@ -325,3 +325,20 @@ docker compose -f docker-compose.test.yml exec test-app python run_tests.py
 未触碰（其他分线产物）：`backend/mcp_server/tool_logging.py`、`tests/test_mcp_tool_logging.py`、`tests/test_registration_blank.py`、`scripts/cleanup_test_data_2026-11-16.py`、`backend/agent.py`、`backend/logging_setup.py`、`backend/request_log.py`、`backend/mcp_server/__init__.py`、`Dockerfile`、`docker-compose.yml`、`.gitignore`。
 
 未执行任何 git 写操作（无 add / commit / stash / checkout），改动留在工作区由主控统一提交。
+
+---
+
+## 9. 终局复核（主控统一执行，2026-11-16 20:2x）
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 非 LLM 全量 | `docker compose -f docker-compose.test.yml exec -T test-app python run_tests.py` | 23 通过 / 0 失败，26.6s |
+| 话题边界 | `... run_tests.py --llm --only topic` | PASS，70.0s |
+| 真实 LLM 全功能 | `... run_tests.py --llm --only llm_live` | PASS，55.3s |
+| 前端登录流程 | 含在被系统中断的那次全量 run 中 | PASS，4.3s |
+| 业务镜像一致性 | `sha256sum /app/backend/logging_setup.py` 等三个文件 | 与工作区逐一相同 |
+| 健康检查 | `docker inspect slimtrack-mcp` 的 `Health.Status` | healthy |
+| 业务库终态 | `psql` 计数 | users=2（demo_a/demo_b）、profiles=6（4 个演示档案 + 2 个账号）、events=169、conv=30 |
+| 演示链路 | 首页 / 注册空白档案 / 登录 / 聊天 / 健康报告 / 场景加载 | 全部通过，聊天与报告均非降级 |
+
+备注：全量测试第一次执行到第 25 套时被系统终止（exit 137），随后按套件单独补齐，结论一致。
