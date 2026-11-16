@@ -16,7 +16,7 @@
 > 独立设计并实现 SlimTrack——一个健康管理产品与 AI Agent 服务。后端 FastAPI + PostgreSQL + Redis，
 > 采用存储抽象层支持后端切换，用 JWT 派生身份 + 数据库行级安全（RLS）实现多租户隔离，
 > 两级缓存（进程内 + Redis）配合 singleflight 防止缓存击穿；通过 MCP 协议向 Claude/Codex 暴露
-> 17 个业务化工具、6 个资源模板与 4 个提示模板。压测中发现并修复两处并发丢数据问题，
+> 28 个业务化工具、6 个资源模板与 4 个提示模板。压测中发现并修复两处并发丢数据问题，
 > 并发写入成功率从 5/12 提升到 12/12。
 
 ### 三条亮点（简历 bullet，每条一行）
@@ -25,7 +25,7 @@
   排查出「超级用户绕过 RLS」问题，改用非超管最小权限角色 + `FORCE ROW LEVEL SECURITY` 真正生效。
 - **数据一致性**：并发压测发现营养日志 12 并发只落库 5 条、画像 8 并发只保住 1 个字段；
   通过迁移到 PostgreSQL 与 JSONB 原子合并（`data || patch`）修复，复测 12/12、8/8 全部成功。
-- **Agent 工程化**：把 18 个 CRUD 式 MCP 工具重构为 17 个「一工具答一业务问题」的工具，
+- **Agent 工程化**：把 18 个 CRUD 式 MCP 工具重构为 17 个「一工具答一业务问题」的工具（后续扩到 28 个），
   补上 outputSchema、工具注解（只读/幂等/开放世界）、幂等去重与结构化输出；
   另加 6 个资源模板与 4 个数据感知提示模板。
 
@@ -72,7 +72,7 @@
   concurrent profile field updates survived. Fixed by migrating to PostgreSQL and replacing
   read-modify-write with atomic `data || patch` merges; re-tested at 12/12 and 8/8.
 - **Agent engineering**: refactored 18 CRUD-style MCP tools into 17 tools that each answer one
-  business question, adding output schemas, tool annotations (read-only / idempotent / open-world),
+  business question (since grown to 28), adding output schemas, tool annotations (read-only / idempotent / open-world),
   idempotent writes, and structured output. Added 6 resource templates and 4 data-aware prompts.
 
 ### Keywords
@@ -94,7 +94,7 @@
 
 ## 使用提醒
 
-- **不要背数字**，只记住三个：`5/12 → 12/12`、`17 个工具`、`两道隔离`.
+- **不要背数字**，只记住三个：`5/12 → 12/12`、`28 个工具`、`两道隔离`.
   数字说错比不说更糟，被追问细节时能打开文档对应即可。
 - 简历里不要写"精通"、"熟练掌握"，写"独立设计并实现"、"排查出"、"重构为"。
 - 如果岗位偏 FDE（客户交付），把「上云成本 ¥60–100/月起」和「教客户怎么用 MCP」写进面试话术；

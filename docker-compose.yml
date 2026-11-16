@@ -73,6 +73,9 @@ services:
     volumes:
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs
+      # 日志按宿主机可见的路径落盘：docs/LOGGING.md 的 `tail -f logs/app.log`
+      # 依赖这一行；没有它 app.log 只存在于容器可写层，重启即丢。
+      - ./logs:/app/logs
     networks:
       default:
         aliases:

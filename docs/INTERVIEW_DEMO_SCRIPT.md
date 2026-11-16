@@ -97,7 +97,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8001/interview
 | 网关 | Nginx/CLB 做 TLS、双层限流、安全响应头 |
 | 应用 | FastAPI，v1 兼容旧前端、v2 全程鉴权 |
 | 数据 | Postgres（JSONB + RLS）、Redis（L2 缓存/限流/Token 黑名单） |
-| Agent | MCP 服务，17 个业务化工具暴露给 Claude/Codex |
+| Agent | MCP 服务，28 个业务化工具暴露给 Claude/Codex |
 
 > "分层的目的不是好看，是让每层能独立替换。比如数据库我从 SQLite 换到 Postgres，
 > 业务代码一行没改——因为我先做了存储抽象层。"

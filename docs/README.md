@@ -12,7 +12,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [MCP Server v2 设计](mcp-tools.md) | 业务问题→数据映射、17 工具 / 6 资源 / 4 Prompt、与旧版对比 |
+| [MCP Server v2 设计](mcp-tools.md) | 业务问题→数据映射、28 工具 / 6 资源 / 4 Prompt、与旧版对比 |
 | [数据库与缓存改造](DB_AND_CACHE_LEARNING.md) | 选型决策、8 个真实踩坑、20 个面试深挖问题、已知局限 |
 | [腾讯云上线方案](DEPLOY_TENCENT_CLOUD.md) | CVM / TKE 两套方案、成本估算、扩容路径 |
 
@@ -32,10 +32,13 @@
 ## 当前状态
 
 后端 FastAPI + PostgreSQL + Redis，同时托管前端页面与 API（端口 8001）。
-v2 路由全程鉴权并启用数据库行级安全；MCP 服务以独立 stdio 进程对外暴露 17 个业务化工具。
+v2 路由全程鉴权并启用数据库行级安全；MCP 服务以独立 stdio 进程对外暴露 28 个业务化工具。
 
 ```bash
-docker compose up -d --build     # 起 PG + Redis + 应用
-python run_tests.py              # 11 套测试，约 20 秒
-python run_tests.py --llm        # 额外跑真实 LLM 用例
+docker compose up -d --build                          # 起 PG + Redis + 应用
+docker exec slimtrack-mcp python run_tests.py         # 21 套非 LLM 用例，约 25 秒
+docker exec slimtrack-mcp python run_tests.py --llm   # 追加 3 套真实 LLM 用例
 ```
+
+依赖装在应用镜像里。宿主机没有 venv 时直接 `python run_tests.py` 会因缺
+`psycopg` / `redis` 在环境检查阶段退出，不是产品问题。

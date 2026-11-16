@@ -5,6 +5,9 @@ backend/nutrition_logs/*.json
 backend/sleep_logs/*.json
 backend/auth_db/
 
+# Application logs (bind-mounted from the app container, rotated at 10MB x 3)
+logs/
+
 # Secrets and local environment
 .env
 backend/.env
