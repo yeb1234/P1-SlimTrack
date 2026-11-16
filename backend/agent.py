@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+import time
 from typing import Optional, List
 
 from langchain_openai import ChatOpenAI
@@ -26,6 +27,26 @@ LLM_NOT_CONFIGURED = f"{LLM_UNAVAILABLE}（服务端未配置模型密钥）。"
 
 # Action pattern: __ACTION__:action_name:value
 ACTION_PATTERN = re.compile(r"__ACTION__:(\w+):(.+)")
+
+
+def _extract_usage(response) -> tuple:
+    """Pull prompt/completion token counts out of a LangChain AIMessage.
+
+    Returns `("unknown", "unknown")` when the provider did not report usage —
+    the field is recorded as unknown rather than guessed.
+    """
+    usage = getattr(response, "usage_metadata", None) or {}
+    prompt = usage.get("input_tokens", usage.get("prompt_tokens"))
+    completion = usage.get("output_tokens", usage.get("completion_tokens"))
+    if prompt is None or completion is None:
+        meta = getattr(response, "response_metadata", None) or {}
+        raw = meta.get("usage") or {}
+        if prompt is None:
+            prompt = raw.get("prompt_tokens", raw.get("input_tokens"))
+        if completion is None:
+            completion = raw.get("completion_tokens", raw.get("output_tokens"))
+    return (prompt if prompt is not None else "unknown",
+            completion if completion is not None else "unknown")
 
 
 def build_system_prompt(profile: dict) -> str:
@@ -296,6 +317,43 @@ class SlimTrackAgent:
                 return MAX_TOKENS_DETAILED
         return MAX_TOKENS_DEFAULT
 
+    def _invoke_llm(self, llm, messages):
+        """Call the model and emit one `llm_call=` line, ok or error.
+
+        One line per actual invoke, including the larger-budget retry after an
+        empty reply. Usage numbers come straight from the response; a provider
+        that omits them is recorded as `unknown`, never fabricated.
+        """
+        model = (getattr(llm, "model_name", None)
+                 or getattr(llm, "model", None) or LLM_MODEL)
+        started = time.perf_counter()
+        try:
+            response = llm.invoke(messages)
+        except Exception as exc:
+            elapsed = (time.perf_counter() - started) * 1000
+            logger.error(
+                "llm_call= status=error model=%s user_id=%s duration_ms=%.1f "
+                "prompt_tokens=unknown completion_tokens=unknown error=%s",
+                model, self.user_id, elapsed, type(exc).__name__,
+                extra={"model": model, "user_id": self.user_id,
+                       "duration_ms": round(elapsed, 1), "status": "error",
+                       "prompt_tokens": "unknown", "completion_tokens": "unknown",
+                       "error": type(exc).__name__},
+            )
+            raise
+        elapsed = (time.perf_counter() - started) * 1000
+        prompt_tokens, completion_tokens = _extract_usage(response)
+        logger.info(
+            "llm_call= status=ok model=%s user_id=%s duration_ms=%.1f "
+            "prompt_tokens=%s completion_tokens=%s",
+            model, self.user_id, elapsed, prompt_tokens, completion_tokens,
+            extra={"model": model, "user_id": self.user_id,
+                   "duration_ms": round(elapsed, 1), "status": "ok",
+                   "prompt_tokens": prompt_tokens,
+                   "completion_tokens": completion_tokens},
+        )
+        return response
+
     def chat(self, message: str, context: Optional[str] = None,
              detailed: bool = False) -> dict:
         """Process a user message and return AI reply + optional action.
@@ -327,13 +385,13 @@ class SlimTrackAgent:
         messages.append(HumanMessage(content=human_content))
 
         try:
-            response = llm.invoke(messages)
+            response = self._invoke_llm(llm, messages)
             reply = (response.content or "").strip()
             if not reply and llm is self.llm:
                 # Likely truncated by a too-small budget: retry once with the
                 # larger one before giving up.
                 logger.warning("Empty reply for user=%s, retrying with larger budget", self.user_id)
-                response = self.llm_detailed.invoke(messages)
+                response = self._invoke_llm(self.llm_detailed, messages)
                 reply = (response.content or "").strip()
             if not reply:
                 logger.warning("LLM returned empty response for user=%s", self.user_id)

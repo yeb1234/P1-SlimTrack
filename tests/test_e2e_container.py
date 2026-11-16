@@ -4,11 +4,12 @@ Covers: readiness, multi-tenant isolation, cache observability, logout
 revocation, and migrated demo data.
 """
 import json
+import os
 import urllib.error
 import urllib.request
 import uuid
 
-BASE = "http://127.0.0.1:8001"
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 PASSED = []
 
 

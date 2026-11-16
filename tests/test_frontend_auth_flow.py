@@ -4,12 +4,13 @@ Mirrors what app.js now does: register/login via v2, derive user_id from the
 token, chat through v2 with today's context, logout and get rejected.
 """
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
 import uuid
 
-BASE = "http://127.0.0.1:8001"
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 FAILED = []
 
 

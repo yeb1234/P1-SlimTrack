@@ -36,7 +36,7 @@ v2 路由全程鉴权并启用数据库行级安全；MCP 服务以独立 stdio 
 
 ```bash
 docker compose up -d --build                          # 起 PG + Redis + 应用
-docker exec slimtrack-mcp python run_tests.py         # 21 套非 LLM 用例，约 25 秒
+docker exec slimtrack-mcp python run_tests.py         # 23 套非 LLM 用例，约 27 秒
 docker exec slimtrack-mcp python run_tests.py --llm   # 追加 3 套真实 LLM 用例
 ```
 

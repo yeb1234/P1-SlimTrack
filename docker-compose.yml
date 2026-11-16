@@ -1,6 +1,13 @@
+# 项目名固定为 p1d：它决定容器/网络/卷的前缀，必须和线上已有的卷
+# （p1d_slimtrack_mcp_pgdata 等）对齐，否则 compose 会另建一套空卷。
+# P1（旧原型，8000 端口）是另一个独立项目，两套不要共用项目名。
+name: p1d
+
 services:
   postgres:
     image: docker.m.daocloud.io/library/postgres:16-alpine
+    # 固定容器名：文档、运维手册和排障命令都按这个名字写，改了会让所有
+    # `docker exec slimtrack-pg ...` 失效。项目名（顶层 name）负责隔离，容器名负责可引用。
     container_name: slimtrack-pg
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-slimtrack}
@@ -33,7 +40,9 @@ services:
 
   slimtrack-mcp:
     build: .
+    # 同上：容器名保留 slimtrack-mcp，镜像另打 tag 便于复用构建缓存的镜像。
     container_name: slimtrack-mcp
+    image: p1d-slimtrack-mcp:latest
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +85,12 @@ services:
       # 日志按宿主机可见的路径落盘：docs/LOGGING.md 的 `tail -f logs/app.log`
       # 依赖这一行；没有它 app.log 只存在于容器可写层，重启即丢。
       - ./logs:/app/logs
+    # Docker 驱动层轮转，口径与 docs/LOGGING.md 一致：json-file 10MB × 3。
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       default:
         aliases:
@@ -86,6 +101,8 @@ networks:
   default:
 
 volumes:
+  # 卷名由项目名前缀决定。项目名固定为 p1d（与线上已有卷 p1d_slimtrack_mcp_* 一致），
+  # 这样 compose 不会按新前缀另建一套空卷、把旧数据留在孤儿卷里看起来像"库被清空"。
   slimtrack_mcp_pgdata:
   slimtrack_mcp_nutrition:
   slimtrack_mcp_sleep:

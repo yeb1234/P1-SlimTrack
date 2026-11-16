@@ -15,8 +15,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.logging_setup import redact, setup_logging  # noqa: E402
 
-os.environ.setdefault("DATABASE_URL", "postgresql://slimtrack_app:slimtrack_app_pw@127.0.0.1:5433/slimtrack")
-os.environ.setdefault("DATABASE_ADMIN_URL", "postgresql://slimtrack:slimtrack@127.0.0.1:5433/slimtrack")
+# 数据库连接由 run_tests.py / 测试栈环境变量注入，这里不再钉死业务库端口。
 
 FAILED = []
 _records: list[logging.LogRecord] = []

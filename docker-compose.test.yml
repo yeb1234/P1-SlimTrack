@@ -1,0 +1,91 @@
+# Isolated test stack — never shares a database, Redis, volume or port with the
+# business stack in docker-compose.yml.
+#
+#   测试 PG    slimtrack-test-pg     宿主机 5434 -> 容器 5432  (业务库 5433)
+#   测试 Redis slimtrack-test-redis  宿主机 6382 -> 容器 6379  (业务 Redis 6381)
+#   测试应用   slimtrack-test-app    宿主机 8002 -> 容器 8001  (业务实例 8001)
+#
+# 启动：docker compose -f docker-compose.test.yml up -d --build
+# 跑测：docker compose -f docker-compose.test.yml exec test-app python run_tests.py
+# 清理：docker compose -f docker-compose.test.yml down -v
+
+# 项目名独立：测试栈是"用完就扔"的一次性环境，必须和业务栈分开。
+# 如果共用项目名，`docker compose -f docker-compose.test.yml down`
+# 会按 project 标签把业务栈一起端掉。
+name: tmp-p1-test
+
+services:
+  test-pg:
+    image: docker.m.daocloud.io/library/postgres:16-alpine
+    # 不写 container_name：交给 compose 生成 tmp-p1-test-test-pg-1
+    environment:
+      POSTGRES_USER: slimtrack
+      POSTGRES_PASSWORD: slimtrack
+      POSTGRES_DB: slimtrack
+    ports:
+      - "5434:5432"
+    volumes:
+      - slimtrack_test_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slimtrack -d slimtrack"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: "no"
+
+  test-redis:
+    image: docker.m.daocloud.io/library/redis:7-alpine
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6382:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: "no"
+
+  test-app:
+    build: .
+    image: p1d-test-app:latest
+    depends_on:
+      test-pg:
+        condition: service_healthy
+      test-redis:
+        condition: service_healthy
+    ports:
+      - "8002:8001"
+    environment:
+      STORAGE_BACKEND: postgres
+      #  least-privilege app role / owner role, both pointing at the test PG.
+      DATABASE_URL: postgresql://slimtrack_app:slimtrack_app_pw@test-pg:5432/slimtrack
+      DATABASE_ADMIN_URL: postgresql://slimtrack:slimtrack@test-pg:5432/slimtrack
+      APP_DB_ROLE: slimtrack_app
+      APP_DB_PASSWORD: slimtrack_app_pw
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://test-redis:6379/0
+      # LLM settings are passed through from the host .env; empty key is fine
+      # for the non-LLM suites.
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://token.sensenova.cn/v1}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      ENABLE_THINKING: ${ENABLE_THINKING:-false}
+      REASONING_EFFORT: ${REASONING_EFFORT:-low}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-admin-token}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      WEB_CONCURRENCY: "1"
+      LOG_FILE: /app/logs/app.log
+      LOG_FORMAT: ${LOG_FORMAT:-text}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Marks this process as running inside the isolated test stack so the
+      # run_tests.py guardrail knows 127.0.0.1:8001 is the local test instance,
+      # not the business instance published on the host.
+      SLIMTRACK_TEST_STACK: "1"
+    volumes:
+      - ./logs/test:/app/logs
+    restart: "no"
+
+volumes:
+  slimtrack_test_pgdata:
+    name: p1d_slimtrack_test_pgdata

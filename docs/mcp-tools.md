@@ -69,6 +69,12 @@ Tools · 只读 · 现代信号（回答 2026 年用户真正会问的问题）
 ├── compare_periods          两段窗口逐项对比
 └── diagnose_plateau         平台期多因子归因（规则先算，模型只解释）
 
+Tools · 只读 · 参考数据与计算（readOnlyHint=true，可并行）
+├── lookup_food               食物营养查询
+├── estimate_exercise_calories 运动消耗估算
+├── get_outdoor_conditions    户外天气与适宜度
+└── project_goal              目标达成投影（纯计算）
+
 Tools · 写入（destructive=false）
 ├── log_weight               幂等：同日同值不重复写
 ├── log_meal                 追加型
@@ -96,7 +102,7 @@ Prompts（带真实数据的任务模板）
 同时保留 `summary` 字段给人类读。模型需要计算时用字段，不需要解析文本。
 
 **4.2 工具注解**
-- `readOnlyHint`：15 个只读工具，客户端可并行调用、免确认
+- `readOnlyHint`：19 个只读工具，客户端可并行调用、免确认
 - `idempotentHint`：`log_weight` / `log_sleep` 同参数重复调用不会产生重复数据
 - `openWorldHint`：3 个 AI 工具会调用外部模型、耗时长，客户端应给进度提示
 

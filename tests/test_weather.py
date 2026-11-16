@@ -3,9 +3,12 @@
 The value of this module is the verdict, not the numbers, so the tests pin the
 verdict under four conditions a real user hits: heat, rain, smog, clear.
 """
+import os
 import sys
 
 sys.path.insert(0, ".")
+
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 
 from backend.weather import assess, simulate  # noqa: E402
 
@@ -72,7 +75,7 @@ def test_endpoint():
     from urllib.parse import quote
 
     with urllib.request.urlopen(
-        f"http://127.0.0.1:8001/api/v1/weather?city={quote('上海')}", timeout=20
+        f"{BASE}/api/v1/weather?city={quote('上海')}", timeout=20
     ) as r:
         body = json.load(r)
     check("端点返回城市", body.get("city") == "上海", body.get("city"))
@@ -81,7 +84,7 @@ def test_endpoint():
     check("端点标注数据来源", body.get("source") in ("live", "simulated"), body.get("source"))
 
     with urllib.request.urlopen(
-        "http://127.0.0.1:8001/api/v1/weather?user_id=demo_cgm", timeout=20
+        f"{BASE}/api/v1/weather?user_id=demo_cgm", timeout=20
     ) as r:
         body2 = json.load(r)
     check("未传 city 时用档案城市", bool(body2.get("city")), body2.get("city"))

@@ -4,13 +4,14 @@ Usage: python tests/probe_endpoints.py [base_url]
 LLM endpoints are probed separately (they are slow / rate-limited).
 """
 import json
+import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8001"
+BASE = sys.argv[1] if len(sys.argv) > 1 else os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
 UID = "probe_" + uuid.uuid4().hex[:6]
 TODAY = "2026-11-15"
 RESULTS = []

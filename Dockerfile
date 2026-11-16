@@ -14,6 +14,12 @@ COPY . /app
 
 EXPOSE 8001
 
+# The image is python:3.11-slim: no curl/wget, so the probe uses the stdlib.
+# Hits the dependency-free /health endpoint; unhealthy state surfaces in
+# `docker ps` and `docker inspect` Health.Status.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=15s --retries=5 \
+  CMD python -c "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8001/health',timeout=2); sys.exit(0 if r.status==200 else 1)"
+
 # WEB_CONCURRENCY defaults to 1: a single process handles ~600 req/s here, which
 # is far past what this app needs, and extra workers each carry their own
 # connection pool and L1 cache. Raise it when serving real traffic — measured

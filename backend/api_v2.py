@@ -17,6 +17,7 @@ from .agent import SlimTrackAgent
 from .cache import bootstrap as cache_bootstrap
 from .data_store import build_user_snapshot, append_event, read_events
 from .user_profiles import get_profile, save_profile, update_basic_metrics
+from .storage.defaults import blank_profile
 from .security import audit
 from .storage import get_storage
 
@@ -162,8 +163,8 @@ def register(body: RegisterIn):
         user_id, token = auth.create_user(body.username, body.password)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    # New tenant starts from a clean profile copy.
-    save_profile(user_id, get_profile("default"))
+    # New tenant starts from a blank profile — never the demo skeleton.
+    save_profile(user_id, blank_profile())
     audit("register", user_id, username=body.username)
     get_storage().users.record_audit(user_id, "register", {"username": body.username})
     _touch_seen(user_id)

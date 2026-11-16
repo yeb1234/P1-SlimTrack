@@ -53,6 +53,12 @@ def upgrade_to_head(admin_dsn: str, attempts: int = 15) -> None:
                     command.upgrade(cfg, "head")
                 finally:
                     lock_conn.execute("SELECT pg_advisory_unlock(%s)", (_LOCK_ID,))
+            # Alembic's env.py fileConfig resets the root logger to WARN and
+            # swaps in its own stderr handler; restore the app's configured
+            # handlers/level once the migration pass is over, otherwise the
+            # first request of this process drops its audit lines.
+            from backend.logging_setup import setup_logging
+            setup_logging()
             logger.info("migrations: at head")
             return
         except psycopg.OperationalError as exc:

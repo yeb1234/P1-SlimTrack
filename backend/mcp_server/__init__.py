@@ -15,4 +15,10 @@ from .server import mcp
 # Side-effect imports: decorators register tools/resources/prompts.
 from . import tools_read, tools_write, tools_ai, resources, prompts  # noqa: E402,F401
 
-__all__ = ["mcp"]
+# Wrap the ToolManager entry once every tool above is registered, so the
+# mcp_tool= line covers the full tool set.
+from .tool_logging import install_tool_logging  # noqa: E402
+
+TOOL_COUNT = install_tool_logging(mcp)
+
+__all__ = ["mcp", "TOOL_COUNT"]
