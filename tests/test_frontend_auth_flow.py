@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
 FAILED = []
 
 

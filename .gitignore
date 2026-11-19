@@ -30,3 +30,14 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# 本地改文件前留的备份，不参与版本控制
+*.bak
+*.bak2
+*.bak-*
+*.pre-move
+*.broken-encoding-*
+
+# 设计稿的工作中间产物（每轮生成，体积大，不属于源码）
+ui-design-runs/
+*.raw.png

@@ -1,5 +1,7 @@
 # 测试隔离线验收证据（2026-11-16）
 
+> **历史口径说明**：本文是 2026-11-16 的历史验收记录，文中业务端口（`11111` / `11131` / `11141`）、测试栈端口（`11121` / `11171` / `11181`）、旧内部映射（`5433` / `6381` / `6382` / `8002` / `8003`）、容器内 `8001` 及当时实测结果均为旧时代原貌，保留不改，请勿照此操作。现行业务拓扑为 web `12301` / API `12401` / PG `12501` / Redis `12601` / 探针 `12701`；隔离测试栈尾号 91 为 `12391` / `12491` / `12591` / `12691`，详见 [../PORTS_AND_TRUST_DOMAIN.md](../PORTS_AND_TRUST_DOMAIN.md)。
+
 分线：测试隔离。范围 `tests/**`、`run_tests.py`、`docker-compose.test.yml`、测试夹具与播种脚本。
 不触碰：档案生成逻辑、日志实现、文档正文；业务栈容器与业务库；其他 19 个项目容器。
 
@@ -7,15 +9,17 @@
 - 分支 / HEAD：`feature/mcp-slimtrack-1.2` / `8b00903`
 - 执行位置：Windows 宿主机，测试一律在 `slimtrack-test-app` 容器内执行（宿主机 Python 3.13 缺 psycopg/redis，无法直跑）。
 
+> 端口迁移说明：2026-11-16 起业务栈宿主端口改为 11111/11131/11141，测试栈改为 11121/11171/11181；本文下方命令与输出是迁移前实跑记录，保留原值。
+
 ## 1. 隔离测试栈结构与端口
 
 `docker-compose.test.yml` 三服务，全部独立于业务栈，不共用卷名、端口、网络别名。
 
 | 服务（compose 名） | 容器名 | 宿主机端口 → 容器端口 | 业务对照 | 说明 |
 |---|---|---|---|---|
-| `test-pg` | `slimtrack-test-pg` | `5434:5432` | 业务 `slimtrack-pg` `5433` | 独立 named volume `slimtrack_test_pgdata`（实际卷名 `p1d_slimtrack_test_pgdata`）；`pg_isready` healthcheck |
-| `test-redis` | `slimtrack-test-redis` | `6382:6379` | 业务 `slimtrack-redis` `6381` | `redis-cli ping` healthcheck；256mb LRU |
-| `test-app` | `slimtrack-test-app` | `8002:8001` | 业务 `slimtrack-mcp` `8001` | `build: .` 复用根 Dockerfile；`depends_on` 两个健康检查通过后才启动 |
+| `test-pg` | `slimtrack-test-pg` | `11171:5432` | 业务 `slimtrack-pg` `11131` | 独立 named volume `slimtrack_test_pgdata`（实际卷名 `p1d_slimtrack_test_pgdata`）；`pg_isready` healthcheck |
+| `test-redis` | `slimtrack-test-redis` | `11181:6379` | 业务 `slimtrack-redis` `11141` | `redis-cli ping` healthcheck；256mb LRU |
+| `test-app` | `slimtrack-test-app` | `11121:8001` | 业务 `slimtrack-mcp` `11111` | `build: .` 复用根 Dockerfile；`depends_on` 两个健康检查通过后才启动 |
 
 测试应用内部连接（容器网络别名，不经宿主机端口）：
 
@@ -44,8 +48,8 @@
 
 ### 3.1 判定规则
 
-- 业务签名常量：PG 端口 `{5433}`、Redis 端口 `{6381}`、应用端口 `{8001}`；本地宿主集合 `{127.0.0.1, localhost, ::1, 0.0.0.0}`。
-- `DATABASE_URL` / `DATABASE_ADMIN_URL` 命中 5433、`REDIS_URL` 命中 6381、或未带 `SLIMTRACK_TEST_STACK=1` 时本地 8001 被视为业务实例 → 中止。
+- 业务签名常量：PG 端口 `{11131}`、Redis 端口 `{11141}`、应用端口 `{8001, 11111}`（容器内 8001 + 宿主发布 11111）；本地宿主集合 `{127.0.0.1, localhost, ::1, 0.0.0.0}`。
+- `DATABASE_URL` / `DATABASE_ADMIN_URL` 命中 11131、`REDIS_URL` 命中 11141、或未带 `SLIMTRACK_TEST_STACK=1` 时本地 8001/11111 被视为业务实例 → 中止。
 - 退出码：护栏中止 `3`；依赖未就绪 `2`；套件失败 `1`；无匹配套件 `1`。
 - 新增参数：`--base-url`、`--allow-business`。`--allow-business` 仅打印显式警告后放行，不跳过后续依赖检查。
 

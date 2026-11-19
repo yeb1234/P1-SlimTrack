@@ -24,17 +24,25 @@ SlimTrack is a health management application built around a single health assist
 ## Main Files
 
 ```text
-SlimTrack.html                  Frontend single-page app
+SlimTrack.html                  Frontend single-page app (static, served by the web container)
 SlimTrack_files/app.css         Extracted frontend styles
 SlimTrack_files/app.js          Extracted frontend application logic
 SlimTrack_files/chart.umd.js    Local Chart.js fallback
-backend/main.py                 FastAPI backend entry (serves frontend + API)
+backend/main.py                 FastAPI API entry (auth + business; container-internal port 8001)
 backend/agent.py                Health assistant and report-generation logic
-backend/user_profiles.py        User profile JSON storage
-backend/data_store.py           Structured data API storage layer
-backend/config.py               Backend LLM configuration
+backend/user_profiles.py        User profile business layer (storage abstraction + cache)
+backend/data_store.py           Structured data API layer (events/snapshot, cached)
+backend/storage/                Storage abstraction: base / file(migration) / postgres
+backend/cache/                  L1 TTL+LRU / Redis L2 / singleflight / startup warmup
+backend/auth.py                 JWT + PBKDF2 + identity storage (via storage abstraction)
+backend/api_v2.py               v2 multi-tenant authed API (interview focus)
+backend/security.py             Rate limiting / security headers / audit log
+backend/config.py               Backend config (LLM / DB / Redis / cache)
 backend/mcp_server/             MCP server v2 (resources / tools / prompts)
+scripts/migrate_to_pg.py         file(JSON+SQLite) → PostgreSQL migration script
+tests/                           Storage/cache/PG/auth/security/end-to-end tests
 slimtrack_mcp.py                MCP server standalone entry point
+docs/PORTS_AND_TRUST_DOMAIN.md  Port table, edge/data trust domains and access boundaries
 start_backend.bat               One-click backend startup script
 start_mcp.bat                   One-click MCP server startup script
 docs/                           Work log and document index
@@ -46,25 +54,65 @@ README_CN.md                    Chinese README
 
 ## Local Run
 
-Option 1 — double-click:
+Recommended path — Docker Compose brings up the whole stack (web + API + PostgreSQL + Redis + monitor probe):
 
-```text
-start_backend.bat
+```bash
+docker compose up -d --build
 ```
 
-Option 2 — manual:
+Open the UI from the web entry (single origin, same-origin proxy to the API). On this machine use `127.0.0.1`; on the LAN use the host's LAN IP:
+
+```text
+http://<LAN-IP>:12301/
+```
+
+The API can also be reached directly on its published host port for debugging:
+
+```text
+http://<LAN-IP>:12401/
+```
+
+To run the API alone for backend debugging (requires an available PG and Redis; see `backend/.env.example`):
 
 ```powershell
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8001
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 12401
 ```
 
-Open:
+> Under Compose the API process listens on container-internal port `8001`; only the host mapping changes. The web container serves the static page and proxies same-origin relative paths to the API — the backend no longer hosts the frontend on a single combined port.
 
-```text
-http://127.0.0.1:8001/
-```
+### Port allocation (P1, business stack, LAN demo)
 
-The backend serves both the API and the frontend page on the same port.
+Host ports follow the frozen topology below. Container-internal ports stay standard; all five host ports are published on `0.0.0.0` and reachable from the host and the LAN under the demo authorization.
+
+| Service | Container | Host port | Container port | Binding / scope |
+|---|---|---|---|---|
+| Web (nginx static entry + same-origin proxy) | `slimtrack-web` | 12301 | 80 | `0.0.0.0`, edge — host/LAN UI entry |
+| API (FastAPI) | `slimtrack-mcp` | 12401 | 8001 | `0.0.0.0`, edge — independently reachable; credentials still required |
+| PostgreSQL | `slimtrack-pg` | 12501 | 5432 | `0.0.0.0`, data network; protected by strong passwords |
+| Redis | `slimtrack-redis` | 12601 | 6379 | `0.0.0.0`, data network; protected by `requirepass` |
+| Monitor read-only probe | `slimtrack-monitor` | 12701 | 80 | `0.0.0.0`, edge; GET/HEAD only, no admin write forwarding |
+
+Isolated test stack (does not occupy business ports; tail `91`):
+
+| Service | Host port | Container port |
+|---|---|---|
+| Test web | 12391 | 80 |
+| Test app | 12491 | 8001 |
+| Test PostgreSQL | 12591 | 5432 |
+| Test Redis | 12691 | 6379 |
+
+### Trust domains
+
+- `edge` network: `slimtrack-web`, `slimtrack-mcp`, `slimtrack-monitor` — the entry layer.
+- `data` network: `slimtrack-mcp`, `slimtrack-pg`, `slimtrack-redis`. In this Docker Desktop demo it is a private bridge **without `internal: true`**, because `internal` networks do not publish host ports here and the demo needs `12501` / `12601` reachable. Production / cloud restores `internal: true` and stops publishing database, cache, and probe ports.
+- This LAN demo opens the network boundary on purpose; access control is enforced at the application and credential layer, not by hiding ports:
+  - The web container only serves static files and same-origin forwarding; the API enforces JWT / admin-token auth, and a direct `12401` call still needs credentials to read or write business data.
+  - PostgreSQL uses strong passwords (separate strong passwords for superuser and app role); connections without credentials are rejected.
+  - Redis enables `requirepass`; passwordless access gets `NOAUTH` rejected.
+  - The monitor probe is read-only (`GET/HEAD` on `/health`, `/ready`, `/metrics`) and does not forward admin write endpoints.
+- **This five-port open layout is for local / LAN demo only, not production.** Production (or a future cloud version) must move the data layer back to a private network, stop publishing the data and probe ports, and expose only the web entry.
+
+Full port table, trust-domain diagram, expected unauthorized-access results, and minimal verification commands: [docs/PORTS_AND_TRUST_DOMAIN.md](docs/PORTS_AND_TRUST_DOMAIN.md).
 
 For MCP integration with Claude Desktop or Codex, also run:
 
@@ -98,8 +146,10 @@ Suggested demo prompts:
 
 ## Structured APIs
 
+The frontend calls these through same-origin relative paths via the web entry (`12301`); the API is also directly reachable on `12401`.
+
 ```text
-GET  /                                    Frontend page
+GET  /                                    Frontend page (web container)
 GET  /health                              Backend health check
 POST /chat                                AI chat
 POST /ai-health-report                    AI health report
@@ -130,12 +180,14 @@ GET  /api/v1/users/{user_id}/events       List events
 
 ## MCP Server
 
-SlimTrack exposes 18 tools via MCP (Model Context Protocol) for integration with Claude Desktop, Codex Desktop, and other MCP-compatible agents. See [MCP tools reference](docs/mcp-tools.md) for details.
+SlimTrack exposes 28 tools via MCP (Model Context Protocol) for integration with Claude Desktop, Codex Desktop, and other MCP-compatible agents. See [MCP tools reference](docs/mcp-tools.md) for details.
 
 ## Documents
 
 - [Chinese README](README_CN.md)
+- [Ports and trust domains](docs/PORTS_AND_TRUST_DOMAIN.md)
 - [Document index](docs/README.md)
+- [Future cloud plan (not executed)](docs/DEPLOY_TENCENT_CLOUD.md)
 - [1.2 release notes](release_1_2.md)
 - [MCP tools reference](docs/mcp-tools.md)
 - [Next-stage roadmap](improvements.md)
@@ -150,7 +202,7 @@ SlimTrack should not rush into a multi-agent architecture yet. The higher-priori
 
 The frontend has been split from the original large single-file HTML into a smaller HTML shell plus external `app.css` and `app.js` files. This keeps visual structure unchanged while reducing the risk of whole-file encoding damage during future edits.
 
-The backend serves the frontend page directly on port 8001 — no separate static file server needed. Frontend API calls use relative paths, so everything works from a single origin.
+The `slimtrack-web` container (nginx) serves the static frontend and proxies same-origin relative paths to the `slimtrack-mcp` API container. Frontend API calls use relative paths, so everything works from the `12301` origin; no page changes and no CORS configuration are required.
 
 ## Disclaimer
 

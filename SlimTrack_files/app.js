@@ -8,7 +8,7 @@
   const nativeFetch = window.fetch.bind(window);
 
   // 没有显式 signal 的请求，超时自动中止。
-  // 聊天和报告自己带更长的 signal（60–120s），不会被这里覆盖。
+  // 聊天和报告自己带更长的 signal（60–260s），不会被这里覆盖。
   window.fetch = function patchedFetch(input, init) {
     const opts = init || {};
     if (opts.signal) return nativeFetch(input, opts);
@@ -19,16 +19,11 @@
       .finally(() => clearTimeout(timer));
   };
 
-  // 出错只记控制台 + 节流提示一次/分钟，不弹窗轰炸
-  let lastNoticeAt = 0;
+  // 出错只记控制台；不再弹提示条。
+  // 这类提示多来自可自愈的异步请求或浏览器资源事件，用户看到「遇到一点问题」
+  // 却找不到问题在哪，反而像是产品坏了。排查信息保留在 console 里。
   function notice(kind, detail) {
     console.error('[client:' + kind + ']', detail);
-    const now = Date.now();
-    if (now - lastNoticeAt < 60000) return;
-    lastNoticeAt = now;
-    if (typeof toast === 'function') {
-      toast('页面遇到一点问题，已记录；刷新可以恢复');
-    }
   }
 
   window.addEventListener('error', function (e) {
@@ -70,8 +65,10 @@ const weightLog = [];
 
 const STORAGE_KEY = 'slimtrack.v2.data';
 const REPORT_CACHE_KEY = 'slimtrack.report.cache.v1';
-const REPORT_CACHE_TTL_MS = 60 * 1000; // Demo: 1 分钟。生产建议改为 12 * 60 * 60 * 1000（12 小时）
-let reportCacheTimer = null;
+// 报告缓存按“当天”有效：同一天内刷新 / 切回报告页直接复用，不重新生成；跨天自动失效。
+function reportCacheKey() {
+  return REPORT_CACHE_KEY + '.' + getApiUserId();
+}
 
 // ─── 饮水 / 饮食日志 ───
 let waterLog = {};   // { 'YYYY-MM-DD': ml }
@@ -103,7 +100,150 @@ const EMPTY_STATE_TEMPLATE = Object.freeze({
   isEmptyProfile: true,
 });
 
+/* ═══════════════════════════════════════
+   DEMO DATA BUILDERS · 两份演示数据共用
+   日期全部相对“今天”生成，演示不会过期
+═══════════════════════════════════════ */
+function demoFood(name, amount, unit, kcal, protein, carbs, fat) {
+  return { name, amount, unit, kcal, protein, carbs, fat };
+}
+function demoFoods(rows) {
+  return rows.map((r) => demoFood(...r));
+}
+function demoMeal(date, mealType, foods, hour) {
+  return {
+    mealType,
+    foods: demoFoods(foods),
+    time: `${date}T${String(hour).padStart(2, '0')}:00:00+08:00`,
+  };
+}
+function demoLogDays(days, buildDay) {
+  const out = {};
+  for (let ago = days - 1; ago >= 0; ago--) {
+    const date = getRelativeLocalDate(-ago);
+    out[date] = buildDay(ago, date);
+  }
+  return out;
+}
+function demoWeeklyWeights(values) {
+  const n = values.length;
+  return values.map((w, i) => ({ date: getRelativeLocalDate(-(n - 1 - i) * 7), w }));
+}
+function demoIsWeekend(date) {
+  const day = new Date(`${date}T12:00:00`).getDay();
+  return day === 0 || day === 6;
+}
+function demoDietLog(menus, days = 14) {
+  return demoLogDays(days, (ago, date) => {
+    const menu = menus[ago % menus.length];
+    return menu.map((meal) => demoMeal(date, meal.type, meal.foods, meal.hour));
+  });
+}
+
+const DEMO1_DAY_A = [
+  { type: 'breakfast', hour: 8, foods: [
+    ['鸡蛋', 2, '个', 155, 13, 1.1, 11],
+    ['燕麦', 50, 'g', 195, 8.5, 33.2, 3.5],
+    ['牛奶', 250, 'ml', 135, 7.5, 12.5, 8],
+  ]},
+  { type: 'lunch', hour: 12, foods: [
+    ['鸡胸肉', 180, 'g', 301, 55.8, 0, 6.5],
+    ['米饭', 120, 'g', 139, 3.1, 31.1, 0.4],
+    ['西兰花', 250, 'g', 85, 7, 16.5, 1],
+    ['橄榄油', 5, 'ml', 45, 0, 0, 5],
+  ]},
+  { type: 'snack', hour: 16, foods: [
+    ['无糖酸奶', 200, 'g', 120, 7, 12, 3],
+    ['ffit8蛋白棒', 1, '根', 180, 15, 18, 6],
+  ]},
+  { type: 'dinner', hour: 19, foods: [
+    ['豆腐', 200, 'g', 152, 16, 4, 8.4],
+    ['鱼', 160, 'g', 160, 28.8, 0, 4.8],
+    ['红薯', 120, 'g', 103, 1.9, 24.1, 0.1],
+  ]},
+];
+
+const DEMO1_DAY_B = [
+  { type: 'breakfast', hour: 8, foods: [
+    ['全麦面包', 2, '片', 260, 8, 46, 4],
+    ['鸡蛋', 2, '个', 155, 13, 1.1, 11],
+    ['无糖豆浆', 300, 'ml', 78, 6, 2.4, 4.2],
+  ]},
+  { type: 'lunch', hour: 12, foods: [
+    ['牛肉', 150, 'g', 188, 30.3, 0.3, 6.8],
+    ['米饭', 200, 'g', 232, 5.2, 52, 0.6],
+    ['西兰花', 200, 'g', 68, 5.6, 13.2, 0.8],
+    ['橄榄油', 5, 'ml', 45, 0, 0, 5],
+  ]},
+  { type: 'snack', hour: 16, foods: [
+    ['无糖酸奶', 200, 'g', 120, 7, 12, 3],
+    ['混合坚果', 20, 'g', 120, 2, 4, 10],
+    ['蛋白粉', 30, 'g', 120, 24, 3, 1],
+  ]},
+  { type: 'dinner', hour: 19, foods: [
+    ['虾仁', 150, 'g', 126, 27, 3, 0.9],
+    ['豆腐', 150, 'g', 114, 12, 3, 6.3],
+    ['玉米', 150, 'g', 144, 5.1, 28.5, 1.8],
+    ['炒时蔬', 200, 'g', 50, 3, 8, 4],
+  ]},
+];
+
+const DEMO2_DAY_A = [
+  { type: 'breakfast', hour: 8, foods: [
+    ['鸡蛋', 1, '个', 78, 6.5, 0.6, 5.5],
+    ['牛奶', 250, 'ml', 135, 7.5, 12.5, 8],
+    ['全麦吐司', 1, '片', 130, 4, 23, 2],
+  ]},
+  { type: 'lunch', hour: 12, foods: [
+    ['米饭', 220, 'g', 255, 5.7, 57, 0.7],
+    ['鸡胸肉', 90, 'g', 150, 27.9, 0, 3.2],
+    ['橄榄油', 12, 'ml', 108, 0, 0, 12],
+    ['炒青菜', 200, 'g', 50, 3, 8, 4],
+  ]},
+  { type: 'snack', hour: 16, foods: [
+    ['奶茶', 1, '杯', 420, 5, 68, 14],
+    ['蛋白棒', 1, '根', 210, 12, 24, 8],
+  ]},
+  { type: 'dinner', hour: 19, foods: [
+    ['米饭', 180, 'g', 209, 4.7, 46.6, 0.5],
+    ['豆腐', 120, 'g', 91, 9.6, 2.4, 5],
+    ['橄榄油', 15, 'ml', 135, 0, 0, 15],
+    ['炒青菜', 200, 'g', 50, 3, 8, 4],
+  ]},
+];
+
+const DEMO2_DAY_B = [
+  { type: 'breakfast', hour: 8, foods: [
+    ['包子', 1, '个', 220, 6, 38, 4],
+    ['无糖豆浆', 300, 'ml', 78, 6, 2.4, 4.2],
+  ]},
+  { type: 'lunch', hour: 12, foods: [
+    ['牛肉面', 1, '碗', 480, 20, 70, 12],
+    ['凉拌黄瓜', 100, 'g', 16, 0.8, 3, 0.2],
+  ]},
+  { type: 'snack', hour: 16, foods: [
+    ['奶茶', 1, '杯', 420, 5, 68, 14],
+    ['蛋糕', 1, '块', 350, 4, 45, 17],
+  ]},
+  { type: 'dinner', hour: 20, foods: [
+    ['外卖麻辣烫', 1, '份', 650, 25, 60, 30],
+  ]},
+];
+
 function getDemoScenarioData() {
+  const demo1WaterLog = demoLogDays(14, (ago) => [2400, 2500, 2300, 2600, 2450][ago % 5]);
+  const demo1SleepLog = demoLogDays(14, (ago, date) => {
+    const weekend = demoIsWeekend(date);
+    const hours = weekend ? 8.1 : [7.4, 7.6, 7.2, 7.8, 7.5][ago % 5];
+    return {
+      hours,
+      quality: hours >= 7.4 ? 'good' : 'fair',
+      bed_time: weekend ? '23:40' : '23:10',
+      wake_time: weekend ? '07:50' : '06:50',
+    };
+  });
+  const demo1DietLog = demoDietLog([DEMO1_DAY_A, DEMO1_DAY_B]);
+
   return {
     state: {
       name: '陈明',
@@ -114,7 +254,7 @@ function getDemoScenarioData() {
       age: 34,
       activityIdx: 3,
       speedIdx: 2,
-      exercisePreferences: ['有氧', '力量训练', '骑行'],
+      exercisePreferences: ['有氧', '力量', '骑行'],
       productPreferences: ['ffit8', '鲨鱼菲特', 'Optislim', '薄荷健康'],
       dietaryPreferences: '工作日午餐多外卖，晚餐希望清淡；不喜欢太甜的代餐',
       favoriteFoods: '鸡胸肉、牛肉、鸡蛋、豆腐、红薯、西兰花、无糖酸奶',
@@ -125,84 +265,30 @@ function getDemoScenarioData() {
       waterGoal: 2400,
       isEmptyProfile: false
     },
-    weightLog: [
-      { date: '2026-01-05', w: 96.8 },
-      { date: '2026-01-12', w: 96.1 },
-      { date: '2026-01-19', w: 95.2 },
-      { date: '2026-01-26', w: 94.4 },
-      { date: '2026-02-02', w: 93.8 },
-      { date: '2026-02-09', w: 93.0 },
-      { date: '2026-02-16', w: 92.4 },
-      { date: '2026-02-23', w: 91.2 },
-      { date: '2026-03-02', w: 90.6 },
-      { date: '2026-03-09', w: 89.4 },
-      { date: '2026-03-16', w: 88.6 },
-      { date: '2026-03-23', w: 87.9 },
-      { date: '2026-03-30', w: 86.8 },
-      { date: '2026-04-06', w: 85.9 },
-      { date: '2026-04-13', w: 84.7 },
-      { date: '2026-04-20', w: 83.6 },
-      { date: '2026-04-27', w: 82.1 },
-      { date: '2026-05-01', w: 80.2 },
-      { date: '2026-05-03', w: 79.1 },
-      { date: '2026-05-04', w: 78.6 }
-    ],
-    waterLog: {
-      '2026-05-01': 2100,
-      '2026-05-02': 2300,
-      '2026-05-03': 2500,
-      '2026-05-04': 2200
-    },
-    sleepLog: {
-      '2026-05-04': { hours: 7.5, quality: 'good', bed_time: '23:00', wake_time: '06:30' },
-      '2026-05-03': { hours: 7, quality: 'fair', bed_time: '23:30', wake_time: '06:30' },
-      '2026-05-02': { hours: 8, quality: 'good', bed_time: '22:30', wake_time: '06:30' },
-      '2026-05-01': { hours: 6.5, quality: 'fair', bed_time: '00:00', wake_time: '06:30' }
-    },
-    dietLog: {
-      '2026-05-04': [
-        {
-          mealType: 'breakfast',
-          foods: [
-            { name: '鸡蛋', amount: 2, unit: '个', kcal: 155, protein: 13, carbs: 1.1, fat: 11 },
-            { name: '燕麦', amount: 50, unit: 'g', kcal: 195, protein: 8.5, carbs: 33.2, fat: 3.5 },
-            { name: '牛奶', amount: 250, unit: 'ml', kcal: 135, protein: 7.5, carbs: 12.5, fat: 8 }
-          ],
-          time: '2026-05-04T08:10:00+08:00'
-        },
-        {
-          mealType: 'lunch',
-          foods: [
-            { name: '鸡胸肉', amount: 180, unit: 'g', kcal: 301, protein: 55.8, carbs: 0, fat: 6.5 },
-            { name: '米饭', amount: 120, unit: 'g', kcal: 139, protein: 3.1, carbs: 31.1, fat: 0.4 },
-            { name: '西兰花', amount: 250, unit: 'g', kcal: 85, protein: 7, carbs: 16.5, fat: 1 },
-            { name: '橄榄油', amount: 5, unit: 'ml', kcal: 45, protein: 0, carbs: 0, fat: 5 }
-          ],
-          time: '2026-05-04T12:35:00+08:00'
-        },
-        {
-          mealType: 'snack',
-          foods: [
-            { name: '无糖酸奶', amount: 200, unit: 'g', kcal: 120, protein: 7, carbs: 12, fat: 3 },
-            { name: 'ffit8蛋白棒', amount: 1, unit: '根', kcal: 180, protein: 15, carbs: 18, fat: 6 }
-          ],
-          time: '2026-05-04T16:20:00+08:00'
-        },
-        {
-          mealType: 'dinner',
-          foods: [
-            { name: '豆腐', amount: 200, unit: 'g', kcal: 152, protein: 16, carbs: 4, fat: 8.4 },
-            { name: '鱼', amount: 160, unit: 'g', kcal: 160, protein: 28.8, carbs: 0, fat: 4.8 },
-            { name: '红薯', amount: 120, unit: 'g', kcal: 103, protein: 1.9, carbs: 24.1, fat: 0.1 }
-          ],
-          time: '2026-05-04T18:40:00+08:00'
-        }
-      ]
-    }
+    weightLog: demoWeeklyWeights([
+      96.8, 96.1, 95.2, 94.4, 93.8, 93.0, 92.4, 91.2, 90.6, 89.4,
+      88.6, 87.9, 86.8, 85.9, 84.7, 83.6, 82.1, 80.2, 79.1, 78.6
+    ]),
+    waterLog: demo1WaterLog,
+    sleepLog: demo1SleepLog,
+    dietLog: demo1DietLog
   };
 }
 
 function getDemoScenarioData2() {
+  const demo2WaterLog = demoLogDays(14, (ago) => [1300, 1100, 1500, 900, 1200][ago % 5]);
+  const demo2SleepLog = demoLogDays(14, (ago, date) => {
+    const weekend = demoIsWeekend(date);
+    const hours = weekend ? 7.2 : [6.2, 5.8, 6.5, 5.5, 6.0][ago % 5];
+    return {
+      hours,
+      quality: hours >= 6.5 ? 'fair' : 'poor',
+      bed_time: weekend ? '00:30' : '01:00',
+      wake_time: '07:00',
+    };
+  });
+  const demo2DietLog = demoDietLog([DEMO2_DAY_A, DEMO2_DAY_B]);
+
   return {
     state: {
       name: '李娜',
@@ -213,8 +299,8 @@ function getDemoScenarioData2() {
       age: 31,
       activityIdx: 1,
       speedIdx: 2,
-      exercisePreferences: ['瑜伽', '有氧'],
-      productPreferences: ['薄荷健康', 'WonderLab', '鲨鱼菲特'],
+      exercisePreferences: ['有氧', '瑜伽'],
+      productPreferences: ['WonderLab', '鲨鱼菲特', '薄荷健康'],
       dietaryPreferences: '工作日压力大，经常外卖；喜欢奶茶和甜口零食，晚餐容易吃多；不太能接受太粉感的代餐',
       favoriteFoods: '米饭、面条、奶茶、鸡肉、鸡蛋、番茄、酸奶',
       foodDislikes: '三文鱼，苦瓜',
@@ -225,68 +311,10 @@ function getDemoScenarioData2() {
       waterGoal: 2200,
       isEmptyProfile: false
     },
-    weightLog: [
-      { date: '2026-03-02', w: 83.6 },
-      { date: '2026-03-09', w: 83.4 },
-      { date: '2026-03-16', w: 83.8 },
-      { date: '2026-03-23', w: 83.3 },
-      { date: '2026-03-30', w: 83.5 },
-      { date: '2026-04-06', w: 83.2 },
-      { date: '2026-04-13', w: 83.6 },
-      { date: '2026-04-20', w: 83.1 },
-      { date: '2026-04-27', w: 83.4 },
-      { date: '2026-05-04', w: 82.8 }
-    ],
-    waterLog: {
-      '2026-05-01': 1200,
-      '2026-05-02': 1500,
-      '2026-05-03': 900,
-      '2026-05-04': 1300
-    },
-    sleepLog: {
-      '2026-05-04': { hours: 6, quality: 'poor', bed_time: '01:00', wake_time: '07:00' },
-      '2026-05-03': { hours: 5.5, quality: 'poor', bed_time: '01:30', wake_time: '07:00' },
-      '2026-05-02': { hours: 7, quality: 'fair', bed_time: '00:00', wake_time: '07:00' },
-      '2026-05-01': { hours: 6, quality: 'poor', bed_time: '01:00', wake_time: '07:00' }
-    },
-    dietLog: {
-      '2026-05-04': [
-        {
-          mealType: 'breakfast',
-          foods: [
-            { name: '鸡蛋', amount: 1, unit: '个', kcal: 78, protein: 6.5, carbs: 0.6, fat: 5.5 },
-            { name: '牛奶', amount: 250, unit: 'ml', kcal: 135, protein: 7.5, carbs: 12.5, fat: 8 }
-          ],
-          time: '2026-05-04T08:30:00+08:00'
-        },
-        {
-          mealType: 'lunch',
-          foods: [
-            { name: '米饭', amount: 220, unit: 'g', kcal: 255, protein: 5.7, carbs: 57, fat: 0.7 },
-            { name: '鸡胸肉', amount: 90, unit: 'g', kcal: 150, protein: 27.9, carbs: 0, fat: 3.2 },
-            { name: '橄榄油', amount: 12, unit: 'ml', kcal: 108, protein: 0, carbs: 0, fat: 12 }
-          ],
-          time: '2026-05-04T12:20:00+08:00'
-        },
-        {
-          mealType: 'snack',
-          foods: [
-            { name: '奶茶', amount: 1, unit: '杯', kcal: 420, protein: 5, carbs: 68, fat: 14 },
-            { name: '蛋白棒', amount: 1, unit: '根', kcal: 210, protein: 12, carbs: 24, fat: 8 }
-          ],
-          time: '2026-05-04T16:40:00+08:00'
-        },
-        {
-          mealType: 'dinner',
-          foods: [
-            { name: '米饭', amount: 180, unit: 'g', kcal: 209, protein: 4.7, carbs: 46.6, fat: 0.5 },
-            { name: '豆腐', amount: 120, unit: 'g', kcal: 91, protein: 9.6, carbs: 2.4, fat: 5 },
-            { name: '橄榄油', amount: 15, unit: 'ml', kcal: 135, protein: 0, carbs: 0, fat: 15 }
-          ],
-          time: '2026-05-04T20:15:00+08:00'
-        }
-      ]
-    }
+    weightLog: demoWeeklyWeights([83.6, 83.4, 83.8, 83.3, 83.5, 83.2, 83.6, 83.1, 83.0, 82.8]),
+    waterLog: demo2WaterLog,
+    sleepLog: demo2SleepLog,
+    dietLog: demo2DietLog
   };
 }
 
@@ -296,35 +324,15 @@ function applyDataSnapshot(snapshot, options = {}) {
     weightLog.splice(0, weightLog.length, ...snapshot.weightLog);
   }
 
-  // Remap demo diet/water dates to today so nutrition panels show data
-  const today = getTodayLocalDate();
+  // Keep the full history. Demo data is generated relative to today, so there
+  // is no need to collapse every series onto a single date.
   const srcWater = snapshot.waterLog && typeof snapshot.waterLog === 'object' ? snapshot.waterLog : {};
   const srcDiet = snapshot.dietLog && typeof snapshot.dietLog === 'object' ? snapshot.dietLog : {};
-
-  // Find the most recent date in the demo data to use as "today's" data
-  const dietDates = Object.keys(srcDiet).sort();
-  const waterDates = Object.keys(srcWater).sort();
-  const latestDietDate = dietDates[dietDates.length - 1];
-  const latestWaterDate = waterDates[waterDates.length - 1];
-
-  waterLog = {};
-  if (latestWaterDate && srcWater[latestWaterDate] !== undefined) {
-    waterLog[today] = srcWater[latestWaterDate];
-  }
-
-  dietLog = {};
-  if (latestDietDate && srcDiet[latestDietDate]) {
-    dietLog[today] = srcDiet[latestDietDate];
-  }
-
-  // Remap sleep log dates too
   const srcSleep = snapshot.sleepLog && typeof snapshot.sleepLog === 'object' ? snapshot.sleepLog : {};
-  const sleepDates = Object.keys(srcSleep).sort();
-  const latestSleepDate = sleepDates[sleepDates.length - 1];
-  sleepLog = {};
-  if (latestSleepDate && srcSleep[latestSleepDate]) {
-    sleepLog[today] = srcSleep[latestSleepDate];
-  }
+
+  waterLog = { ...srcWater };
+  dietLog = { ...srcDiet };
+  sleepLog = { ...srcSleep };
 
   if (options.closeOnboarding !== false) {
     document.getElementById('onboarding').style.display = 'none';
@@ -336,20 +344,21 @@ function applyDataSnapshot(snapshot, options = {}) {
   });
 }
 
-function loadDemoScenario() {
-  const ok = confirm('加载 Demo 场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
-  if (!ok) return;
-  applyDataSnapshot(getDemoScenarioData(), { syncBackend: true });
-  localStorage.setItem('slimtrack.demo.loaded', 'demo1');
-  appendStructuredEvent('demo_loaded', {
-    demo_id: 'demo1',
-    scenario: 'success_weight_loss',
-    start_weight_kg: 96.8,
-    current_weight_kg: 78.6,
-    goal_weight_kg: 72.0
-  });
+function showDemoLoadedChat(demoId) {
   const chatMessages = document.getElementById('chatMessages');
-  if (chatMessages) {
+  if (!chatMessages) return;
+  if (demoId === 'demo2') {
+    chatMessages.innerHTML = `
+      <div class="chat-msg bot">
+        Demo2 已加载：李娜两个月体重从 83.6kg 到 82.8kg，整体几乎停滞，并存在饮水不足、奶茶零食、外卖油脂和运动频率不足的问题。<br><br>
+        你可以演示这几句：<br>
+        • 为什么我两个月没怎么瘦<br>
+        • 帮我找出体重停滞的主要原因<br>
+        • 给我一份不极端但能重新启动减脂的计划<br>
+        • 生成一份健康报告看看问题在哪里
+        <span class="time">刚刚</span>
+      </div>`;
+  } else {
     chatMessages.innerHTML = `
       <div class="chat-msg bot">
         Demo 已加载：陈明从 96.8kg 到 78.6kg，累计下降 18.2kg。<br><br>
@@ -361,37 +370,75 @@ function loadDemoScenario() {
         <span class="time">刚刚</span>
       </div>`;
   }
-  showPage('dashboard');
-  toast('Demo 场景已加载：从胖到瘦完整轨迹');
 }
 
-function loadDemoScenario2() {
-  const ok = confirm('加载 Demo2 停滞场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
-  if (!ok) return;
-  applyDataSnapshot(getDemoScenarioData2(), { syncBackend: true });
-  localStorage.setItem('slimtrack.demo.loaded', 'demo2');
-  appendStructuredEvent('demo_loaded', {
-    demo_id: 'demo2',
-    scenario: 'plateau_low_score',
-    start_weight_kg: 83.6,
-    current_weight_kg: 82.8,
-    goal_weight_kg: 68.0
-  });
-  const chatMessages = document.getElementById('chatMessages');
-  if (chatMessages) {
-    chatMessages.innerHTML = `
-      <div class="chat-msg bot">
-        Demo2 已加载：李娜两个月体重从 83.6kg 到 82.8kg，整体几乎停滞，并存在饮水不足、奶茶零食、外卖油脂和运动频率不足的问题。<br><br>
-        你可以演示这几句：<br>
-        • 为什么我两个月没怎么瘦<br>
-        • 帮我找出体重停滞的主要原因<br>
-        • 给我一份不极端但能重新启动减脂的计划<br>
-        • 生成一份健康报告看看问题在哪里
-        <span class="time">刚刚</span>
-      </div>`;
+function loadDemoQuick(which) {
+  // 首页「演示数据」一键入口：跳过确认弹窗，载入后直接回到概览
+  if (which === 'demo2') return loadDemoScenario2({ skipConfirm: true });
+  return loadDemoScenario({ skipConfirm: true });
+}
+
+function startDemoFromOnboarding(which) {
+  // 欢迎页第 3/4 条：先关掉引导，再载入演示数据
+  try { skipOnboarding(); } catch (e) {}
+  return loadDemoQuick(which);
+}
+
+async function loadDemoScenario(opts) {
+  if (!(opts && opts.skipConfirm)) {
+    const ok = confirm('加载 Demo 场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
+    if (!ok) return;
   }
-  showPage('dashboard');
-  toast('Demo2 已加载：体重停滞与执行问题场景');
+  return applyDemoScenarioToAccount(getDemoScenarioData(), 'demo1');
+}
+
+async function loadDemoScenario2(opts) {
+  if (!(opts && opts.skipConfirm)) {
+    const ok = confirm('加载 Demo2 停滞场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
+    if (!ok) return;
+  }
+  return applyDemoScenarioToAccount(getDemoScenarioData2(), 'demo2');
+}
+
+// 统一路径：写本地 →（已登录）写云端 → 重载页面。
+// 后端场景库（glp1 / cgm / recomp / sleep_stress）走的是「POST load + reload」，
+// 这里让 Demo1/2 走同一条渲染路径。热替换（applyDataSnapshot 不重载）会让图表、
+// 报告、里程碑停留在旧数据上，页面看起来像「两个版本」。
+async function applyDemoScenarioToAccount(snapshot, demoId) {
+  applyDataSnapshot(snapshot, { syncBackend: false, resetReport: true, persist: true });
+  setDemoFlag(demoId);
+
+  if (authState.token) {
+    try {
+      await syncProfileToBackend({ silent: true });
+      await restoreBackupToBackend({
+        weightLog: weightLog, waterLog: waterLog, dietLog: dietLog, sleepLog: sleepLog
+      });
+    } catch (err) {
+      console.warn('Demo server sync failed:', err.message);
+      alert('演示数据已载入本地，但写入云端失败：' + err.message + '\n刷新后会被云端旧数据覆盖，请先确认后端在运行。');
+      return;
+    }
+  }
+
+  const meta = demoId === 'demo2'
+    ? { scenario: 'plateau_low_score', start_weight_kg: 83.6, current_weight_kg: 82.8, goal_weight_kg: 68.0 }
+    : { scenario: 'success_weight_loss', start_weight_kg: 96.8, current_weight_kg: 78.6, goal_weight_kg: 72.0 };
+  try { await appendStructuredEvent('demo_loaded', { demo_id: demoId, ...meta }); } catch (e) {}
+
+  try { sessionStorage.setItem('slimtrack.demo.pendingChat', demoId); } catch (e) {}
+  toast(demoId === 'demo2' ? 'Demo2 已加载：体重停滞与执行问题场景' : 'Demo 场景已加载：从胖到瘦完整轨迹');
+  showPage('dashboard', true);
+  setTimeout(() => location.reload(), 800);
+}
+
+// reload 之后再补演示对话开场白（热替换时不重载，这段不生效是正常的）。
+function replayPendingDemoChat() {
+  let pending = null;
+  try { pending = sessionStorage.getItem('slimtrack.demo.pendingChat'); } catch (e) {}
+  if (!pending) return;
+  try { sessionStorage.removeItem('slimtrack.demo.pendingChat'); } catch (e) {}
+  setTimeout(() => { try { showDemoLoadedChat(pending); } catch (e) {} }, 260);
 }
 
 function persistData() {
@@ -472,6 +519,9 @@ function getSpeedLabel(idx) {
 }
 
 function getBmiMeta(bmiVal) {
+  // 空数据 / 只填了一半时 BMI 可能是 NaN 或 0；NaN 会让后面三个比较全部为 false，
+  // 直接落到「肥胖」，把没填资料的访客标成肥胖。这里先兜住无效值。
+  if (!Number.isFinite(bmiVal) || bmiVal <= 0) return { label: '待填写', cls: 'neutral' };
   if (bmiVal < 18.5) return { label: '偏瘦', cls: 'neutral' };
   if (bmiVal < 24) return { label: '正常', cls: 'good' };
   if (bmiVal < 28) return { label: '轻度超重', cls: 'warn' };
@@ -655,7 +705,15 @@ function buildUserCautionNotes() {
   const prodPrefs = state.productPreferences || [];
   const exPrefs = state.exercisePreferences || [];
 
-  if (state.cautionNotes) notes.push(state.cautionNotes);
+  // 服务器回传的 caution_notes 可能已含多次同步拼接的历史内容；按分句拆开再做
+  // Set 去重，避免每次保存都把同一段建议重复追加。
+  if (state.cautionNotes) {
+    String(state.cautionNotes)
+      .split(/[；;]/)
+      .map((note) => note.trim())
+      .filter(Boolean)
+      .forEach((note) => notes.push(note));
+  }
   if (bmi >= 28) {
     notes.push('BMI >= 28：运动建议优先低冲击项目，如快走、骑行、游泳、椭圆机；暂缓跑步、跳绳和高跳跃 HIIT。');
   } else if (bmi >= 24) {
@@ -775,16 +833,152 @@ const AUTH_KEY = 'slimtrack.auth';
 
 // Recover identity immediately, not on DOMContentLoaded: getApiUserId() is read
 // while choosing the local-cache key, which can happen before the DOM is ready.
+// 只解 payload 里的 exp，用来在本地判断登录态是否还活着。
+// 不校验签名 —— 真正的校验由后端做，这里只为了避免「显示已登录、接口全 401」。
+function decodeJwtExpMs(token) {
+  try {
+    const part = String(token).split('.')[1];
+    if (!part) return 0;
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const json = JSON.parse(atob(pad));
+    return typeof json.exp === 'number' ? json.exp * 1000 : 0;
+  } catch (e) { return 0; }
+}
+
 let authState = (function () {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && parsed.token && parsed.userId) {
+      const expMs = decodeJwtExpMs(parsed.token);
+      if (expMs && expMs < Date.now()) {
+        // 已过期：当作未登录，并把这个死 token 清掉，别让它冒充登录态。
+        try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+        return { token: '', userId: '', username: '' };
+      }
       return { token: parsed.token, userId: parsed.userId, username: parsed.username || '' };
     }
   } catch (e) { /* 本地数据损坏 → 视为未登录 */ }
   return { token: '', userId: '', username: '' };
 })();
+
+/* ═══════════════════════════════════════
+   THEME + LANGUAGE
+   主题走 [data-theme="dark"] 覆盖 CSS 变量；语言走 data-i18n 字典替换。
+   两者都在 <head> 的首帧脚本里预置，这里负责运行时切换与文案刷新。
+═══════════════════════════════════════ */
+const I18N = {
+  zh: {
+    'nav.dashboard': '概览', 'nav.profile': '档案', 'nav.log': '记录', 'nav.sleep': '睡眠',
+    'nav.diet': '饮食', 'nav.exercise': '运动', 'nav.products': '产品', 'nav.report': '健康报告',
+    'nav.scenarios': '场景', 'nav.login': '登录', 'nav.home': '首页', 'nav.logout': '注销',
+    'theme.toDark': '深色', 'theme.toLight': '浅色', 'lang.toZh': '中文', 'lang.toEn': 'EN',
+    'ob.demoLabel': '或直接看两条完整病例',
+    'ob.welcomeTitle': '你好，欢迎使用',
+    'ob.welcomeSub': 'SlimTrack 是你的智能健康管理伙伴，帮助你科学减重、追踪进度、制定饮食和运动方案。只需 2 分钟完成设置，让我们开始吧！',
+    'ob.startSetup': '开始设置 →',
+    'ob.skip': '已有账号，直接进入',
+    'ob.accountTitle': '登录演示账号',
+    'ob.accountDemo1': '陈明，96.8 → 78.6 kg 完整减重轨迹',
+    'ob.accountDemo2': '李娜，82.8 kg 两个月停滞',
+    'ob.accountNote': '用户名与密码同名。也可以点右上角「登录」注册自己的账号，注册后会预置一份 Demo1 数据。',
+    'ob.demo1Name': '载入 Demo 1 · 陈明',
+    'ob.demo2Name': '载入 Demo 2 · 李娜',
+    'ob.demo2Desc': '82.8 kg 停滞',
+    'auth.demoTitle': '现成演示账号',
+    'auth.demo1': '陈明（成功减重）',
+    'auth.demo2': '李娜（体重停滞）',
+    'auth.demoNote': '用户名和密码同名。新注册账号自动预置一份 Demo1 数据。',
+    'auth.login': '登录', 'auth.register': '注册新账号', 'auth.cancel': '取消',
+    'auth.title': '登录，或先看演示',
+    'auth.sub': '登录后你的记录只归属自己的账号。没有账号直接注册，注册完带你走一遍设置。'
+  },
+  en: {
+    'nav.dashboard': 'Overview', 'nav.profile': 'Profile', 'nav.log': 'Records', 'nav.sleep': 'Sleep',
+    'nav.diet': 'Diet', 'nav.exercise': 'Exercise', 'nav.products': 'Products', 'nav.report': 'Report',
+    'nav.scenarios': 'Scenarios', 'nav.login': 'Sign in', 'nav.home': 'Home', 'nav.logout': 'Sign out',
+    'theme.toDark': 'Dark', 'theme.toLight': 'Light', 'lang.toZh': '中文', 'lang.toEn': 'EN',
+    'ob.demoLabel': 'Or jump straight into two full cases',
+    'ob.welcomeTitle': 'Welcome',
+    'ob.welcomeSub': 'SlimTrack is your health-management partner for losing weight with a plan: track progress, log diet, and follow exercise routines. Setup takes about two minutes.',
+    'ob.startSetup': 'Get started →',
+    'ob.skip': 'I already have an account',
+    'ob.accountTitle': 'Demo accounts',
+    'ob.accountDemo1': 'Chen Ming — 96.8 → 78.6 kg, full weight-loss trajectory',
+    'ob.accountDemo2': 'Li Na — 82.8 kg, two-month plateau',
+    'ob.accountNote': 'Username equals password. You can also register your own account from "Sign in"; it comes preloaded with Demo1 data.',
+    'ob.demo1Name': 'Load Demo 1 · Chen Ming',
+    'ob.demo2Name': 'Load Demo 2 · Li Na',
+    'ob.demo2Desc': '82.8 kg plateau',
+    'auth.demoTitle': 'Demo accounts',
+    'auth.demo1': 'Chen Ming (successful loss)',
+    'auth.demo2': 'Li Na (plateau)',
+    'auth.demoNote': 'Username equals password. A newly registered account is preloaded with Demo1 data.',
+    'auth.login': 'Sign in', 'auth.register': 'Create account', 'auth.cancel': 'Cancel',
+    'auth.title': 'Sign in, or take a look first',
+    'auth.sub': 'Your records stay in your own account. No account yet? Register and you will be walked through setup.'
+  }
+};
+
+function currentLang() {
+  return document.documentElement.getAttribute('data-lang') === 'en' ? 'en' : 'zh';
+}
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+function t(key) {
+  const dict = I18N[currentLang()] || I18N.zh;
+  return dict[key] != null ? dict[key] : (I18N.zh[key] != null ? I18N.zh[key] : key);
+}
+
+function applyTheme(theme, opts) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  if (!(opts && opts.silent)) {
+    try { localStorage.setItem('slimtrack.theme', next); } catch (e) {}
+  }
+  const txt = next === 'dark' ? t('theme.toLight') : t('theme.toDark');
+  // 导航栏和欢迎页各有一组开关，两处都要跟着变
+  document.querySelectorAll('.theme-label').forEach((el) => { el.textContent = txt; });
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.title = next === 'dark' ? 'Switch to light theme' : '切换深色主题';
+}
+
+function toggleTheme() {
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+}
+
+function applyLang(lang, opts) {
+  const next = lang === 'en' ? 'en' : 'zh';
+  document.documentElement.setAttribute('data-lang', next);
+  document.documentElement.setAttribute('lang', next === 'en' ? 'en' : 'zh-CN');
+  if (!(opts && opts.silent)) {
+    try { localStorage.setItem('slimtrack.lang', next); } catch (e) {}
+  }
+  const dict = I18N[next] || I18N.zh;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] != null) el.textContent = dict[key];
+  });
+  // 登录弹窗的标题/副标题没有走 data-i18n（原文案较长且随身份变化），单独刷。
+  const title = document.getElementById('authTitle');
+  if (title) title.textContent = t('auth.title');
+  const sub = document.getElementById('authSub');
+  if (sub) sub.textContent = t('auth.sub');
+  const langTxt = next === 'en' ? '中文' : 'EN';
+  document.querySelectorAll('.lang-label').forEach((el) => { el.textContent = langTxt; });
+  const langBtn = document.getElementById('langToggle');
+  if (langBtn) langBtn.title = next === 'en' ? '切回中文界面' : 'Switch UI to English';
+  // 主题按钮文案本身也是可翻译的
+  applyTheme(currentTheme(), { silent: true });
+  // 最后再刷登录按钮：它的文案取决于「已登录 / 演示身份 / 访客」，不能被静态字典盖掉。
+  try { renderAuthUI(); } catch (e) {}
+}
+
+function toggleLang() {
+  applyLang(currentLang() === 'en' ? 'zh' : 'en');
+}
 
 function loadAuthState() {
   renderAuthUI();
@@ -798,35 +992,91 @@ function persistAuth() {
 function renderAuthUI() {
   const btn = document.getElementById('authBtn');
   if (!btn) return;
+  const demoMode = getDemoFlag();
   if (authState.token) {
-    btn.textContent = `${authState.username || authState.userId} · 退出`;
-    btn.title = '点击退出登录';
+    btn.textContent = t('nav.logout');
+    btn.title = `已登录 ${authState.username || authState.userId}，点击退出并回到欢迎页`;
     btn.onclick = logout;
+  } else if (demoMode) {
+    // 未登录但载入了演示数据：这也是一种「身份」，按钮必须给出口，
+    // 否则看起来像是没登录却已经在用别人数据。
+    btn.textContent = t('nav.logout');
+    btn.title = `当前是演示身份（${demoMode === 'demo2' ? '李娜 · Demo2' : '陈明 · Demo1'}），点击退出回到欢迎页`;
+    btn.onclick = exitDemoSession;
   } else {
-    btn.textContent = '登录';
+    btn.textContent = t('nav.login');
     btn.title = '登录后你的记录归属自己的账号';
     btn.onclick = openAuthDialog;
   }
 }
 
-function openAuthDialog() {
+// 退出演示身份：清掉这份演示数据，回到欢迎页。
+function exitDemoSession() {
+  const title = '退出演示';
+  const msg = '当前浏览的是演示数据，退出后会回到欢迎页（本机这份演示记录会被清掉，云端不受影响）。继续吗？';
+  if (typeof confirm === 'function' && !confirm(msg)) return;
+  setDemoFlag('');
+  try { localStorage.removeItem(storageKey()); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  try { clearAllReportCaches(); } catch (e) {}
+  location.reload();
+}
+
+// 入口页就是登录页。访客只有这一道门，所以它是页面而不是可关的弹窗。
+function showEntryPage() {
+  const onboarding = document.getElementById('onboarding');
+  if (onboarding) onboarding.style.display = 'none';
   const modal = document.getElementById('authModal');
+  if (modal) modal.style.display = 'flex';
+}
+
+function openAuthDialog() {
   const msg = document.getElementById('authMsg');
   if (msg) msg.textContent = '';
-  if (modal) modal.style.display = 'flex';
+  showEntryPage();
   const user = document.getElementById('authUser');
   if (user) user.focus();
 }
 
 function closeAuthDialog() {
+  // 只有已经进站（有登录态或演示身份）才收起入口页；
+  // 否则访客会落在一个四壁皆空的画面上，连登录框都没有。
   const modal = document.getElementById('authModal');
-  if (modal) modal.style.display = 'none';
+  if (modal && (authState.token || getDemoFlag())) modal.style.display = 'none';
   const pass = document.getElementById('authPass');
   if (pass) pass.value = '';
 }
 
 function authHeaders() {
   return authState.token ? { 'Authorization': 'Bearer ' + authState.token } : {};
+}
+
+// 后端 Pydantic 的 422 detail 是数组，直接塞进弹窗会显示 [object Object]。
+// 这里翻译成能看懂的一句话，并顺手提示演示账号怎么登。
+function explainAuthError(data, status, action) {
+  const detail = data && data.detail;
+  if (Array.isArray(detail)) {
+    const fields = detail.map((item) => {
+      const loc = (item.loc || []).join('.');
+      const msg = item.msg || '';
+      if (loc.indexOf('password') !== -1 && /at least/i.test(msg)) {
+        return '密码至少 6 位（demo1 / demo2 这两个演示账号是 5 位，请直接点「登录」）';
+      }
+      if (loc.indexOf('username') !== -1 && /at least/i.test(msg)) {
+        return '用户名至少 3 个字符';
+      }
+      return msg || (loc + ' 不合法');
+    });
+    return fields.join('；');
+  }
+  if (typeof detail === 'string' && detail) {
+    if (/already exists/i.test(detail)) return '这个用户名已经被注册了，换个名字，或者直接点「登录」';
+    if (/invalid credentials/i.test(detail)) return '用户名或密码不对。演示账号是 demo1 / demo1、demo2 / demo2';
+    return detail;
+  }
+  if (status === 401) return '用户名或密码不对。演示账号是 demo1 / demo1、demo2 / demo2';
+  if (status === 409) return '这个用户名已经被注册了';
+  return `请求失败（${status}${action ? ' / ' + action : ''}）`;
 }
 
 async function doAuth(action) {
@@ -850,17 +1100,25 @@ async function doAuth(action) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (msgEl) msgEl.textContent = data.detail || `请求失败（${res.status}）`;
+      if (msgEl) msgEl.textContent = explainAuthError(data, res.status, action);
       return;
     }
     authState = { token: data.access_token, userId: data.user_id, username };
     persistAuth();
-    // 把当前视图存到该账号的缓存 key：否则 reload 后本机没有这个账号的数据，
-    // 会重新走初始设置，再填一遍还会覆盖后端已有档案。
-    persistData();
     closeAuthDialog();
-    if (typeof toast === 'function') toast(`已登录：${username}`);
-    // 账号变了，后续写入要归属新账号；重载让所有视图按新身份初始化。
+    // 注册不再预置 Demo1。新账号可能是空的，需求是「注册完先走一遍设置」，
+    // 让他自己填身高体重目标，比塞一份别人的数据干净。
+    if (action === 'register') {
+      try { sessionStorage.setItem('slimtrack.justRegistered', '1'); } catch (e) {}
+    }
+    if (typeof toast === 'function') {
+      toast(action === 'register'
+        ? `已注册并登录：${username}，接着走一遍设置`
+        : `已登录：${username}`);
+    }
+    // 不要在这里 persistData()：当前视图可能属于上一位用户/默认演示数据，
+    // 写进新账号 key 就成了“登录即继承别人的数据”。重载后由
+    // hydrateAccountData() 从 /api/v2/snapshot 拉取该账号自己的数据。
     setTimeout(() => location.reload(), 600);
   } catch (err) {
     if (msgEl) msgEl.textContent = '网络错误：' + err.message;
@@ -868,16 +1126,26 @@ async function doAuth(action) {
 }
 
 async function logout() {
-  try {
-    if (authState.token) {
+  // 先记下上一位用户的 key，退出时连他那份本地副本一起清掉，
+  // 否则 reload 后又被旧缓存顶回仪表盘，进不了欢迎页。
+  const prevUid = getApiUserId();
+  const prevKey = storageKey();
+  if (authState.token) {
+    try {
       await fetch('/api/v2/auth/logout', { method: 'POST', headers: authHeaders() });
-    }
-  } catch (e) { /* 服务端失败也要清掉本地凭证 */ }
+    } catch (e) { /* 服务端失败也要清掉本地凭证 */ }
+  }
   authState = { token: '', userId: '', username: '' };
   try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
-  renderAuthUI();
-  if (typeof toast === 'function') toast('已退出登录');
-  setTimeout(() => location.reload(), 500);
+  try { localStorage.removeItem(prevKey); } catch (e) {}
+  try { localStorage.removeItem('slimtrack.demo.loaded.' + prevUid); } catch (e) {}
+  // 清掉上一个账号留在本机的报告副本，避免退出后被默认演示身份看到串号内容。
+  try { clearAllReportCaches(); } catch (e) {}
+  // 关键：先把登录页顶到最前面，任何一步失败都不能把用户留在仪表盘上。
+  try { showEntryPage(); } catch (e) {}
+  try { renderAuthUI(); } catch (e) {}
+  try { if (typeof toast === 'function') toast('已退出登录'); } catch (e) {}
+  setTimeout(() => { try { location.reload(); } catch (e) {} }, 500);
 }
 
 function getApiUserId() {
@@ -887,6 +1155,63 @@ function getApiUserId() {
 // 本地缓存按账号分 key：否则登录/切换账号后会看到上一个账号的档案与记录。
 function storageKey() {
   return STORAGE_KEY + '.' + getApiUserId();
+}
+
+// Demo 标记也必须按账号分 key。这个 key 会改变聊天的叙事口吻和本地回答，
+// 全局共用会让 admin 的 Demo1 口吻串到别的账号。
+function demoFlagKey() {
+  return 'slimtrack.demo.loaded.' + getApiUserId();
+}
+
+function getDemoFlag() {
+  try { return localStorage.getItem(demoFlagKey()) || ''; } catch (e) { return ''; }
+}
+
+function setDemoFlag(value) {
+  try {
+    if (value) localStorage.setItem(demoFlagKey(), value);
+    else localStorage.removeItem(demoFlagKey());
+  } catch (e) { /* 隐私模式可能禁用 localStorage */ }
+}
+
+// 登录后以后端为准恢复这个租户的历史。只读本地缓存会让换设备/清缓存后
+// 看起来像“账号没数据”，也会让浏览器缓存成为唯一事实来源。
+async function hydrateAccountData() {
+  if (!authState.token) return false;
+  try {
+    const res = await fetch('/api/v2/snapshot', { headers: authHeaders() });
+    if (res.status === 401) {
+      // token 过期或被服务端吊销。这里必须把本地登录态一起清掉，
+      // 否则界面显示「已登录」而所有接口 401，看起来像账号数据丢了。
+      authState = { token: '', userId: '', username: '' };
+      try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+      try { localStorage.removeItem(storageKey()); } catch (e) {}
+      return false;
+    }
+    if (!res.ok) return false;
+    const payload = await res.json();
+    const data = payload.data || {};
+    const profile = data.profile || {};
+    const hasProfile = !!(profile.name || profile.weight);
+    const hasLogs = (data.weightLog || []).length
+      || Object.keys(data.sleepLog || {}).length
+      || Object.keys(data.dietLog || {}).length;
+    if (!hasProfile && !hasLogs) return false;
+
+    applyProfileSnapshot(profile);
+    applyDataSnapshot({
+      state: {},
+      weightLog: data.weightLog || [],
+      dietLog: data.dietLog || {},
+      waterLog: data.waterLog || {},
+      sleepLog: data.sleepLog || {}
+    }, { syncBackend: false, persist: true, resetReport: false });
+    if (data.demoId) setDemoFlag(data.demoId);
+    return true;
+  } catch (err) {
+    console.warn('Account hydration skipped:', err);
+    return false;
+  }
 }
 
 /* ═══════════════════════════════════════
@@ -907,7 +1232,21 @@ async function openScenarioPicker() {
       list.innerHTML = '<div class="auth-sub">没有可用场景</div>';
       return;
     }
-    list.innerHTML = demos.map((d) => `
+    const localDemos = [
+      { key: 'demo1', title: 'Demo 1 · 陈明（从胖到瘦完整轨迹）',
+        one_liner: '96.8 → 78.6 kg，20 周稳定掉秤；睡眠 7.4h、饮水 2.4L，执行到位。',
+        tags: ['本地', '完整轨迹', '正样本'] },
+      { key: 'demo2', title: 'Demo 2 · 李娜（停滞与执行崩塌）',
+        one_liner: '82.8 kg 卡了 6 周；睡眠 5.5h、饮水 900ml，记录断续。',
+        tags: ['本地', '平台期', '负样本'] }
+    ];
+    const localHtml = localDemos.map((d) => `
+      <div class="scenario-item" onclick="loadScenarioLocal('${d.key}')">
+        <div class="scenario-name">${d.title}</div>
+        <div class="scenario-line">${d.one_liner}</div>
+        <div class="scenario-tags">${d.tags.map((t) => `<span>${t}</span>`).join('')}</div>
+      </div>`).join('');
+    list.innerHTML = localHtml + demos.map((d) => `
       <div class="scenario-item" onclick="loadScenario('${d.id}')">
         <div class="scenario-name">${d.title}</div>
         <div class="scenario-line">${d.one_liner || ''}</div>
@@ -921,6 +1260,11 @@ async function openScenarioPicker() {
 function closeScenarioPicker() {
   const modal = document.getElementById('scenarioModal');
   if (modal) modal.style.display = 'none';
+}
+
+function loadScenarioLocal(which) {
+  closeScenarioPicker();
+  return loadDemoQuick(which);
 }
 
 function applyProfileSnapshot(p) {
@@ -937,6 +1281,19 @@ function applyProfileSnapshot(p) {
   const g = toNum(p.goal_weight); if (g) state.goalWeight = g;
   const a = toNum(p.age); if (a) state.age = a;
   const intake = toNum(p.daily_intake); if (intake) state.manualDailyIntake = intake;
+  const activityMap = { '久坐': 0, '极少': 1, '轻度': 2, '中等活动': 3, '活跃': 4, '非常活跃': 5, '高强度': 6, '中度': 3 };
+  if (p.activity_level && activityMap[p.activity_level] !== undefined) {
+    state.activityIdx = activityMap[p.activity_level];
+  }
+  const weekly = toNum(p.weekly_loss_target);
+  if (weekly !== null) {
+    state.speedIdx = weekly <= 0.25 ? 0 : weekly <= 0.4 ? 1 : weekly <= 0.6 ? 2 : weekly <= 0.8 ? 3 : 4;
+  }
+  const waterGoal = toNum(p.water_goal_ml); if (waterGoal) state.waterGoal = waterGoal;
+  if (g) {
+    state.hasOldGoal = true;
+    state.hasManualGoalOverride = true;
+  }
   if (Array.isArray(p.exercise_preferences)) state.exercisePreferences = p.exercise_preferences;
   if (Array.isArray(p.product_preferences)) state.productPreferences = p.product_preferences;
   if (p.dietary_preferences) state.dietaryPreferences = p.dietary_preferences;
@@ -953,10 +1310,11 @@ function applyProfileSnapshot(p) {
 async function loadScenario(demoId) {
   if (!confirm('加载场景会覆盖当前账号的饮食 / 睡眠 / 记录数据，确定继续？')) return;
   try {
-    const res = await fetch(`/api/v1/demos/${demoId}/load`, {
+    const useV2 = !!authState.token;
+    const res = await fetch(useV2 ? `/api/v2/demos/${demoId}/load` : `/api/v1/demos/${demoId}/load`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: getApiUserId(), confirm: true })
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(useV2 ? { confirm: true } : { user_id: getApiUserId(), confirm: true })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -966,7 +1324,9 @@ async function loadScenario(demoId) {
     const loaded = await res.json();
     // 把画像同步到本地视图，聊天和报告就能立刻用上新数据
     try {
-      const p = await fetch(`/profile/${encodeURIComponent(getApiUserId())}`).then((r) => r.json());
+      const p = await fetch(useV2 ? '/api/v2/profile' : `/profile/${encodeURIComponent(getApiUserId())}`, {
+        headers: authHeaders()
+      }).then((r) => r.json());
       applyProfileSnapshot(p.profile);
       persistData();
     } catch (e) { /* 画像同步失败不影响场景本身 */ }
@@ -980,9 +1340,10 @@ async function loadScenario(demoId) {
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', loadAuthState);
+  document.addEventListener('DOMContentLoaded', () => { loadAuthState(); replayPendingDemoChat(); });
 } else {
   loadAuthState();
+  replayPendingDemoChat();
 }
 
 function buildIsoFromLocalDate(dateStr) {
@@ -1003,7 +1364,6 @@ function notifySyncFailure(label) {
 
 async function appendStructuredEvent(eventType, payload, options = {}) {
   const body = {
-    user_id: options.userId || getApiUserId(),
     event_type: eventType,
     event_time: options.eventTime || new Date().toISOString(),
     source: options.source || 'frontend',
@@ -1011,10 +1371,12 @@ async function appendStructuredEvent(eventType, payload, options = {}) {
   };
   if (options.confidence !== undefined) body.confidence = options.confidence;
   if (options.warnings) body.warnings = options.warnings;
+  const useV2 = !!authState.token;
+  if (!useV2) body.user_id = options.userId || getApiUserId();
   try {
-    const res = await fetch('/api/v1/users/events', {
+    const res = await fetch(useV2 ? '/api/v2/events' : '/api/v1/users/events', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1026,17 +1388,19 @@ async function appendStructuredEvent(eventType, payload, options = {}) {
 
 async function syncSleepToBackend(date, hours, quality, bedTime, wakeTime) {
   try {
-    const res = await fetch('/sleep-log', {
+    const useV2 = !!authState.token;
+    const body = {
+      date: date,
+      sleep_hours: hours,
+      quality: quality || '',
+      bed_time: bedTime || '',
+      wake_time: wakeTime || ''
+    };
+    if (!useV2) body.user_id = getApiUserId();
+    const res = await fetch(useV2 ? '/api/v2/sleep-log' : '/sleep-log', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: getApiUserId(),
-        date: date,
-        sleep_hours: hours,
-        quality: quality || '',
-        bed_time: bedTime || '',
-        wake_time: wakeTime || ''
-      })
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
@@ -1051,14 +1415,22 @@ async function syncFoodDislikesToBackend() {
   // the backend and the old entry keeps influencing AI advice.
   const items = raw.split(/[,，、;；\n]+/).map(s => s.trim()).filter(Boolean);
   try {
-    const res = await fetch('/api/v1/users/dietary-preferences', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: getApiUserId(),
-        food_dislikes: items.map(food => ({ food, substitute: '', reason: '' }))
-      })
-    });
+    const useV2 = !!authState.token;
+    const headers = { 'Content-Type': 'application/json', ...authHeaders() };
+    const res = useV2
+      ? await fetch('/api/v2/profile', {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ data: { food_dislikes: items } })
+        })
+      : await fetch('/api/v1/users/dietary-preferences', {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({
+            user_id: getApiUserId(),
+            food_dislikes: items.map(food => ({ food, substitute: '', reason: '' }))
+          })
+        });
     if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
     console.warn('Food dislikes sync skipped:', err);
@@ -1068,16 +1440,18 @@ async function syncFoodDislikesToBackend() {
 
 async function syncNutritionToBackend(date, mealType, foods, waterMl) {
   try {
-    const res = await fetch('/nutrition-log', {
+    const useV2 = !!authState.token;
+    const body = {
+      date: date,
+      meal_type: mealType,
+      foods: foods,
+      water_ml: waterMl || 0
+    };
+    if (!useV2) body.user_id = getApiUserId();
+    const res = await fetch(useV2 ? '/api/v2/nutrition-log' : '/nutrition-log', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: getApiUserId(),
-        date: date,
-        meal_type: mealType,
-        foods: foods,
-        water_ml: waterMl || 0
-      })
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(body)
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
   } catch (err) {
@@ -1087,6 +1461,12 @@ async function syncNutritionToBackend(date, mealType, foods, waterMl) {
 }
 
 function syncStructuredProfileSections() {
+  // 登录态走 v2：身份从 token 推导，不再把 user_id 交给客户端拼。
+  // 三个 v1 分节接口是未登录/default 演示态的兼容路径。
+  if (authState.token) {
+    syncProfileToBackend({ silent: true });
+    return;
+  }
   const payload = getCurrentProfilePayload();
   Promise.all([
     fetch('/api/v1/users/profile', {
@@ -1146,9 +1526,38 @@ function resetReportView() {
   const bar = document.getElementById('rpt_progress_bar');
   if (bar) bar.style.width = '0%';
   setAiReportState(false);
+  setReportStaleBanner(false);
   const statusEl = document.getElementById('reportGenStatus');
   if (statusEl) statusEl.textContent = '深度服务不可用时会自动使用本地专属版';
   updateReportButtons('initial');
+}
+
+// 进入报告页 / 刷新后：只读恢复当天已有报告；任何分支都不调用生成接口。
+function restoreReportView() {
+  // 先用当前数据重建普通报告基底：签名里的 baseReportContext 读取报告页 DOM 文本，
+  // 必须在算签名之前渲染，否则会把“数据没变”误判成过期。
+  renderBaseReport({ reveal: false });
+  const baseCtx = buildBaseReportContext();
+  const userCtx = buildUserContext();
+  const signature = getCurrentReportCacheSignature(baseCtx, userCtx);
+  const cache = loadCachedAiReport(signature);
+
+  if (!cache) {
+    resetReportView();
+    return;
+  }
+
+  applyEnhancedReportToBase(cache.reportText);
+  revealReportContent();
+  setReportSource('llm', !!cache.fallbackUsed);
+  setReportStaleBanner(!!cache.stale);
+  updateReportButtons(cache.fallbackUsed ? 'llm_fallback' : 'llm_ready', !!cache.fallbackUsed);
+  const statusEl = document.getElementById('reportGenStatus');
+  if (statusEl) {
+    statusEl.textContent = cache.stale
+      ? '数据已变更，建议重新生成下方报告'
+      : '当前展示今日专属报告';
+  }
 }
 
 function refreshAllDerivedUI(options = {}) {
@@ -1160,6 +1569,7 @@ function refreshAllDerivedUI(options = {}) {
   renderLog();
   if (window.logInited) updateLogChart();
   rebuildPredChart();
+  if (window.sleepInited) refreshSleepView();
   if (options.resetReport !== false) resetReportView();
   if (options.persist !== false) persistData();
   if (options.syncBackend) queueProfileSync();
@@ -1223,8 +1633,14 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('dash_weekly_loss').innerHTML = `${weeklyLoss.value > 0 ? '-' : weeklyLoss.value < 0 ? '+' : ''}${Math.abs(weeklyLoss.value).toFixed(1)}<span class="unit">kg</span>`;
   document.getElementById('dash_weekly_sub').textContent = weeklyLoss.text;
   document.getElementById('dash_weekly_sub').className = `metric-sub ${weeklyLoss.cls}`;
-  document.getElementById('dash_intake').innerHTML = `${actualKcal.toLocaleString()}<span class="unit">kcal</span>`;
-  document.getElementById('dash_intake_sub').textContent = `今日已摄入 ${actualKcal.toLocaleString()} kcal，目标 ${intake.toLocaleString()} kcal`;
+  // 这张卡的标签是「建议摄入」，主数字必须是建议值 intake；
+  // 之前写成了 actualKcal，于是新建账号时出现「建议摄入 0 kcal」这种自相矛盾的读数。
+  document.getElementById('dash_intake').innerHTML = intake > 0
+    ? `${intake.toLocaleString()}<span class="unit">kcal</span>`
+    : `—<span class="unit">kcal</span>`;
+  document.getElementById('dash_intake_sub').textContent = intake > 0
+    ? `今日已摄入 ${actualKcal.toLocaleString()} kcal`
+    : '填写档案后生成建议摄入';
   document.getElementById('dash_deficit').innerHTML = `${dailyDeficit.toLocaleString()}<span class="unit">kcal</span>`;
   document.getElementById('dash_deficit_sub').textContent = dailyDeficit >= 700 ? '节奏偏快，注意恢复' : dailyDeficit >= 400 ? '节奏稳妥' : '更容易长期坚持';
   document.getElementById('dash_deficit_sub').className = `metric-sub ${dailyDeficit >= 700 ? 'warn' : 'good'}`;
@@ -1232,7 +1648,7 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('dash_bmi_sub').className = `metric-sub ${bmiMeta.cls}`;
 
   document.getElementById('cal_intake').textContent = actualKcal.toLocaleString();
-  document.getElementById('cal_target').textContent = tdee.toLocaleString();
+  document.getElementById('cal_target').textContent = intake.toLocaleString();
   document.getElementById('cal_deficit').textContent = remaining.toLocaleString();
 
   // Progress bars - actual vs target
@@ -1257,7 +1673,8 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('diet_lunch_kcal').textContent = Math.round(actualKcal * 0.4).toLocaleString();
   document.getElementById('diet_dinner_kcal').textContent = Math.round(actualKcal * 0.3).toLocaleString();
   document.getElementById('diet_total_kcal').textContent = actualKcal.toLocaleString();
-  document.getElementById('diet_deficit_text').textContent = `赤字 -${dailyDeficit.toLocaleString()} kcal · 已摄入 ${actualKcal.toLocaleString()} kcal`;
+  // 「赤字」本身是正的缺口，前面再挂负号会变成「赤字 -1,239」这种读不通的表述。
+  document.getElementById('diet_deficit_text').textContent = `计划赤字 ${dailyDeficit.toLocaleString()} kcal · 今日已摄入 ${actualKcal.toLocaleString()} kcal`;
 
   document.getElementById('macro_protein_g').textContent = `${actualProtein}g / ${proteinTargetG}g`;
   document.getElementById('macro_protein_kcal').textContent = `= ${Math.round(actualProtein * 4)} kcal`;
@@ -1326,6 +1743,9 @@ function syncProfileForm() {
   document.getElementById('p_dietary').value = state.dietaryPreferences || '';
   document.getElementById('p_fav_foods').value = state.favoriteFoods || '';
   document.getElementById('p_food_dislikes').value = state.foodDislikes || '';
+  // 目标体重输入框已经写进 state.goalWeight，滑块和下面那行提示必须跟着走，
+  // 否则档案里明明是 79.2 kg，页面还写着「目标体重：待填写」。
+  if (typeof syncPGoalSlider === 'function') syncPGoalSlider();
   setCheckedValuesInProfileGroup('运动喜好', state.exercisePreferences);
   setCheckedValuesInProfileGroup('代餐/食品喜好', state.productPreferences);
   autoSuggestProfileGoal();
@@ -1436,7 +1856,8 @@ function getCurrentProfilePayload() {
     product_preferences: [...state.productPreferences],
     dietary_preferences: state.dietaryPreferences,
     favorite_foods: state.favoriteFoods,
-    caution_notes: buildUserCautionNotes()
+    caution_notes: buildUserCautionNotes(),
+    demo_scenario: getDemoFlag()
   };
 }
 
@@ -1555,6 +1976,14 @@ function skipOnboarding() {
   onboardingResetOnFinish = false;
   onboardingDraftSnapshot = null;
   suppressOnboardingPersist = false;
+  // 没有任何身体数据时直接进仪表盘会是一屏「—」。这里用 Demo1 顶上，
+  // 并明确标成演示身份——右上角会显示「注销」，用户随时能退回欢迎页。
+  const hasBody = Number.isFinite(Number(state.weight)) && Number(state.weight) > 0;
+  if (!hasBody && weightLog.length === 0) {
+    applyDataSnapshot(getDemoScenarioData(), { syncBackend: false, resetReport: false, persist: false });
+    setDemoFlag('demo1');
+    try { renderAuthUI(); } catch (e) {}
+  }
   persistData();
 }
 
@@ -1600,6 +2029,7 @@ function clearWeightRecords() {
 function clearDailyTrackingData() {
   waterLog = {};
   dietLog = {};
+  sleepLog = {};
 }
 
 function clearChatMessages() {
@@ -1609,7 +2039,8 @@ function clearChatMessages() {
 
 function clearTransientLocalState(options = {}) {
   clearCachedAiReport();
-  localStorage.removeItem('slimtrack.demo.loaded');
+  setDemoFlag('');
+
   if (options.clearChatLayout) {
     localStorage.removeItem('slimtrack.chat.width');
     localStorage.removeItem('slimtrack.chat.height');
@@ -1738,14 +2169,41 @@ function cycleObGoalMode() {
 
 /* ─── PAGE NAV ─── */
 const pages = ['dashboard','profile','log','sleep','diet','exercise','products','report'];
-function showPage(id) {
-  pages.forEach(p => document.getElementById(p).classList.toggle('active', p === id));
+
+function currentPageStorageKey() {
+  return 'slimtrack.current.page.' + getApiUserId();
+}
+
+function savedCurrentPage() {
+  try {
+    const saved = localStorage.getItem(currentPageStorageKey());
+    return pages.includes(saved) ? saved : 'dashboard';
+  } catch (e) {
+    return 'dashboard';
+  }
+}
+
+function showPage(id, persist = true, animate = null) {
+  if (!pages.includes(id)) id = 'dashboard';
+  // animate 缺省时跟随 persist：内联 onclick（用户主动切页）播动画；
+  // 刷新恢复路径显式传 false，不播进入动画、不产生跳动。
+  if (animate === null) animate = persist;
+  pages.forEach(p => {
+    const el = document.getElementById(p);
+    if (!el) return;
+    el.classList.toggle('active', p === id);
+    el.classList.toggle('anim-in', animate && p === id);
+  });
   document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active', pages[i] === id));
-  document.querySelectorAll('.bn-item').forEach((b,i) => b.classList.toggle('active', ['dashboard','log','sleep','diet','exercise','report'][i] === id));
+  document.querySelectorAll('.bn-item').forEach((b,i) => b.classList.toggle('active', ['dashboard','log','sleep','diet','exercise','profile','report'][i] === id));
   if (id === 'log' && !window.logInited) { initLogChart(); window.logInited = true; }
   if (id === 'sleep' && !window.sleepInited) { initSleepPage(); window.sleepInited = true; }
   if (id === 'diet' && !window.dietInited) { initMacroChart(); window.dietInited = true; }
   if (id === 'exercise' && !window.exInited) { initExChart(); window.exInited = true; }
+  if (id === 'report') { refreshReportQueueStatus(); restoreReportView(); }
+  if (persist) {
+    try { localStorage.setItem(currentPageStorageKey(), id); } catch (e) {}
+  }
 }
 
 /* ─── SLEEP PAGE ─── */
@@ -1838,9 +2296,25 @@ function renderSleepHistory() {
   }).join('');
 }
 
+function refreshSleepView() {
+  const today = getTodayLocalDate();
+  const todaySleep = sleepLog[today];
+  if (todaySleep) {
+    if (todaySleep.bed_time) document.getElementById('sleep_bed_time').value = todaySleep.bed_time;
+    if (todaySleep.wake_time) document.getElementById('sleep_wake_time').value = todaySleep.wake_time;
+    document.getElementById('sleep_hours_slider').value = todaySleep.hours || 8;
+    selectSleepQuality(todaySleep.quality || 'good');
+    updateSleepHoursLabel();
+  }
+  renderSleepHistory();
+  initSleepTrendChart();
+}
+
 function initSleepStageChart() {
   const canvas = document.getElementById('sleepStageChart');
   if (!canvas || !window.Chart) return;
+  // 同一 canvas 重复 new Chart 会抛 "Canvas is already in use"，先销毁旧实例
+  if (window.sleepStageChartInst) { try { window.sleepStageChartInst.destroy(); } catch (e) {} }
   const ctx = canvas.getContext('2d');
 
   // Generate fake sleep stages data (22:00 - 07:00, every 15 min)
@@ -1860,10 +2334,10 @@ function initSleepStageChart() {
   }
   stages.forEach(s => {
     data.push(s);
-    colors.push(['#60a5fa','#34d399','#fbbf24','#92400e'][s]);
+    colors.push(['#fbbf24','#a5b4fc','#60a5fa','#2563eb'][s]);
   });
 
-  new Chart(ctx, {
+  window.sleepStageChartInst = new Chart(ctx, {
     type: 'bar',
     data: {
       labels: labels.slice(0, data.length),
@@ -1898,14 +2372,15 @@ function initSleepTrendChart() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().slice(0, 10);
+    const dateStr = formatLocalDate(d);
     labels.push(dateStr.slice(5)); // MM-DD
     const entry = sleepLog[dateStr];
     data.push(entry ? entry.hours : 0);
     targetLine.push(8);
   }
 
-  new Chart(ctx, {
+  if (window.sleepTrendChartInst) window.sleepTrendChartInst.destroy();
+  window.sleepTrendChartInst = new Chart(ctx, {
     type: 'line',
     data: {
       labels,
@@ -1923,7 +2398,7 @@ function initSleepTrendChart() {
         {
           label: '推荐目标',
           data: targetLine,
-          borderColor: '#22c55e',
+          borderColor: '#38bdf8',
           borderDash: [6, 4],
           pointRadius: 0,
           fill: false,
@@ -1943,7 +2418,7 @@ function initSleepTrendChart() {
 }
 
 /* ─── TOAST ─── */
-let toastTimer = null;
+var toastTimer = null;
 function toast(msg) {
   const el = document.getElementById('toastEl');
   if (!el) return;
@@ -2029,34 +2504,73 @@ function saveProfile() {
 }
 
 /* ─── UPDATE HERO ─── */
+function renderEmptyHero() {
+  document.getElementById('heroGreeting').textContent = getGreeting() + '欢迎开始设置 👋';
+  document.getElementById('heroLost').textContent = '—';
+  document.getElementById('heroLeft').textContent = '—';
+  document.getElementById('h_cw').textContent = '—';
+  document.getElementById('h_gw').textContent = '—';
+  document.getElementById('h_bmi').textContent = '—';
+  document.getElementById('h_eta').textContent = '—';
+  document.getElementById('heroDay').textContent = '—';
+  document.getElementById('dash_bmi').textContent = '—';
+  // 空档案时五个里程碑一起清成「—」，不要漏掉某格留下 demo 数值。
+  ['ms_start','ms_q1','ms_q2','ms_q3','ms_gw'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '—';
+  });
+  ['ms_start','ms_q1','ms_q2','ms_q3','ms_gw'].forEach(function (id) {
+    const dot = document.getElementById(`${id}_dot`);
+    if (dot) { dot.className = 'm-dot future'; dot.textContent = '○'; }
+  });
+  document.getElementById('navAvatar').textContent = 'ST';
+  document.getElementById('reportAvatar').textContent = 'ST';
+  document.getElementById('reportName').textContent = '你的健康报告';
+  document.getElementById('bmi_label').textContent = '待填写';
+  document.getElementById('bmiNeedle').style.left = '50%';
+}
+
 function updateHeroFromState() {
   if (state.isEmptyProfile) {
-    document.getElementById('heroGreeting').textContent = getGreeting() + '欢迎开始设置 👋';
-    document.getElementById('heroLost').textContent = '—';
-    document.getElementById('heroLeft').textContent = '—';
-    document.getElementById('h_cw').textContent = '—';
-    document.getElementById('h_gw').textContent = '—';
-    document.getElementById('h_bmi').textContent = '—';
-    document.getElementById('h_eta').textContent = '—';
-    document.getElementById('dash_bmi').textContent = '—';
-    document.getElementById('ms_cw').textContent = '—';
-    document.getElementById('ms_gw').textContent = '—';
-    document.getElementById('navAvatar').textContent = 'ST';
-    document.getElementById('reportAvatar').textContent = 'ST';
-    document.getElementById('reportName').textContent = '你的健康报告';
-    document.getElementById('bmi_label').textContent = '待填写';
-    document.getElementById('bmiNeedle').style.left = '50%';
+    renderEmptyHero();
     return;
   }
-  const currentWeight = getCurrentWeight();
-  const startWeight = getStartWeight();
+  const currentWeight = Number(getCurrentWeight());
+  const startWeight = Number(getStartWeight());
+  const goalWeight = Number(state.goalWeight);
+  const height = Number(state.height);
+  if (!Number.isFinite(currentWeight) || currentWeight <= 0
+      || !Number.isFinite(startWeight) || startWeight <= 0
+      || !Number.isFinite(goalWeight) || goalWeight <= 0
+      || !Number.isFinite(height) || height <= 0) {
+    renderEmptyHero();
+    return;
+  }
   const weeklyLoss = getWeeklyLossTarget();
-  const bmi = (currentWeight / ((state.height/100)**2)).toFixed(1);
+  const bmi = (currentWeight / ((height/100)**2)).toFixed(1);
   const lost = (startWeight - currentWeight).toFixed(1);
-  const left = (currentWeight - state.goalWeight).toFixed(1);
+  const left = (currentWeight - goalWeight).toFixed(1);
   const weeksLeft = Math.max(0, left) / weeklyLoss;
   const eta = new Date(); eta.setDate(eta.getDate() + weeksLeft*7);
-  const etaStr = (eta.getMonth()+1) + '/' + eta.getDate();
+  const etaYear = eta.getFullYear();
+  // 没有任何体重记录时不该给出达标日期：那只是拿「目标 ÷ 默认速度」硬推出来的，
+  // 会把 110→79.2 算成 2029 年达标，看着像系统坏了。
+  const etaStr = weightLog.length === 0
+    ? '—'
+    : (etaYear === new Date().getFullYear()
+        ? `${eta.getMonth()+1}/${eta.getDate()}`
+        : `${etaYear}/${eta.getMonth()+1}/${eta.getDate()}`);
+
+  // 有档案就算已经开始，哪怕还没称过体重也应该是第 1 天，不能显示「第 — 天」。
+  const firstDate = weightLog[0] && weightLog[0].date;
+  let dayCount = 1;
+  if (firstDate) {
+    const start = new Date(`${firstDate}T00:00:00`);
+    const today = new Date(`${getTodayLocalDate()}T00:00:00`);
+    const diff = Math.floor((today - start) / 86400000);
+    if (Number.isFinite(diff)) dayCount = Math.max(1, diff + 1);
+  }
+  document.getElementById('heroDay').textContent = dayCount;
 
   document.getElementById('heroGreeting').textContent = getGreeting() + state.name + ' 👋';
   document.getElementById('heroLost').textContent = Math.max(0, lost);
@@ -2066,8 +2580,36 @@ function updateHeroFromState() {
   document.getElementById('h_bmi').textContent = bmi;
   document.getElementById('h_eta').textContent = etaStr;
   document.getElementById('dash_bmi').textContent = bmi;
-  document.getElementById('ms_cw').textContent = currentWeight.toFixed(1);
   document.getElementById('ms_gw').textContent = state.goalWeight.toFixed(1);
+
+  const span = Math.max(0.1, startWeight - state.goalWeight);
+  const q1 = startWeight - span * 0.25;
+  const q2 = startWeight - span * 0.5;
+  const q3 = startWeight - span * 0.75;
+  // 里程碑按 0/25/50/75/100 排，是否到达用圆点状态表示；
+  // 之前把「当前」单独塞成一格，进度 0% 时它反而排在 25% 之后，读起来像已经超额。
+  const marks = [
+    ['start', startWeight, true],
+    ['q1', q1, currentWeight <= q1],
+    ['q2', q2, currentWeight <= q2],
+    ['q3', q3, currentWeight <= q3],
+    ['gw', state.goalWeight, currentWeight <= state.goalWeight]
+  ];
+  marks.forEach(([id, value, reached]) => {
+    const weightEl = document.getElementById(`ms_${id}`);
+    const dotEl = document.getElementById(`ms_${id}_dot`);
+    if (weightEl) weightEl.textContent = value.toFixed(1);
+    if (dotEl) {
+      dotEl.className = `m-dot ${reached ? 'done' : 'future'}`;
+      dotEl.textContent = reached ? '✓' : '○';
+    }
+  });
+  // 第一个还没到达的节点就是「当前所处阶段」，只标这一个，避免多点抢焦点。
+  const nextMark = marks.find(([, , reached]) => !reached);
+  if (nextMark) {
+    const dotEl = document.getElementById(`ms_${nextMark[0]}_dot`);
+    if (dotEl) { dotEl.className = 'm-dot now'; dotEl.textContent = '●'; }
+  }
   document.getElementById('navAvatar').textContent = state.name.slice(0,2).toUpperCase();
   document.getElementById('reportAvatar').textContent = state.name.slice(0,2).toUpperCase();
   document.getElementById('reportName').textContent = state.name + ' 的健康报告';
@@ -2120,7 +2662,7 @@ function editWeight(dateStr) {
   const span = document.getElementById('lw_' + dateStr);
   const currentVal = entry.w.toFixed(1);
   span.innerHTML = `<input class="weight-edit-input" type="number" step="0.1" value="${currentVal}" style="width:70px;padding:4px 8px;border:1.5px solid var(--blue);border-radius:6px;font-size:14px;text-align:center;font-family:'Outfit',sans-serif;outline:none;">
-    <button onclick="saveWeight('${dateStr}')" style="background:none;border:none;cursor:pointer;padding:2px 6px;color:var(--green);font-size:13px;">✓</button>
+    <button onclick="saveWeight('${dateStr}')" style="background:none;border:none;cursor:pointer;padding:2px 6px;color:var(--blue-mid);font-size:13px;">✓</button>
     <button onclick="renderLog()" style="background:none;border:none;cursor:pointer;padding:2px 6px;color:var(--red);font-size:13px;">✕</button>`;
   const inp = span.querySelector('input');
   inp.focus();
@@ -2150,6 +2692,7 @@ function deleteWeight(dateStr) {
   if (idx === -1) return;
   weightLog.splice(idx, 1);
   if (weightLog.length > 0) state.weight = weightLog[weightLog.length - 1].w;
+  else state.weight = null;
   refreshAfterWeightChange();
   appendStructuredEvent('weight_deleted', {
     date: dateStr,
@@ -2288,6 +2831,7 @@ function rebuildPredChart() {
 /* ─── LOG CHART ─── */
 let logChartInst = null;
 function initLogChart() {
+  if (logChartInst) { try { logChartInst.destroy(); } catch (e) {} }
   const logScale = getWeightChartScale(weightLog.map(r => r.w));
   logChartInst = new Chart(document.getElementById('logChart'), {
     type:'line',
@@ -2325,7 +2869,8 @@ function updateLogChart() {
 function initMacroChart() {
   const macroChartEl = document.getElementById('macroChart');
   if (!macroChartEl) return;
-  new Chart(macroChartEl, {
+  if (window.macroChartInst) { try { window.macroChartInst.destroy(); } catch (e) {} }
+  window.macroChartInst = new Chart(macroChartEl, {
     type:'doughnut',
     data:{ labels:['蛋白质 30%','碳水 40%','脂肪 30%'], datasets:[{ data:[30,40,30], backgroundColor:['#3B82F6','#F59E0B','#38BDF8'], borderWidth:0, hoverOffset:6 }] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, cutout:'68%' }
@@ -2334,7 +2879,8 @@ function initMacroChart() {
 
 /* ─── EXERCISE CHART ─── */
 function initExChart() {
-  new Chart(document.getElementById('exChart'), {
+  if (window.exChartInst) { try { window.exChartInst.destroy(); } catch (e) {} }
+  window.exChartInst = new Chart(document.getElementById('exChart'), {
     type:'bar',
     data:{
       labels:['周一','周二','周三','周四','周五','周六','周日'],
@@ -2509,51 +3055,50 @@ function getCurrentReportCacheSignature(baseReportContext = '', userContext = ''
 
 function loadCachedAiReport(signature) {
   try {
-    const raw = localStorage.getItem(REPORT_CACHE_KEY);
+    const scoped = localStorage.getItem(reportCacheKey());
+    const raw = scoped || (getApiUserId() === 'default' ? localStorage.getItem(REPORT_CACHE_KEY) : null);
     if (!raw) return null;
     const cache = JSON.parse(raw);
-    if (!cache || cache.signature !== signature || !cache.savedAt) return null;
-    if ((Date.now() - cache.savedAt) > REPORT_CACHE_TTL_MS) return null;
-    if (!cache.reportText) return null;
+    if (!cache || !cache.savedAt || !cache.reportText) return null;
+    // 只保留当天生成的报告；跨天视为无缓存，回到生成引导页（不会自动 POST）。
+    if (cache.savedDate !== getTodayLocalDate()) return null;
+    // 签名不一致不丢弃旧报告：仍展示当日旧报告，但打 stale 标记提示数据已变更。
+    cache.stale = cache.signature !== signature;
     return cache;
   } catch {
     return null;
   }
 }
 
-function saveCachedAiReport(signature, reportText, fallbackUsed = false) {
+function saveCachedAiReport(signature, reportText, fallbackUsed = false, reportId = '') {
   const payload = {
     signature,
     reportText,
     fallbackUsed,
+    reportId: reportId || '',
+    savedDate: getTodayLocalDate(),
     savedAt: Date.now()
   };
-  localStorage.setItem(REPORT_CACHE_KEY, JSON.stringify(payload));
+  localStorage.setItem(reportCacheKey(), JSON.stringify(payload));
 }
 
 function clearCachedAiReport() {
-  localStorage.removeItem(REPORT_CACHE_KEY);
+  localStorage.removeItem(reportCacheKey());
+  if (getApiUserId() === 'default') localStorage.removeItem(REPORT_CACHE_KEY);
 }
 
-function getCachedAiReportRemainingMs(signature) {
-  const cache = loadCachedAiReport(signature);
-  if (!cache) return 0;
-  return Math.max(0, REPORT_CACHE_TTL_MS - (Date.now() - cache.savedAt));
+function clearAllReportCaches() {
+  // 退出登录 / 切换账号时清掉所有账号的本地报告副本，避免上一个账号的报告串号展示。
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k === REPORT_CACHE_KEY || k.startsWith(REPORT_CACHE_KEY + '.'))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch (e) {}
 }
 
-function formatCacheRemaining(ms) {
-  return Math.max(1, Math.ceil(ms / 1000)) + '秒';
-}
-
-function scheduleReportCacheRefresh(signature) {
-  clearTimeout(reportCacheTimer);
-  const remaining = getCachedAiReportRemainingMs(signature);
-  if (!remaining) return;
-  reportCacheTimer = setTimeout(() => {
-    updateReportButtons('initial');
-    const statusEl = document.getElementById('reportGenStatus');
-    if (statusEl) statusEl.textContent = '专属报告缓存已过期，可重新生成';
-  }, remaining + 200);
+function setReportStaleBanner(show) {
+  const el = document.getElementById('reportStaleBanner');
+  if (el) el.style.display = show ? 'flex' : 'none';
 }
 
 function setReportSource(mode, fallbackUsed = false) {
@@ -2591,8 +3136,7 @@ function updateReportButtons(mode = 'initial', fallbackUsed = false) {
   }
 
   const signature = getCurrentReportCacheSignature(buildBaseReportContext(), buildUserContext());
-  const hasValidCache = !!loadCachedAiReport(signature);
-  scheduleReportCacheRefresh(signature);
+  const hasCache = !!loadCachedAiReport(signature);
 
   if (mode === 'llm_ready') {
     primaryBtn.textContent = '查看你的专属报告';
@@ -2611,14 +3155,14 @@ function updateReportButtons(mode = 'initial', fallbackUsed = false) {
   }
 
   if (mode === 'local_ready') {
-    primaryBtn.textContent = hasValidCache ? '查看你的专属报告' : '生成专属报告';
+    primaryBtn.textContent = hasCache ? '查看你的专属报告' : '生成专属报告';
     primaryBtn.onclick = () => generateReport('llm');
     secondaryBtn.textContent = '查看普通报告';
     secondaryBtn.onclick = () => viewCurrentReport();
     return;
   }
 
-  primaryBtn.textContent = hasValidCache ? '查看你的专属报告' : '生成专属报告';
+  primaryBtn.textContent = hasCache ? '查看你的专属报告' : '生成专属报告';
   primaryBtn.onclick = () => generateReport('llm');
   secondaryBtn.textContent = '生成普通报告';
   secondaryBtn.onclick = () => generateReport('local');
@@ -2651,7 +3195,7 @@ function buildLocalDeepReportText(errorMessage = '') {
   const todayTotals = getTodayNutritionTotals();
   const proteinGap = Math.max(0, Math.round((targets.protein - todayTotals.protein) * 10) / 10);
   const waterPct = targets.water ? Math.round(todayTotals.water / targets.water * 100) : 0;
-  const demoMode = localStorage.getItem('slimtrack.demo.loaded');
+  const demoMode = getDemoFlag();
   const isDemo = demoMode === 'true' || demoMode === 'demo1' || demoMode === 'demo2';
   const isDemo2 = demoMode === 'demo2';
   const productPrefs = (state.productPreferences || []).slice(0, 4);
@@ -2703,7 +3247,7 @@ function buildBaseReportContext() {
   return `【普通报告基底，请保持同等信息密度并优化表达，不要遗漏关键事实】
 报告标题：${getPlainTextById('reportName')}
 综合评分：${getPlainTextById('scoreNum')}；评分结论：${getPlainTextById('scoreTitle')}；说明：${getPlainTextById('scoreText')}
-本月减重：${getPlainTextById('rpt_lost')}（${getPlainTextById('rpt_lost_sub')}）
+累计减重：${getPlainTextById('rpt_lost')}（${getPlainTextById('rpt_lost_sub')}）
 当前 BMI：${getPlainTextById('rpt_bmi')}（${getPlainTextById('rpt_bmi_sub')}）
 记录次数：${getPlainTextById('rpt_days')}
 预计还需：${getPlainTextById('rpt_weeks')}（${getPlainTextById('rpt_weeks_sub')}）
@@ -2902,7 +3446,7 @@ function getDefaultReportActionCards() {
     },
     {
       icon: '😴',
-      background: '#DCFCE7',
+      background: '#eaf3ff',
       title: '稳定称重和水分',
       text: '每天早起空腹称重；基础饮水 1500–1700ml，运动或天气热再提高到约 2000–2400ml；单日 1–2kg 波动先看水分和盐分。'
     }
@@ -3019,8 +3563,8 @@ function applyEnhancedReportToBase(text) {
     const extraWeight = buildReportInsightRow([
       buildReportInsightBlock({
         icon: '✅',
-        iconBg: '#BBF7D0',
-        background: '#DCFCE7',
+        iconBg: '#dbeafe',
+        background: '#eaf3ff',
         title: '整体状态',
         lines: summaryLines.length > 1 ? summaryLines : summaryLines.slice(0, 1)
       }),
@@ -3033,8 +3577,8 @@ function applyEnhancedReportToBase(text) {
       }),
       buildReportInsightBlock({
         icon: '⚠️',
-        iconBg: '#FDE68A',
-        background: '#FEF3C7',
+        iconBg: '#dbeafe',
+        background: '#eef5ff',
         title: '风险提醒',
         lines: riskLines
       })
@@ -3047,8 +3591,8 @@ function applyEnhancedReportToBase(text) {
     const extraNutrition = buildReportInsightRow([
       buildReportInsightBlock({
         icon: '🥗',
-        iconBg: '#BBF7D0',
-        background: '#DCFCE7',
+        iconBg: '#dbeafe',
+        background: '#eaf3ff',
         title: '专属饮食补充',
         lines: dietLines
       }),
@@ -3149,20 +3693,36 @@ function renderBaseReport(options = {}) {
   const reveal = options.reveal !== false;
   const now = new Date();
   document.getElementById('reportDate').textContent = now.toLocaleDateString('zh-CN');
-  document.getElementById('reportName').textContent = state.name + ' 的健康报告';
-  document.getElementById('reportAvatar').textContent = state.name.slice(0,2).toUpperCase();
+  const reportPeriodEl = document.getElementById('reportPeriod');
+  if (reportPeriodEl) {
+    if (weightLog.length && weightLog[0].date) {
+      const start = new Date(`${weightLog[0].date}T00:00:00`);
+      const diff = Math.floor((new Date(`${getTodayLocalDate()}T00:00:00`) - start) / 86400000);
+      reportPeriodEl.textContent = `${Math.max(1, diff + 1)} 天`;
+    } else {
+      reportPeriodEl.textContent = '—';
+    }
+  }
+  const displayName = state.name || '你';
+  document.getElementById('reportName').textContent = displayName + ' 的健康报告';
+  document.getElementById('reportAvatar').textContent = displayName.slice(0,2).toUpperCase();
 
-  const startW = getStartWeight();
-  const curW = getCurrentWeight();
-  const goalW = state.goalWeight;
-  const weeklyLoss = getWeeklyLossTarget();
+  // 空账号也会走到这里（刚注册、还没填身高体重）：所有体重一律按数字兜底。
+  // 否则 curW 是 null 时 curW.toFixed 会抛错，把整段报告渲染打断，
+  // 表现就是页面上弹「遇到一点问题」而看不出哪里坏了。
+  const toNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const startW = toNum(getStartWeight());
+  const curW = toNum(getCurrentWeight());
+  const goalW = toNum(state.goalWeight) || curW;
+  const weeklyLoss = getWeeklyLossTarget() || 0.5;
   const lost = +(startW - curW).toFixed(1);
   const remaining = +(curW - goalW).toFixed(1);
   const totalNeed = Math.max(0.1, startW - goalW);
   const pct = Math.max(0, Math.min(100, Math.round((lost / totalNeed) * 100)));
   const weeksLeft = Math.max(0, Math.ceil(Math.max(0, remaining) / Math.max(0.1, weeklyLoss)));
-  const bmi = +(curW / ((state.height/100)**2)).toFixed(1);
-  const bmiLabel = bmi < 18.5 ? '偏瘦' : bmi < 24 ? '正常' : bmi < 28 ? '轻度超重' : '肥胖';
+  const heightM = toNum(state.height) / 100;
+  const bmi = heightM > 0 ? +(curW / (heightM ** 2)).toFixed(1) : 0;
+  const bmiLabel = bmi === 0 ? '待填写' : bmi < 18.5 ? '偏瘦' : bmi < 24 ? '正常' : bmi < 28 ? '轻度超重' : '肥胖';
   const tdeeText = document.getElementById('tdee_val')?.textContent || '0 kcal';
   const intakeText = document.getElementById('intake_val')?.textContent || '0 kcal';
   const intake = parseInt(intakeText.replace(/[^\d]/g, ''), 10) || 0;
@@ -3185,40 +3745,50 @@ function renderBaseReport(options = {}) {
   document.getElementById('rpt_bmi').textContent = bmi;
   document.getElementById('rpt_bmi_sub').textContent = bmiLabel;
   document.getElementById('rpt_days').innerHTML = weightLog.length + '<span class="unit">次</span>';
-  document.getElementById('rpt_weeks').innerHTML = weeksLeft + '<span class="unit">周</span>';
-  document.getElementById('rpt_weeks_sub').textContent = `按${weeklyLoss}kg/周速度`;
+  // 没有体重记录时，「还需要 154 周」只是拿默认速度硬除出来的，说明不了任何事。
+  document.getElementById('rpt_weeks').innerHTML = weightLog.length === 0
+    ? '—<span class="unit">周</span>'
+    : weeksLeft + '<span class="unit">周</span>';
+  document.getElementById('rpt_weeks_sub').textContent = weightLog.length === 0
+    ? '记录体重后预估'
+    : `按${weeklyLoss}kg/周速度`;
   document.getElementById('rpt_start_w').textContent = startW;
   document.getElementById('rpt_cur_w').textContent = curW.toFixed(1);
   document.getElementById('rpt_goal_w').textContent = goalW;
   document.getElementById('rpt_remaining').textContent = Math.max(0, remaining).toFixed(1);
   document.getElementById('scoreNum').textContent = score;
 
-  requestAnimationFrame(() => {
-    document.getElementById('rpt_progress_bar').style.width = pct + '%';
-    document.getElementById('rpt_pct').textContent = pct + '%';
-  });
+  document.getElementById('rpt_progress_bar').style.width = pct + '%';
+  document.getElementById('rpt_pct').textContent = pct + '%';
 
   const [stitle, stext] = getScoreCopy(score, { lost, pct, bmi, bmiLabel });
   document.getElementById('scoreTitle').textContent = stitle;
   document.getElementById('scoreText').textContent = stext;
 
   const hasRebound = weightLog.some((r,i,a) => i > 0 && r.w > a[i-1].w);
+  let avgWeekly = 0;
+  if (weightLog.length > 1 && weightLog[0].date) {
+    const first = new Date(`${weightLog[0].date}T00:00:00`);
+    const last = new Date(`${weightLog[weightLog.length - 1].date}T00:00:00`);
+    const weeks = Math.max(1, (last - first) / (7 * 86400000));
+    avgWeekly = lost / weeks;
+  }
   document.getElementById('insightWeight').innerHTML = `
     <div class="report-insight-row">
       <div class="report-insight" style="background:var(--blue-xlight);">
         <div class="insight-icon" style="background:var(--blue-light);">📉</div>
         <div class="insight-body">
           <div class="insight-title">减重趋势${lost > 0 ? '良好' : '需改善'}</div>
-          <div class="insight-text">共记录 ${weightLog.length} 次，累计减重 ${lost}kg，平均每周约 ${(lost / Math.max(1, weightLog.length / 2)).toFixed(2)}kg，${lost >= weeklyLoss ? '处于当前目标节奏内' : '速度偏慢，建议检查热量赤字执行情况'}。</div>
+          <div class="insight-text">共记录 ${weightLog.length} 次，累计减重 ${lost}kg，平均每周约 ${avgWeekly.toFixed(2)}kg，${lost >= weeklyLoss ? '处于当前目标节奏内' : '速度偏慢，建议检查热量赤字执行情况'}。</div>
         </div>
       </div>
-      ${hasRebound ? '<div class="report-insight" style="background:#FEF3C7;"><div class="insight-icon" style="background:#FDE68A;">⚠️</div><div class="insight-body"><div class="insight-title">检测到体重反弹</div><div class="insight-text">记录中出现体重回升，可能与周末饮食放松或水分波动有关。建议周末保持记录习惯，避免暴食。</div></div></div>' : '<div class="report-insight" style="background:#DCFCE7;"><div class="insight-icon" style="background:#BBF7D0;">✅</div><div class="insight-body"><div class="insight-title">体重无明显反弹</div><div class="insight-text">记录期间体重稳定下降，无明显波动，说明饮食和运动计划执行稳定，继续保持！</div></div></div>'}
+      ${hasRebound ? '<div class="report-insight" style="background:#eef5ff;"><div class="insight-icon" style="background:#dbeafe;">⚠️</div><div class="insight-body"><div class="insight-title">检测到体重反弹</div><div class="insight-text">记录中出现体重回升，可能与周末饮食放松或水分波动有关。建议周末保持记录习惯，避免暴食。</div></div></div>' : '<div class="report-insight" style="background:#eaf3ff;"><div class="insight-icon" style="background:#dbeafe;">✅</div><div class="insight-body"><div class="insight-title">体重无明显反弹</div><div class="insight-text">记录期间体重稳定下降，无明显波动，说明饮食和运动计划执行稳定，继续保持！</div></div></div>'}
     </div>
   `;
 
   document.getElementById('insightNutrition').innerHTML = `
-    <div class="report-insight" style="background:#DCFCE7;">
-      <div class="insight-icon" style="background:#BBF7D0;">✅</div>
+    <div class="report-insight" style="background:#eaf3ff;">
+      <div class="insight-icon" style="background:#dbeafe;">✅</div>
       <div class="insight-body">
         <div class="insight-title">热量与宏量营养</div>
         <div class="insight-text">当前每日推荐摄入约 ${intake.toLocaleString()} kcal，赤字约 ${deficit.toLocaleString()} kcal。今日已记录 ${todayTotals.kcal.toLocaleString()} kcal，还可安排约 ${calorieGap.toLocaleString()} kcal；蛋白质 ${todayTotals.protein}g / ${targets.protein}g（${proteinPct}%），碳水 ${todayTotals.carbs}g / ${targets.carbs}g，脂肪 ${todayTotals.fat}g / ${targets.fat}g。</div>
@@ -3231,15 +3801,15 @@ function renderBaseReport(options = {}) {
         <div class="insight-text">${dietaryText} ${favoriteFoodText} 早餐守住蛋白质，午餐控制主食和油脂，晚餐以蔬菜+优质蛋白收口，避免用极低热量硬扛导致夜间补偿性进食。</div>
       </div>
     </div>
-    <div class="report-insight" style="background:#FEF3C7;margin-bottom:10px;">
-      <div class="insight-icon" style="background:#FDE68A;">💧</div>
+    <div class="report-insight" style="background:#eef5ff;margin-bottom:10px;">
+      <div class="insight-icon" style="background:#dbeafe;">💧</div>
       <div class="insight-body">
         <div class="insight-title">水分摄入${waterPct >= 90 ? '已接近达标' : '建议加强'}</div>
         <div class="insight-text">今日饮水 ${todayTotals.water}ml / ${targets.water}ml（${waterPct}%）。若当天运动、出汗、外卖偏咸或体重短期上浮，优先复核盐分、饮水、睡眠和排便，不要立刻用断食或过量运动补偿。</div>
       </div>
     </div>
-    <div class="report-insight" style="background:#F0FDF4;">
-      <div class="insight-icon" style="background:#BBF7D0;">🛒</div>
+    <div class="report-insight" style="background:#eaf3ff;">
+      <div class="insight-icon" style="background:#dbeafe;">🛒</div>
       <div class="insight-body">
         <div class="insight-title">产品与执行补充</div>
         <div class="insight-text">${productText} 它们更适合作为早餐、加班晚餐、运动后补给或外卖日的结构化替代，不应替代长期正餐能力。</div>
@@ -3280,6 +3850,119 @@ function renderBaseReport(options = {}) {
   }
 }
 
+function reportSleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function renderReportQueueStatus(queue = {}) {
+  const el = document.getElementById('reportQueueStatus');
+  if (!el) return;
+  const queued = Math.max(0, Number(queue.queued) || 0);
+  const running = Math.max(0, Number(queue.running) || 0);
+  if (queued > 0) {
+    el.innerHTML = `<span class="queue-dot busy"></span>当前积压 <strong>${queued}</strong> 份报告，正在生成 <strong>${running}</strong> 份`;
+  } else if (running > 0) {
+    el.innerHTML = `<span class="queue-dot"></span>当前无积压，正在生成 <strong>${running}</strong> 份报告`;
+  } else {
+    // 队列空闲不等于现在就能生成：记录天数不够时按钮是禁用态，
+    // 这里再说「可直接生成」就和按钮自相矛盾了。
+    const readiness = (typeof getReportReadiness === 'function') ? getReportReadiness() : { ok: true };
+    el.innerHTML = readiness.ok
+      ? '<span class="queue-dot idle"></span>当前队列空闲，可直接生成'
+      : '<span class="queue-dot idle"></span>当前队列空闲；记录满 7 天后即可生成';
+  }
+}
+
+async function refreshReportQueueStatus() {
+  const el = document.getElementById('reportQueueStatus');
+  if (!el) return;
+  if (!(authState && authState.token)) {
+    el.innerHTML = '<span class="queue-dot idle"></span>未登录演示模式：生成时显示排队进度';
+    return;
+  }
+  try {
+    const resp = await fetch('/api/v2/ai-health-report/stats', {
+      headers: { ...authHeaders() },
+      cache: 'no-store'
+    });
+    if (!resp.ok) throw new Error('queue stats ' + resp.status);
+    const data = await resp.json();
+    renderReportQueueStatus(data.concurrency || {});
+  } catch (err) {
+    el.innerHTML = '<span class="queue-dot idle"></span>队列状态暂时不可用，生成请求仍会正常排队';
+  }
+}
+
+async function pollReportJob(reportId, useV2, statusEl) {
+  const base = useV2 ? '/api/v2' : '';
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline) {
+    await reportSleep(1500);
+    let job;
+    try {
+      const resp = await fetch(`${base}/ai-health-report/${encodeURIComponent(reportId)}`, {
+        headers: { ...authHeaders() }
+      });
+      job = await resp.json();
+      if (!resp.ok) {
+        throw new Error(job.detail || `报告状态查询失败（${resp.status}）`);
+      }
+    } catch (err) {
+      // A transient poll failure should not throw away the running job.
+      if (Date.now() >= deadline) throw err;
+      continue;
+    }
+    if (job.status === 'done' && job.report) return job;
+    if (job.status === 'failed') {
+      throw new Error(job.error || '报告生成失败');
+    }
+    if (job.queue) renderReportQueueStatus(job.queue);
+    if (statusEl) {
+      statusEl.textContent = job.status === 'queued'
+        ? `已进入队列${job.position ? `，前面还有 ${job.position} 份` : ''}，请稍候…`
+        : '正在生成专属报告…';
+    }
+  }
+  throw new Error('报告生成超时（240秒）');
+}
+
+async function requestDeepReport(payload, statusEl) {
+  const useV2 = !!(authState && authState.token);
+  const base = useV2 ? '/api/v2' : '';
+  // The global fetch wrapper aborts signal-less requests after 15s. A report
+  // can wait in the server queue, so give this one an explicit long signal.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 260000);
+  let response;
+  try {
+    response = await fetch(`${base}/ai-health-report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let data = {};
+  try { data = await response.json(); } catch (_) { /* non-JSON edge */ }
+
+  if (response.status === 202 && data.report_id) {
+    if (data.queue) renderReportQueueStatus(data.queue);
+    if (statusEl) {
+      statusEl.textContent = data.status === 'queued'
+        ? `已进入队列${data.position ? `，前面还有 ${data.position} 份` : ''}，请稍候…`
+        : '正在生成专属报告…';
+    }
+    return await pollReportJob(data.report_id, useV2, statusEl);
+  }
+  if (!response.ok) {
+    throw new Error(data.detail || data.error || `Backend status ${response.status}`);
+  }
+  return data;
+}
+
 async function generateReport(mode = 'llm') {
   const aiBtn = document.getElementById('genAiBtn');
   const localBtn = document.getElementById('genLocalBtn');
@@ -3299,6 +3982,7 @@ async function generateReport(mode = 'llm') {
   aiBtn.textContent = mode === 'llm' ? '正在生成专属报告…' : '生成专属报告';
   localBtn.textContent = mode === 'local' ? '正在生成普通报告…' : '生成普通报告';
   if (statusEl) statusEl.textContent = mode === 'llm' ? '正在分析最新健康数据…' : '正在生成普通报告…';
+  if (mode === 'llm') refreshReportQueueStatus();
 
   let cacheSignature;
   try {
@@ -3322,56 +4006,48 @@ async function generateReport(mode = 'llm') {
       applyEnhancedReportToBase(cachedReport.reportText);
       revealReportContent();
       setReportSource('llm', cachedReport.fallbackUsed);
+      setReportStaleBanner(!!cachedReport.stale);
       updateReportButtons(cachedReport.fallbackUsed ? 'llm_fallback' : 'llm_ready', cachedReport.fallbackUsed);
-      const remaining = formatCacheRemaining(getCachedAiReportRemainingMs(cacheSignature));
-      if (statusEl) statusEl.textContent = `当前展示缓存专属报告，${remaining}后可重新生成`;
-      scheduleReportCacheRefresh(cacheSignature);
+      if (statusEl) statusEl.textContent = cachedReport.stale
+        ? '数据已变更，建议重新生成下方报告'
+        : '当前展示今日专属报告';
       appendStructuredEvent('report_generated', { mode: 'llm', readiness_days: readiness.days, cached: true, fallback_used: !!cachedReport.fallbackUsed });
-      toast(`已加载缓存专属报告，${remaining}后可重新生成`);
+      toast(cachedReport.stale ? '已加载当日旧报告，数据已变更' : '已加载今日专属报告');
       return;
     }
 
-    const reportController = new AbortController();
-    const reportTimeout = setTimeout(() => reportController.abort(), 120000);
-    const response = await fetch('/ai-health-report', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: getApiUserId(),
-        detailed: true,
-        user_context: userContext,
-        metrics: getCurrentProfilePayload(),
-        base_report: baseReportContext
-      }),
-      signal: reportController.signal
-    });
-    clearTimeout(reportTimeout);
+    const data = await requestDeepReport({
+      user_id: getApiUserId(),
+      detailed: true,
+      user_context: userContext,
+      metrics: getCurrentProfilePayload(),
+      base_report: baseReportContext
+    }, statusEl);
 
-    if (!response.ok) {
-      throw new Error('Backend status ' + response.status);
+    if (!data.success && data.status !== 'done') {
+      throw new Error(data.error || 'Empty deep report');
     }
-    const data = await response.json();
-    if (!data.success || !data.report) {
+    if (!data.report) {
       throw new Error('Empty deep report');
     }
 
     setAiReportState(false);
     applyEnhancedReportToBase(data.report);
-    saveCachedAiReport(cacheSignature, data.report, false);
-    scheduleReportCacheRefresh(cacheSignature);
+    saveCachedAiReport(cacheSignature, data.report, false, data.report_id || '');
+    setReportStaleBanner(false);
     revealReportContent();
     setReportSource('llm');
     updateReportButtons('llm_ready');
-    appendStructuredEvent('report_generated', { mode: 'llm', readiness_days: readiness.days, cached: false, fallback_used: false });
-    toast('专属健康报告已生成 🧠');
+    appendStructuredEvent('report_generated', { mode: 'llm', readiness_days: readiness.days, cached: !!data.cached, fallback_used: false });
+    toast(data.cached ? '已加载服务端缓存报告' : '专属健康报告已生成 🧠');
   } catch (err) {
-    const isTimeout = err.name === 'AbortError';
+    const isTimeout = err.name === 'AbortError' || err.message.includes('超时');
     console.warn('Deep report unavailable, falling back to local report:', err.message);
-    const localDeepReport = buildLocalDeepReportText(isTimeout ? '请求超时（120秒），AI 响应较慢' : err.message);
+    const localDeepReport = buildLocalDeepReportText(isTimeout ? '请求超时（240秒），AI 响应较慢' : err.message);
     setAiReportState(false);
     applyEnhancedReportToBase(localDeepReport);
-    saveCachedAiReport(cacheSignature, localDeepReport, true);
-    scheduleReportCacheRefresh(cacheSignature);
+    saveCachedAiReport(cacheSignature, localDeepReport, true, '');
+    setReportStaleBanner(false);
     revealReportContent();
     setReportSource('llm', true);
     // 立即解锁按钮，不等 finally
@@ -3386,6 +4062,7 @@ async function generateReport(mode = 'llm') {
     if (statusEl && mode === 'llm' && aiBtn.textContent.includes('正在')) {
       updateReportButtons('initial');
     }
+    if (mode === 'llm') refreshReportQueueStatus();
   }
 }
 
@@ -3396,7 +4073,7 @@ const exDetails = {
   wed: { title:'周三 · 低冲击间歇', color:'var(--amber)', desc:'用低冲击间歇替代硬核跳跃版 HIIT，更适合体重较大或久坐用户。心率上来即可，不追求动作炫。', steps:['热身：原地踏步 + 动态拉伸 5 分钟','第1轮：低冲击开合步 20s × 8组','第2轮：原地高抬腿走 20s × 8组','第3轮：深蹲推举或靠墙登山 20s × 8组','每轮间休息 1 分钟，膝踝不适立刻降级','结束：拉伸 5–8 分钟'], kcal:320, duration:'30 min', hr:'145–165 bpm' },
   thu: { title:'周四 · 有氧恢复', color:'var(--blue)', desc:'恢复日继续保持活动量，优先选择关节友好的项目，减少“练一天躺两天”的断档。', steps:['方案A：骑行 40 分钟（室内/户外，心率 120–135 bpm）','方案B：游泳 35 分钟（全身性，关节压力小）','方案C：椭圆机或爬楼 30–40 分钟','饭后散步 10–15 分钟也可计入活动量'], kcal:320, duration:'40 min', hr:'120–135 bpm' },
   fri: { title:'周五 · 上半身力量', color:'var(--accent)', desc:'本周第二次力量训练，重点放在胸背肩和核心，改善体态，也让减重后的线条更好看。', steps:['热身：弹力带肩部热身 5 分钟','哑铃推举/卧推 4×10','高位下拉或弹力带下拉 3×12','坐姿划船或弹力带划船 3×12','侧平举 3×12','二头弯举 + 三头下压 各3×12','卷腹 3×15 + 侧平板支撑 2×30s'], kcal:260, duration:'45 min', hr:'110–135 bpm' },
-  sat: { title:'周六 · 拉伸 + 长步行', color:'var(--green)', desc:'周末不一定要去健身房，长步行、逛公园、爬缓坡都很适合中国城市生活场景。', steps:['轻松步行 40–60 分钟，累计 6000–9000 步','猫牛式 × 10组（脊柱激活）','下犬式或靠墙小腿拉伸 60 秒','髋部拉伸 60 秒/侧','胸椎旋转 60 秒/侧','睡前可做泡沫轴放松 10 分钟'], kcal:180, duration:'60 min', hr:'90–120 bpm' },
+  sat: { title:'周六 · 拉伸 + 长步行', color:'var(--sky)', desc:'周末不一定要去健身房，长步行、逛公园、爬缓坡都很适合中国城市生活场景。', steps:['轻松步行 40–60 分钟，累计 6000–9000 步','猫牛式 × 10组（脊柱激活）','下犬式或靠墙小腿拉伸 60 秒','髋部拉伸 60 秒/侧','胸椎旋转 60 秒/侧','睡前可做泡沫轴放松 10 分钟'], kcal:180, duration:'60 min', hr:'90–120 bpm' },
   sun: { title:'周日 · 休息日', color:'var(--text3)', desc:'休息日的目标是恢复和准备，而不是完全不动。轻松散步、补水和睡眠会影响下一周执行质量。', steps:['保证 7–8 小时睡眠，尽量固定入睡时间','轻松散步 20–30 分钟','按口渴和运动量补水，基础 1500–1700ml，运动日可更高','整理下周食材：鸡蛋、豆腐、鸡胸、蔬菜、粗粮','可做简单拉伸或泡沫轴 10 分钟'], kcal:80, duration:'散步', hr:'自然' },
 };
 function showExDetail(day, el) {
@@ -3426,10 +4103,13 @@ function generateLegacyReport() {
 }
 
 function resetReport() {
+  // 用户在报告详情页主动点「重新生成」：清掉当日缓存，下一次点击生成按钮才会真正调用生成接口。
+  clearCachedAiReport();
   document.getElementById('reportContent').style.display = 'none';
   document.getElementById('reportGenArea').style.display = 'block';
   document.getElementById('rpt_progress_bar').style.width = '0%';
   setAiReportState(false);
+  setReportStaleBanner(false);
   const statusEl = document.getElementById('reportGenStatus');
   if (statusEl) statusEl.textContent = '深度服务不可用时会自动使用本地专属版';
   updateReportButtons('initial');
@@ -3474,17 +4154,18 @@ async function syncProfileToBackend(options = {}) {
   const data = getCurrentProfilePayload();
   
   try {
-    const res = await fetch('/profile', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: getApiUserId(), data })
+    const useV2 = !!authState.token;
+    const res = await fetch(useV2 ? '/api/v2/profile' : '/profile', {
+      method: useV2 ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(useV2 ? { data } : { user_id: getApiUserId(), data })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const result = await res.json();
     if (result.success) {
       if (!options.silent) {
         statusEl.textContent = '✅ ' + new Date().toLocaleTimeString() + ' 已同步到云端';
-        statusEl.style.color = 'var(--green)';
+        statusEl.style.color = 'var(--blue-mid)';
       }
     } else {
       throw new Error('Server returned failure');
@@ -3512,7 +4193,7 @@ function getLocalResponse(userText) {
   const diff = Math.max(0, w - goal);
   const bmi = (w / ((state.height/100)**2)).toFixed(1);
   const bmiMeta = getBmiMeta(parseFloat(bmi));
-  const demoMode = localStorage.getItem('slimtrack.demo.loaded');
+  const demoMode = getDemoFlag();
   const isDemo = demoMode === 'true' || demoMode === 'demo1' || demoMode === 'demo2';
   const isDemo2 = demoMode === 'demo2';
   const deltaInfo = parseWeightDeltaFromText(userText);
@@ -3664,6 +4345,18 @@ ${status}<br><br>
 }
 
 
+const CHAT_MIN_WIDTH = 320;
+const CHAT_MIN_HEIGHT = 420;
+
+function isMobileChatViewport() {
+  return window.matchMedia('(max-width: 768px)').matches;
+}
+
+function chatPxValue(raw) {
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function toggleChat() {
   document.getElementById('chatPanel').classList.toggle('open');
   document.getElementById('chatBadge').style.display = 'none';
@@ -3690,10 +4383,27 @@ document.addEventListener('DOMContentLoaded', function() {
   const savedH = localStorage.getItem('slimtrack.chat.height');
   const savedR = localStorage.getItem('slimtrack.chat.right');
   const savedB = localStorage.getItem('slimtrack.chat.bottom');
-  if (savedW) panel.style.width = savedW;
-  if (savedH) panel.style.height = savedH;
-  if (savedR) panel.style.right = savedR;
-  if (savedB) panel.style.bottom = savedB;
+
+  // The old layout wrote 0×0 when the panel was closed, and the CSS
+  // min-size then showed a 300×360 box. Ignore that stale value and the
+  // previous 380×560 default so existing browsers pick up the new size.
+  if (!isMobileChatViewport()) {
+    const w = chatPxValue(savedW);
+    const h = chatPxValue(savedH);
+    const legacyDefault = Math.abs(w - 380) <= 1 && Math.abs(h - 560) <= 1;
+    if (w > 0 && h > 0 && !legacyDefault) {
+      panel.style.width = `${w}px`;
+      panel.style.height = `${h}px`;
+    } else {
+      localStorage.removeItem('slimtrack.chat.width');
+      localStorage.removeItem('slimtrack.chat.height');
+      panel.style.width = '';
+      panel.style.height = '';
+    }
+    if (savedR) panel.style.right = savedR;
+    if (savedB) panel.style.bottom = savedB;
+  }
+
   if (localStorage.getItem('slimtrack.chat.fullscreen') === 'true') {
     panel.classList.add('fullscreen');
   }
@@ -3704,16 +4414,20 @@ function initChatResize() {
   const panel = document.getElementById('chatPanel');
   let resizeTimer;
 
-  // Persist size changes
+  // Persist size changes. Never store a closed/fullscreen/mobile panel:
+  // the old code saved 0×0 while hidden, which became a tiny 300×360 box
+  // as soon as the CSS minimum kicked in.
   const persist = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (!panel.classList.contains('fullscreen')) {
-        localStorage.setItem('slimtrack.chat.width', panel.style.width || panel.offsetWidth + 'px');
-        localStorage.setItem('slimtrack.chat.height', panel.style.height || panel.offsetHeight + 'px');
-        localStorage.setItem('slimtrack.chat.right', panel.style.right || '24px');
-        localStorage.setItem('slimtrack.chat.bottom', panel.style.bottom || '160px');
-      }
+      if (panel.classList.contains('fullscreen')) return;
+      if (isMobileChatViewport()) return;
+      if (!panel.classList.contains('open')) return;
+      if (!panel.offsetWidth || !panel.offsetHeight) return;
+      localStorage.setItem('slimtrack.chat.width', panel.style.width || panel.offsetWidth + 'px');
+      localStorage.setItem('slimtrack.chat.height', panel.style.height || panel.offsetHeight + 'px');
+      localStorage.setItem('slimtrack.chat.right', panel.style.right || '24px');
+      localStorage.setItem('slimtrack.chat.bottom', panel.style.bottom || '160px');
     }, 300);
   };
 
@@ -3721,7 +4435,7 @@ function initChatResize() {
   new ResizeObserver(persist).observe(panel);
 
   // Edge-drag resize logic
-  const minW = 300, minH = 360;
+  const minW = CHAT_MIN_WIDTH, minH = CHAT_MIN_HEIGHT;
   let resizeDir = false, moveMode = false;
   let startX, startY, startW, startH, startR, startB;
 
@@ -3810,11 +4524,31 @@ function getNowTime() {
   return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
 }
 
-function addChatMsg(text, role) {
+function safeExternalUrl(url) {
+  try {
+    const parsed = new URL(String(url));
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
+  } catch (e) {}
+  return '';
+}
+
+function renderChatSources(sources) {
+  if (!Array.isArray(sources) || !sources.length) return '';
+  const links = sources.slice(0, 5).map(source => {
+    const href = safeExternalUrl(source && source.url);
+    if (!href) return '';
+    const label = String((source && (source.title || source.hostname)) || '来源');
+    return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+  }).filter(Boolean);
+  if (!links.length) return '';
+  return `<div class="chat-sources"><span class="chat-sources-label">来源</span>${links.join('<span class="chat-sources-sep">·</span>')}</div>`;
+}
+
+function addChatMsg(text, role, sources) {
   const container = document.getElementById('chatMessages');
   const div = document.createElement('div');
   div.className = `chat-msg ${role}`;
-  div.innerHTML = text + `<span class="time">${getNowTime()}</span>`;
+  div.innerHTML = text + renderChatSources(sources) + `<span class="time">${getNowTime()}</span>`;
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
 }
@@ -3909,7 +4643,7 @@ function buildUserContext() {
     totalFat += foods.reduce((s, f) => s + (f.fat || 0), 0);
     mealSummary += `  ${entry.mealType}（${foods.map(f => `${f.name}${f.amount || ''}${f.unit || ''}`).join('、')}）- ${mealKcal}kcal\n`;
   });
-  const demoModeForPrompt = localStorage.getItem('slimtrack.demo.loaded');
+  const demoModeForPrompt = getDemoFlag();
   const demoNote = demoModeForPrompt === 'demo1' || demoModeForPrompt === 'true'
     ? '\n【Demo1叙事重点】\n用户从 96.8kg 减至 78.6kg，累计下降约18kg；演示时请突出“长期趋势、饮食执行、运动习惯、异常波动提醒、下一阶段塑形”。\n'
     : demoModeForPrompt === 'demo2'
@@ -4410,7 +5144,9 @@ async function sendChat() {
   try {
     // Try the local LangChain backend first
     const chatController = new AbortController();
-    const chatTimeout = setTimeout(() => chatController.abort(), 30000);
+    // Web search is a server-side hop before the model call; keep the client
+    // budget wider than the old 30s so a slow free model can still answer.
+    const chatTimeout = setTimeout(() => chatController.abort(), 45000);
     // 已登录走 v2（身份来自 token，客户端无法伪造 user_id）；未登录沿用 v1 演示路径。
     const loggedIn = !!authState.token;
     const chatBody = loggedIn
@@ -4438,7 +5174,7 @@ async function sendChat() {
     const data = await response.json();
     const reply = data.reply || data.response;
     if (!reply) throw new Error('Empty response from backend');
-    addChatMsg(reply.replace(/\n/g, '<br>'), 'bot');
+    addChatMsg(reply.replace(/\n/g, '<br>'), 'bot', data.sources);
     applyBackendAction(data.action);
 
   } catch (err) {
@@ -4456,7 +5192,8 @@ async function sendChat() {
 ═══════════════════════════════════════ */
 function getAllData() {
   const raw = localStorage.getItem(storageKey());
-  let saved = raw ? JSON.parse(raw) : {};
+  let saved = {};
+  try { saved = raw ? JSON.parse(raw) : {}; } catch (e) { saved = {}; }
   return {
     version: '1.1.0',
     exportDate: new Date().toISOString(),
@@ -4464,6 +5201,7 @@ function getAllData() {
     weightLog: weightLog,
     waterLog: waterLog,
     dietLog: dietLog,
+    sleepLog: sleepLog,
     storageData: saved
   };
 }
@@ -4488,17 +5226,36 @@ function exportBackup() {
   }
 }
 
+async function restoreBackupToBackend(data) {
+  if (!authState.token) return { localOnly: true };
+  const res = await fetch('/api/v2/me/restore', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({
+      weightLog: data.weightLog || [],
+      waterLog: data.waterLog || data.storageData?.waterLog || {},
+      dietLog: data.dietLog || data.storageData?.dietLog || {},
+      sleepLog: data.sleepLog || data.storageData?.sleepLog || {}
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || ('HTTP ' + res.status));
+  }
+  return await res.json();
+}
+
 function importBackup(event) {
   const file = event.target.files[0];
   if (!file) return;
 
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     try {
       const data = JSON.parse(e.target.result);
 
       // Validate
-      if (!data.state || !data.weightLog) {
+      if (!data.state || !Array.isArray(data.weightLog)) {
         toast('❌ 无效的备份文件格式');
         return;
       }
@@ -4507,23 +5264,18 @@ function importBackup(event) {
       if (data.state && typeof data.state === 'object') {
         Object.assign(state, data.state);
       }
-      if (Array.isArray(data.weightLog)) {
-        weightLog.splice(0, weightLog.length, ...data.weightLog);
-      }
-      if (data.waterLog && typeof data.waterLog === 'object') {
-        waterLog = data.waterLog;
-      } else if (data.storageData?.waterLog && typeof data.storageData.waterLog === 'object') {
-        waterLog = data.storageData.waterLog;
-      } else {
-        waterLog = {};
-      }
-      if (data.dietLog && typeof data.dietLog === 'object') {
-        dietLog = data.dietLog;
-      } else if (data.storageData?.dietLog && typeof data.storageData.dietLog === 'object') {
-        dietLog = data.storageData.dietLog;
-      } else {
-        dietLog = {};
-      }
+      weightLog.splice(0, weightLog.length, ...data.weightLog);
+      const srcSleep = data.sleepLog || data.storageData?.sleepLog || {};
+      const srcWater = data.waterLog || data.storageData?.waterLog || {};
+      const srcDiet = data.dietLog || data.storageData?.dietLog || {};
+      sleepLog = srcSleep && typeof srcSleep === 'object' ? { ...srcSleep } : {};
+      waterLog = srcWater && typeof srcWater === 'object' ? { ...srcWater } : {};
+      dietLog = srcDiet && typeof srcDiet === 'object' ? { ...srcDiet } : {};
+
+      // Imported data is a completed profile unless the file is explicitly empty.
+      const importedEmpty = state.isEmptyProfile === true;
+      document.getElementById('onboarding').style.display = importedEmpty ? 'flex' : 'none';
+      suppressOnboardingPersist = importedEmpty;
 
       // Write to localStorage
       if (data.storageData && typeof data.storageData === 'object') {
@@ -4531,12 +5283,20 @@ function importBackup(event) {
         data.storageData.weightLog = weightLog;
         data.storageData.waterLog = waterLog;
         data.storageData.dietLog = dietLog;
+        data.storageData.sleepLog = sleepLog;
       }
       persistData();
-
       refreshAllDerivedUI({ syncBackend: true });
 
-      toast('✅ 数据恢复成功！共 ' + data.weightLog.length + ' 条体重记录');
+      // A signed-in account hydrates from the backend on refresh, so a local
+      // import alone would disappear. Push the history series explicitly.
+      try {
+        await restoreBackupToBackend(data);
+        toast(`✅ 数据恢复成功：${data.weightLog.length} 条体重、${Object.keys(dietLog).length} 天饮食、${Object.keys(sleepLog).length} 天睡眠`);
+      } catch (syncErr) {
+        console.error('Import server sync error:', syncErr);
+        toast('⚠️ 本地已恢复，但云端同步失败：' + syncErr.message);
+      }
     } catch (err) {
       console.error('Import error:', err);
       toast('❌ 导入失败，文件格式有误');
@@ -4546,17 +5306,37 @@ function importBackup(event) {
   event.target.value = '';
 }
 
-function clearAllData() {
-  const firstConfirm = window.confirm('这会清除当前浏览器里的档案、体重记录、饮食记录、饮水记录和报告缓存。此操作不可撤销，确定继续吗？');
+async function clearAllData() {
+  const firstConfirm = window.confirm('这会清除当前浏览器里的档案、体重记录、饮食记录、饮水记录、睡眠记录和报告缓存。此操作不可撤销，确定继续吗？');
   if (!firstConfirm) return;
   const secondConfirm = window.confirm('请再次确认：清除后会回到初始设置页，Demo 场景、专属报告缓存和本地聊天尺寸设置也会被清空。确定彻底重置吗？');
   if (!secondConfirm) return;
 
-  // 清掉所有账号的本地缓存（含旧版共享 key），但保留登录凭证。
+  // A signed-in account hydrates from the backend on the next refresh. Reset
+  // the tenant first, otherwise the UI would show an empty state only briefly.
+  if (authState.token) {
+    try {
+      const res = await fetch('/api/v2/me/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() }
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    } catch (err) {
+      toast('❌ 云端数据清理失败：' + err.message);
+      return;
+    }
+  }
+
+  // 清掉所有账号的本地缓存（含旧版共享 key、报告缓存、页面记录和 demo 标记），但保留登录凭证。
   Object.keys(localStorage)
-    .filter((k) => k === STORAGE_KEY || k.startsWith(STORAGE_KEY + '.'))
+    .filter((k) => k === STORAGE_KEY
+      || k.startsWith(STORAGE_KEY + '.')
+      || k === REPORT_CACHE_KEY
+      || k.startsWith(REPORT_CACHE_KEY + '.')
+      || k.startsWith('slimtrack.demo.loaded.')
+      || k.startsWith('slimtrack.current.page.'))
     .forEach((k) => localStorage.removeItem(k));
-  resetToEmptyState({ syncBackend: true, clearChatLayout: true });
+  resetToEmptyState({ syncBackend: false, clearChatLayout: true });
 
   showInitialOnboarding();
   persistData();
@@ -4565,15 +5345,32 @@ function clearAllData() {
 
 
 /* ─── DOM READY INIT ─── */
-document.addEventListener('DOMContentLoaded', function() {
-  const hasSavedData = loadPersistedData();
+document.addEventListener('DOMContentLoaded', async function() {
+  let hasSavedData = loadPersistedData();
+  let tokenRejected = false;
+  if (authState.token) {
+    const hydrated = await hydrateAccountData();
+    if (hydrated) hasSavedData = true;
+    else if (!authState.token) tokenRejected = true; // hydrate 里判定 401 并清掉了 token
+  }
+  if (tokenRejected || (!authState.token && !getDemoFlag())) {
+    // 只要没有有效登录态、也没有演示身份，就停在第一页（账号密码 + 两条演示）。
+    // 不能拿「本地有缓存」当进站理由：旧版共享 key 里可能留着别人的数据，
+    // 那种情况下继续初始化只会渲染出空壳，还会抛 null.toFixed 把整段打断。
+    showEntryPage();
+    document.documentElement.removeAttribute('data-init-page');
+    return;
+  }
+  // 没有任何数据：首页就是欢迎页，由用户自己选择「开始设置 / 载入 Demo / 登录」。
+  // 不再自动灌 Demo1 —— 自动灌会让人以为「这账号本来就有数据」，
+  // 也分不清自己到底是登录了还是只是在看演示。
   rebuildPredChart();
   syncProfileForm();
   syncOnboardingForm();
 
   const navAvatar = document.getElementById('navAvatar');
   if (navAvatar) {
-    navAvatar.addEventListener('click', () => openOnboarding(1));
+    navAvatar.addEventListener('click', () => { showPage('profile'); });
   }
 
   // Init meal plan (diet page)
@@ -4618,13 +5415,49 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  // Safe derived-state update
-  refreshAllDerivedUI({ persist: false });
+  // Safe derived-state update。不在此处重置报告视图：刷新后要保留当天已有报告。
+  refreshAllDerivedUI({ persist: false, resetReport: false });
   document.getElementById('dateInput').value = getTodayLocalDate();
-  if (!hasSavedData || document.getElementById('onboarding').style.display !== 'none') {
+  // 入口页（#authModal）在 HTML 里默认显示，进站的人必须把它收起来。
+  const entryModal = document.getElementById('authModal');
+  const inSession = !!authState.token || !!getDemoFlag() || (hasSavedData && !tokenRejected);
+  if (entryModal && inSession) entryModal.style.display = 'none';
+
+  let justRegistered = false;
+  try {
+    justRegistered = sessionStorage.getItem('slimtrack.justRegistered') === '1';
+    if (justRegistered) sessionStorage.removeItem('slimtrack.justRegistered');
+  } catch (e) {}
+
+  if (justRegistered) {
+    // 刚注册：进第二页，也就是原来那个「你好，欢迎使用」引导。
+    suppressOnboardingPersist = false;
     showInitialOnboarding();
+  } else if (!inSession) {
+    // 纯访客：第一页，账号密码 + 两条演示。
+    showEntryPage();
+  } else if (!hasSavedData) {
+    // 已登录或演示身份，但手里没有数据。不退回入口页，也不退回引导页，
+    // 用 Demo1 样本撑住界面并说明这是样本。
+    suppressOnboardingPersist = false;
+    applyDataSnapshot(getDemoScenarioData(), { syncBackend: false, persist: false, resetReport: false });
+    if (typeof toast === 'function') {
+      toast('这个账号还没有数据，当前显示的是演示样本；到「档案」填写你自己的信息就会替换');
+    }
+    restoreReportView();
   } else {
     suppressOnboardingPersist = false;
+    // 只读恢复当天已有 AI 报告；没有缓存则回到生成引导页，不自动 POST。
+    restoreReportView();
   }
-  persistData();
+  // token 过期时不写回去：此时 getApiUserId() 已经回落成 default，
+  // 一写就把上一位用户的旧副本塞进访客默认槽里。
+  if (!tokenRejected) persistData();
+  // Restore the tab the user was on before refresh. Do this after data/profile
+  // hydration so page init (charts, sleep/diet/exercise panels) sees real data.
+  // 恢复路径不播进入动画；首帧 CSS 定位已完成，释放 data-init-page。
+  showPage(savedCurrentPage(), false, false);
+  document.documentElement.removeAttribute('data-init-page');
+  // 恢复上次的主题 / 语言，并把开关按钮和登录按钮的文案对齐到当前状态。
+  applyLang(currentLang(), { silent: true });
 });

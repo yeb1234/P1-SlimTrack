@@ -24,6 +24,25 @@ RuntimeError: ...
 | `-> 200` | HTTP 状态 |
 | `(20.8ms)` | 服务端处理耗时（不含网络） |
 | `ip=` | 调用方 IP（`TRUST_PROXY_HEADERS=true` 时取 XFF） |
+| `user=` | 已登录请求的 JWT `sub`（只做日志归属，不校验签名）；无 token 为 `-` |
+
+## 后台报告与 LLM 日志
+
+报告不是同步请求：POST 可能 20 秒后返回 202，真正生成在后台线程里完成。任务创建时会把提交请求的 `request_id` 存进任务，后台线程执行前重新绑定 `request_id_var`，因此下面三类日志都能和最初那次 POST 用同一个 id 串起来：
+
+```text
+23:04:28 INFO [rid-logtest] report job start user=u_xxx report=fed62d...
+23:04:28 INFO [rid-logtest] report job done  user=u_xxx report=fed62d... duration_ms=...
+23:04:28 ERROR [rid-logtest] llm_call= status=error model=... error=RateLimitError
+```
+
+排查一次报告失败：
+
+```bash
+grep "<POST 的 X-Request-ID>" logs/app.log
+```
+
+会依次看到 `POST /api/v2/ai-health-report`、`report job start`、`llm_call`、`report job failed/done`，不用再靠用户和时间戳猜。
 
 ## 级别约定
 
@@ -32,7 +51,7 @@ RuntimeError: ...
 | INFO | 2xx 请求；状态变化（启动、迁移完成） |
 | WARNING | 4xx（客户端错误）、限流触发 |
 | ERROR | 5xx，带堆栈 |
-| 审计日志 | 独立 logger `slimtrack.audit`，记录注册/登录失败/注销/配额超限 |
+| 审计日志 | 独立 logger `slimtrack.audit`，记录注册/登录成功/登录失败/注销/配额超限 |
 
 **探活端点不记录**：`/health`、`/ready`、`/metrics`。监控每几秒打一次，记了会把真实流量淹没。
 
@@ -53,8 +72,8 @@ tail -f logs/app.log
 ## 排查手册
 
 ```bash
-# 某个用户的全部请求（没有 user 维度时按 IP 或时间）
-grep "172.23.0.1" logs/app.log | tail -20
+# 某个用户的全部请求（请求日志的 user=JWT sub）
+grep "user=u_3341f4eb3817d8b5" logs/app.log | tail -20
 
 # 只看失败
 grep -E "-> (4|5)[0-9][0-9]" logs/app.log
@@ -77,7 +96,7 @@ awk -F'[()]' '/->/ {split($2,a,"ms"); if (a[1]+0 > 500) print}' logs/app.log
 JSON 格式示例：
 
 ```json
-{"ts":"2026-11-16T06:54:58.123+00:00","level":"INFO","logger":"slimtrack.request","msg":"GET /api/v1/... -> 200 (20.8ms) ip=172.23.0.1","rid":"19b4be849340","method":"GET","path":"/api/v1/...","status":200,"duration_ms":20.8}
+{"ts":"2026-11-16T23:04:58.123+08:00","level":"INFO","logger":"slimtrack.request","msg":"GET /api/v2/snapshot -> 200 (20.8ms) ip=172.23.0.1","rid":"19b4be849340","method":"GET","path":"/api/v2/snapshot","status":200,"duration_ms":20.8,"user":"u_3341f4eb3817d8b5"}
 ```
 
 ## 一个必须记住的坑
@@ -108,4 +127,4 @@ for name in list(logging.root.manager.loggerDict):
 | ELK / Loki 集群 | 单机部署，`docker logs` + 文件轮转够用。真要多机再上 Loki（Grafana 一套比 ELK 轻） |
 | 全链路 tracing（OTel） | 有 request_id 已能串起单服务调用；跨服务追踪等有第二个服务再说 |
 | 日志脱敏自动化 | 只对明显的敏感字段名（password/token/...）做遮蔽。全量脱敏容易把排查需要的信息也删掉 |
-| 按用户维度聚合 | 请求日志里没有 user_id（避免每请求解析 token）。需要时从审计日志查 |
+| 按用户维度聚合 | 请求日志有 `user=JWT sub`；更完整的账号动作从审计日志查 |

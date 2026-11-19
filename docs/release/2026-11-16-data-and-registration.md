@@ -1,5 +1,7 @@
 # 2026-11-16 数据治理线：测试数据清理、注册空白档案、默认档案对齐
 
+> **历史口径说明**：本文是 2026-11-16 的历史验收记录，文中业务端口（`11111` / `11131` / `11141`）、旧内部映射 `5433`、旧测试栈 `5434` / `6382` / `8002`、容器内 `8001` 与当时实测结果均为旧时代原貌，保留不改，请勿照此操作。现行拓扑为 web `12301` / API `12401` / PG `12501` / Redis `12601` / 探针 `12701`，详见 [../PORTS_AND_TRUST_DOMAIN.md](../PORTS_AND_TRUST_DOMAIN.md)。
+
 > 范围：业务库测试数据清理（先备份）、注册逻辑改为发放空白档案、统一两套默认档案。
 > 边界：未触碰 `tests/` 既有测试文件、`run_tests.py`、日志实现、Dockerfile、`docker-compose.yml`、`backend/agent.py`、`backend/mcp_server/*`（并行分线产物）。未执行任何 git 写操作（无 add / commit / stash / checkout）。
 > 操作对象仅限容器 `slimtrack-pg`（5433，库 `slimtrack`）与 `slimtrack-mcp`（8001）；旧容器 `slimtrack`（8000）及其它项目容器未触碰。
