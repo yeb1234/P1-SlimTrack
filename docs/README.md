@@ -13,8 +13,9 @@
 | 文档 | 内容 |
 |---|---|
 | [MCP Server v2 设计](mcp-tools.md) | 业务问题→数据映射、28 工具 / 6 资源 / 4 Prompt、与旧版对比 |
+| [设备接入接口](DEVICE_API.md) | 电子秤体脂/体重、手环睡眠/生命体征上传契约、幂等与认证边界 |
 | [数据库与缓存改造](DB_AND_CACHE_LEARNING.md) | 选型决策、8 个真实踩坑、20 个面试深挖问题、已知局限 |
-| [腾讯云上线方案](DEPLOY_TENCENT_CLOUD.md) | CVM / TKE 两套方案、成本估算、扩容路径 |
+| [未来云版本方案（尚未执行）](DEPLOY_TENCENT_CLOUD.md) | 未来上云的拓扑、网络与成本设想；当前未对云端做任何变更 |
 
 ## 根目录文档
 
@@ -31,11 +32,12 @@
 
 ## 当前状态
 
-后端 FastAPI + PostgreSQL + Redis，同时托管前端页面与 API（端口 8001）。
-v2 路由全程鉴权并启用数据库行级安全；MCP 服务以独立 stdio 进程对外暴露 28 个业务化工具。
+web 容器 `slimtrack-web`（nginx）发布前端静态页并同源转发；API 容器 `slimtrack-mcp`（容器内 8001）负责鉴权与业务；PostgreSQL / Redis 在容器内 data 内网（demo 宿主端口已发布，分别靠强口令与 `requirepass` 保护），监控探针 `slimtrack-monitor` 只读。v2 路由全程鉴权并启用数据库行级安全；MCP 服务以独立 stdio 进程对外暴露 28 个业务化工具。
+
+端口与信任域口径见 [PORTS_AND_TRUST_DOMAIN.md](PORTS_AND_TRUST_DOMAIN.md)。
 
 ```bash
-docker compose up -d --build                          # 起 PG + Redis + 应用
+docker compose up -d --build                          # 起 web + API + PG + Redis + 探针
 docker exec slimtrack-mcp python run_tests.py         # 23 套非 LLM 用例，约 27 秒
 docker exec slimtrack-mcp python run_tests.py --llm   # 追加 3 套真实 LLM 用例
 ```

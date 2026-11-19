@@ -12,7 +12,7 @@ import urllib.request
 
 sys.path.insert(0, ".")
 
-BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
 
 from backend.disclaimer import (  # noqa: E402
     DISCLAIMER_EXERCISE, DISCLAIMER_MEDICAL, DISCLAIMER_REPORT,

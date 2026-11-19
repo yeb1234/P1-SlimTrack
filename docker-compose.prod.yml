@@ -9,8 +9,10 @@ services:
     image: nginx:1.27-alpine
     container_name: slimtrack-gateway
     ports:
-      - "80:80"
-      - "443:443"
+      # 0 = 前端位（网关），1 = API 位，5 = 备用/TLS 位。
+      # 宿主 80/443 已划给 P2，P1 不占。
+      - "11101:80"
+      - "11151:443"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       # - ./gateway/certs:/etc/nginx/certs:ro   # TLS certs when terminating at Nginx

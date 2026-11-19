@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>项目演示台 · P1 SlimTrack</title>
+  <meta name="description" content="P1 SlimTrack 本地演示录像与项目索引。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231358ff'/%3E%3Cpath d='M16 42 28 28l8 9 12-16' stroke='white' stroke-width='4' fill='none' stroke-linecap='square'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --ink: #0d213d;
+      --muted: #5c708b;
+      --faint: #8ca0b7;
+      --blue: #1358ff;
+      --blue-deep: #0a2f8f;
+      --blue-soft: #eaf2ff;
+      --blue-pale: #f5f9ff;
+      --paper: #ffffff;
+      --line: #dce8f6;
+      --line-strong: #bfd3ea;
+      --amber: #b76a00;
+      --amber-soft: #fff4dc;
+      --ok: #0b7a53;
+      --ok-soft: #e8f7f0;
+      --shadow: 0 18px 50px rgba(20, 64, 120, .09);
+      --mono: "Bahnschrift", "Cascadia Mono", "Consolas", monospace;
+      --sans: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --serif: "Songti SC", "SimSun", serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--blue-pale);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, a { font: inherit; }
+    button { color: inherit; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .shell { min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 68px;
+      padding: 0 40px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 30px; height: 30px; display: grid; place-items: center;
+      border-radius: 8px; background: var(--blue); color: #fff; flex: 0 0 auto;
+    }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .brand-name { font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
+    .brand-sub { color: var(--muted); font: 11px/1.2 var(--mono); letter-spacing: .09em; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      height: 30px; padding: 0 11px; border: 1px solid var(--line);
+      border-radius: 999px; color: var(--muted); background: #fff;
+      font: 11px/1 var(--mono); letter-spacing: .06em; white-space: nowrap;
+    }
+    .status-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr);
+      gap: 48px;
+      padding: 58px 40px 46px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.94) 0%, rgba(244,249,255,.96) 52%, rgba(226,240,255,.92) 100%),
+        repeating-linear-gradient(90deg, transparent 0 78px, rgba(19,88,255,.05) 78px 79px);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -120px; bottom: -230px;
+      width: 520px; height: 520px; border: 1px solid rgba(19,88,255,.18);
+      border-radius: 50%;
+      box-shadow: 0 0 0 38px rgba(19,88,255,.04), 0 0 0 96px rgba(19,88,255,.025);
+      pointer-events: none;
+    }
+    .eyebrow {
+      display: flex; align-items: center; gap: 10px;
+      color: var(--blue); font: 11px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 32px; height: 1px; background: var(--blue); }
+    h1 {
+      margin: 20px 0 0;
+      font-size: clamp(48px, 7.2vw, 96px);
+      line-height: .88;
+      letter-spacing: -.075em;
+      font-weight: 900;
+      max-width: 760px;
+    }
+    h1 span { color: var(--blue); }
+    .hero-lede {
+      max-width: 660px; margin: 26px 0 0;
+      color: var(--muted); font-size: 16px; line-height: 1.8;
+    }
+    .hero-lede strong { color: var(--ink); font-weight: 700; }
+    .hero-note {
+      display: flex; align-items: center; gap: 9px;
+      margin-top: 26px; color: var(--faint); font: 11px/1.5 var(--mono);
+      letter-spacing: .04em;
+    }
+    .hero-note b { color: var(--blue); font-weight: 500; }
+    .hero-side {
+      position: relative; align-self: end;
+      border: 1px solid var(--line-strong);
+      background: rgba(255,255,255,.78);
+      box-shadow: var(--shadow);
+    }
+    .hero-side-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 16px; border-bottom: 1px solid var(--line);
+      color: var(--muted); font: 10px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase;
+    }
+    .hero-side-head span:last-child { color: var(--blue); }
+    .hero-side-body { padding: 18px 18px 16px; }
+    .reel-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .reel-stat div { border-left: 2px solid var(--blue); padding-left: 11px; }
+    .reel-stat b { display: block; font: 24px/1 var(--mono); letter-spacing: -.04em; }
+    .reel-stat small { display: block; margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .hero-side-foot {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .chip {
+      display: inline-flex; align-items: center; height: 25px; padding: 0 9px;
+      border: 1px solid var(--line); background: var(--paper);
+      color: var(--muted); font: 10px/1 var(--mono); letter-spacing: .04em;
+    }
+    .main {
+      display: grid;
+      grid-template-columns: 302px minmax(0, 1fr);
+      align-items: start;
+    }
+    .rail {
+      position: sticky; top: 68px;
+      min-height: calc(100vh - 68px);
+      padding: 28px 20px 30px 40px;
+      border-right: 1px solid var(--line);
+      background: #fff;
+    }
+    .rail-kicker { color: var(--faint); font: 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+    .rail-title { margin: 12px 0 7px; font-size: 25px; line-height: 1.15; letter-spacing: -.04em; }
+    .rail-copy { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .rail-sum {
+      display: flex; justify-content: space-between; padding: 11px 0;
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      color: var(--faint); font: 10px/1 var(--mono);
+    }
+    .rail-sum span:last-child { color: var(--ink); }
+    .project-list { margin-top: 14px; display: grid; gap: 4px; }
+    .project-btn {
+      width: 100%; display: grid;
+      grid-template-columns: 25px minmax(0,1fr) auto;
+      align-items: center; gap: 10px;
+      min-height: 52px; padding: 8px 9px;
+      border: 1px solid transparent; border-radius: 2px;
+      background: transparent; text-align: left; cursor: pointer;
+    }
+    .project-btn:hover { background: var(--blue-pale); border-color: var(--line); }
+    .project-btn[aria-current="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .project-btn[aria-current="true"] .p-index,
+    .project-btn[aria-current="true"] .p-status { color: #bfd9ff; }
+    .p-index { color: var(--faint); font: 10px/1 var(--mono); }
+    .p-main { min-width: 0; }
+    .p-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+    .p-kind { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .project-btn[aria-current="true"] .p-kind { color: #d9e9ff; }
+    .p-status { font: 9px/1 var(--mono); letter-spacing: .04em; white-space: nowrap; color: var(--ok); }
+    .p-status.wait { color: var(--amber); }
+    .rail-foot { margin-top: 26px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11px; line-height: 1.8; }
+    .rail-foot b { color: var(--ink); font-weight: 600; }
+    .stage { min-width: 0; padding: 34px 40px 58px; }
+    .stage-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+      padding-bottom: 17px; border-bottom: 1px solid var(--line-strong);
+    }
+    .stage-kicker { color: var(--blue); font: 10px/1 var(--mono); letter-spacing: .15em; text-transform: uppercase; }
+    .stage-title { margin: 10px 0 0; font-size: clamp(27px, 3.8vw, 40px); line-height: 1.05; letter-spacing: -.06em; }
+    .stage-sub { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .stage-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .tool-btn {
+      min-height: 30px; padding: 0 10px; border: 1px solid var(--line);
+      background: #fff; color: var(--muted); cursor: pointer;
+      font: 10px/1 var(--mono); letter-spacing: .04em;
+    }
+    .tool-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .stage-body { margin-top: 24px; }
+    .video-frame {
+      position: relative; overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--line-strong);
+      background: #061b36;
+      box-shadow: var(--shadow);
+    }
+    .video-frame video { display: block; width: 100%; height: 100%; object-fit: contain; background: #061b36; }
+    .video-label {
+      position: absolute; left: 15px; top: 14px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 9px; background: rgba(4, 24, 48, .78);
+      color: #fff; border: 1px solid rgba(255,255,255,.18);
+      font: 10px/1 var(--mono); letter-spacing: .08em; pointer-events: none;
+    }
+    .video-label i { width: 6px; height: 6px; background: #7ef3c4; border-radius: 50%; }
+    .video-foot {
+      position: absolute; right: 15px; bottom: 13px;
+      color: rgba(255,255,255,.7); font: 9px/1 var(--mono); letter-spacing: .08em;
+      pointer-events: none;
+    }
+    .clip-tabs { display: flex; gap: 0; margin-top: 14px; border-bottom: 1px solid var(--line-strong); }
+    .clip-tab {
+      position: relative; display: flex; align-items: center; gap: 9px;
+      min-width: 0; padding: 11px 13px 12px;
+      border: 0; background: transparent; color: var(--muted); cursor: pointer;
+      text-align: left;
+    }
+    .clip-tab::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+      background: transparent;
+    }
+    .clip-tab[aria-selected="true"] { color: var(--ink); }
+    .clip-tab[aria-selected="true"]::after { background: var(--blue); }
+    .clip-tab:hover { color: var(--blue); background: var(--blue-pale); }
+    .clip-num { font: 10px/1 var(--mono); color: var(--blue); }
+    .clip-label { font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .clip-time { font: 10px/1 var(--mono); color: var(--faint); }
+    .stage-copy {
+      display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr);
+      gap: 28px; margin-top: 25px;
+    }
+    .copy-block { animation: rise .5s ease both; }
+    .copy-block + .copy-block { animation-delay: .08s; }
+    .copy-title {
+      display: flex; align-items: center; gap: 9px;
+      margin: 0 0 10px; font-size: 17px; letter-spacing: -.03em;
+    }
+    .copy-title::before { content: ""; width: 15px; height: 2px; background: var(--blue); }
+    .copy-text { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .spec-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .spec-list li {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 9px 0; border-bottom: 1px solid var(--line);
+      color: var(--muted); font-size: 11px;
+    }
+    .spec-list li b { color: var(--ink); font-weight: 700; text-align: right; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-top: 24px; }
+    .metric {
+      min-height: 88px; padding: 12px 13px 11px;
+      border: 1px solid var(--line); border-top: 2px solid var(--blue);
+      background: #fff;
+      animation: rise .5s ease both;
+    }
+    .metric:nth-child(2) { animation-delay: .05s; }
+    .metric:nth-child(3) { animation-delay: .1s; }
+    .metric:nth-child(4) { animation-delay: .15s; }
+    .metric b { display: block; font: 25px/1 var(--mono); letter-spacing: -.05em; color: var(--blue-deep); }
+    .metric small { display: block; margin-top: 8px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .receipt {
+      display: flex; justify-content: space-between; gap: 18px; align-items: center;
+      margin-top: 18px; padding: 13px 15px;
+      border-left: 3px solid var(--blue); background: var(--blue-soft);
+      color: var(--muted); font-size: 11px; line-height: 1.6;
+    }
+    .receipt b { color: var(--ink); }
+    .receipt .stamp { color: var(--blue); font: 10px/1 var(--mono); white-space: nowrap; }
+    .empty-stage {
+      min-height: 430px; display: grid; place-items: center;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.96), rgba(245,249,255,.94)),
+        repeating-linear-gradient(0deg, transparent 0 35px, rgba(19,88,255,.04) 35px 36px);
+    }
+    .empty-inner { max-width: 470px; padding: 42px 28px; text-align: center; }
+    .empty-icon {
+      width: 54px; height: 54px; margin: 0 auto 20px; display: grid; place-items: center;
+      border: 1px solid var(--line-strong); color: var(--blue); background: #fff;
+    }
+    .empty-icon svg { width: 24px; height: 24px; }
+    .empty-kicker { color: var(--blue); font: 10px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .empty-title { margin: 13px 0 10px; font-size: 24px; line-height: 1.2; letter-spacing: -.04em; }
+    .empty-text { margin: 0 auto; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .empty-btn {
+      margin-top: 20px; min-height: 34px; padding: 0 14px;
+      border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer;
+      font-size: 12px;
+    }
+    .empty-btn:hover { background: var(--blue-deep); border-color: var(--blue-deep); }
+    .project-shelf { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
+    .shelf-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+    .shelf-title { margin: 0; font-size: 22px; letter-spacing: -.04em; }
+    .shelf-sub { margin: 0; color: var(--faint); font: 10px/1.5 var(--mono); letter-spacing: .06em; }
+    .shelf-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 9px; margin-top: 15px; }
+    .shelf-card {
+      min-height: 116px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border: 1px solid var(--line); background: #fff; cursor: pointer; text-align: left;
+    }
+    .shelf-card:hover { border-color: var(--blue); box-shadow: 0 8px 20px rgba(19,88,255,.07); }
+    .shelf-card[aria-current="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .shelf-card .sc-index { color: var(--faint); font: 9px/1 var(--mono); }
+    .shelf-card[aria-current="true"] .sc-index,
+    .shelf-card[aria-current="true"] .sc-kind { color: #c6dcff; }
+    .shelf-card .sc-name { margin-top: 12px; font-size: 12px; font-weight: 700; line-height: 1.35; }
+    .shelf-card .sc-kind { margin-top: 6px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .shelf-card .sc-state {
+      margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line);
+      color: var(--ok); font: 9px/1 var(--mono);
+    }
+    .shelf-card[aria-current="true"] .sc-state { border-color: rgba(255,255,255,.2); color: #8ff2c8; }
+    .shelf-card .sc-state.wait { color: var(--amber); }
+    .page-foot {
+      display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+      padding: 13px 40px; border-top: 1px solid var(--line);
+      color: var(--faint); font: 10px/1.5 var(--mono); background: #fff;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 1100px) {
+      .shelf-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+    @media (max-width: 900px) {
+      .topbar { padding: 0 20px; }
+      .hero { grid-template-columns: 1fr; gap: 30px; padding: 38px 20px 32px; }
+      .hero-side { max-width: 520px; }
+      .main { display: flex; flex-direction: column; }
+      .stage { order: 1; padding: 25px 20px 40px; }
+      .rail { order: 2; position: static; min-height: 0; padding: 22px 20px 18px; border-right: 0; border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); }
+      .project-list { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .rail-copy, .rail-foot { max-width: 620px; }
+      .stage-copy { grid-template-columns: 1fr; gap: 18px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .shelf-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .page-foot { padding: 12px 20px; }
+    }
+    @media (max-width: 560px) {
+      .brand-name { font-size: 14px; }
+      .brand-sub { display: none; }
+      .top-actions .status-pill:nth-child(2),
+      .top-actions .status-pill:nth-child(3) { display: none; }
+      .hero { padding-top: 30px; }
+      h1 { font-size: 48px; }
+      .reel-stat { gap: 8px; }
+      .reel-stat b { font-size: 19px; }
+      .project-list { grid-template-columns: 1fr; }
+      .project-btn { min-height: 44px; }
+      .stage-top { display: block; }
+      .stage-tools { justify-content: flex-start; margin-top: 12px; }
+      .clip-tabs { overflow-x: auto; }
+      .clip-tab { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; }
+      .clip-label { font-size: 11px; }
+      .shelf-grid { grid-template-columns: 1fr 1fr; }
+      .receipt { display: block; }
+      .receipt .stamp { display: block; margin-top: 7px; }
+      .page-foot { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17 9 10l4 4 7-9"/><path d="M4 20h17"/></svg>
+        </span>
+        <div>
+          <div class="brand-name">项目演示台</div>
+          <div class="brand-sub">PROJECT REEL / 2026</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="status-pill"><i></i>LOCAL DEMO</span>
+        <span class="status-pill">12301 / P1</span>
+        <span class="status-pill">10 PROJECTS</span>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="heroTitle">
+      <div>
+        <div class="eyebrow">P1 / SLIMTRACK / SCREEN CAPTURE</div>
+        <h1 id="heroTitle">把项目<br><span>放上台。</span></h1>
+        <p class="hero-lede">这里不是一份罗列截图的简历，是<strong>真实运行页面的录像</strong>。先看 P1 SlimTrack 的三段本地演示，再沿着左边的项目索引往下走；未录项目明确标“待录”，不用假动画占位。</p>
+        <div class="hero-note"><b>1280 × 720</b> · H.264 · 静音录屏 · 2026-11-16</div>
+      </div>
+      <div class="hero-side" aria-label="演示台统计">
+        <div class="hero-side-head"><span>REEL MANIFEST</span><span>03 CLIPS</span></div>
+        <div class="hero-side-body">
+          <div class="reel-stat">
+            <div><b>03</b><small>段已录</small></div>
+            <div><b>10</b><small>个项目</small></div>
+            <div><b>0</b><small>假片段</small></div>
+          </div>
+          <div class="hero-side-foot">
+            <span class="chip">SlimTrack</span><span class="chip">FastAPI</span><span class="chip">PG / Redis</span><span class="chip">Docker</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="main">
+      <aside class="rail" aria-label="项目索引">
+        <div class="rail-kicker">PROJECT INDEX</div>
+        <h2 class="rail-title">一条一条<br>看过去。</h2>
+        <p class="rail-copy">按项目索引切换。P1 已有真实录像；其他项目先保留位置，等演示素材补齐再挂视频。</p>
+        <div class="rail-sum"><span>项目总数</span><span>10</span></div>
+        <nav class="project-list" id="projectList" aria-label="项目列表"></nav>
+        <div class="rail-foot"><b>当前录制范围</b><br>P1 SlimTrack / 本地局域网栈<br>演示账号 admin · demo1 数据</div>
+      </aside>
+
+      <main class="stage">
+        <div id="stageTop"></div>
+        <div class="stage-body" id="stageBody"></div>
+        <section class="project-shelf" aria-labelledby="shelfTitle">
+          <div class="shelf-head">
+            <h2 class="shelf-title" id="shelfTitle">全部项目</h2>
+            <p class="shelf-sub">10 项 / P1 已录 / 其余待录</p>
+          </div>
+          <div class="shelf-grid" id="shelfGrid"></div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="page-foot">
+      <span>录制环境：C:\ProjectYeb\P1D · 本地 12301 · admin / demo1</span>
+      <span>演示片段不包含登录凭据；报告片段为本地兜底缓存演示。</span>
+    </footer>
+  </div>
+
+  <script>
+    const PROJECTS = [
+      { id: 'p1', index: '01', name: 'P1 · SlimTrack', kind: 'AI 健康管理', status: '已录 3 段', ready: true },
+      { id: 'zb01', index: '02', name: 'ZB01 · Copilot', kind: 'AI Agent', status: '待录', ready: false },
+      { id: 'zb02', index: '03', name: 'ZB02 · DR', kind: '数据检索', status: '待录', ready: false },
+      { id: 'zb03', index: '04', name: 'ZB03 · HR Assistant', kind: 'AI 应用', status: '待录', ready: false },
+      { id: 'p2', index: '05', name: 'P2 · Yeb 学习+视频站', kind: '学习系统', status: '待录', ready: false },
+      { id: 'p7', index: '06', name: 'P7 · HarnessAuto', kind: '自动化测试', status: '待录', ready: false },
+      { id: 'p8', index: '07', name: 'P8 · 前端抽卡项目', kind: '前端实验', status: '待录', ready: false },
+      { id: 'fastapi', index: '08', name: 'FastAPI 官网教程加扩展', kind: '技术教程', status: '待录', ready: false },
+      { id: 'bookb', index: '09', name: '书B · 早期开发区域', kind: '书稿工程', status: '待录', ready: false },
+      { id: 'hr', index: '10', name: 'HR Assistant Mac', kind: '桌面应用', status: '待录', ready: false }
+    ];
+
+    const CLIPS = [
+      {
+        id: '01', label: '今日概览', time: '0:08', video: '__V_01__', poster: '__P_01__',
+        title: '首页先给结论：当前体重、趋势和当天状态',
+        text: '登录后的第一屏不是空仪表盘。admin / demo1 带着 20 条周体重记录进来，当前体重 78.6kg，从 96.8kg 起累计减重 18.2kg；体重曲线、BMI 和今日摄入都在同一屏里。',
+        specs: [['数据来源', 'admin / demo1'], ['体重记录', '20 条周记录'], ['当前体重', '78.6 kg'], ['录制方式', '真实页面']],
+        metrics: [['96.8 → 78.6', '周体重区间'], ['18.2 kg', '累计减重'], ['25.4', '当前 BMI'], ['134 天', '记录跨度']],
+        receipt: '这一段只证明首页与 demo1 数据是活的；不是设计稿，也不是截图拼的。'
+      },
+      {
+        id: '02', label: '睡眠与记录', time: '0:08', video: '__V_02__', poster: '__P_02__',
+        title: '睡眠不是空页：14 天记录和阶段图都能看',
+        text: '睡眠页展示昨晚 23:00–07:00、8.0 小时睡眠和“好”的质量评级；下面接睡眠阶段图和近 7 天趋势。演示数据里睡眠、饮食各补了 14 天，不再是只填了体重的半成品。',
+        specs: [['睡眠记录', '14 天'], ['昨晚时长', '8.0 小时'], ['入睡 / 起床', '23:00 / 07:00'], ['页面状态', '可交互']],
+        metrics: [['14 天', '睡眠日志'], ['8.0 h', '昨晚时长'], ['23:00', '入睡时间'], ['07:00', '起床时间']],
+        receipt: '睡眠阶段图是页面内示意可视化；睡眠日志和趋势来自 demo1 数据。'
+      },
+      {
+        id: '03', label: '当日报告', time: '0:08', video: '__V_03__', poster: '__P_03__',
+        title: '当天有报告就直接展示，不再点一次生成',
+        text: '报告页优先读当天已有缓存：命中后直接显示“当前展示今日专属报告”，不触发新的生成请求。这条片段展示的是本地兜底版报告，标签明确写着“本地版”，不冒充 LLM 实时输出。',
+        specs: [['报告状态', '今日专属报告'], ['缓存读取', '命中'], ['生成 POST', '0 次'], ['来源标签', '本地版']],
+        metrics: [['97', '综合健康评分'], ['0 次', '恢复时生成请求'], ['20 次', '报告内记录次数'], ['14 周', '预计还需']],
+        receipt: '缓存恢复只读 localStorage；上游 LLM 不可用时才走本地兜底，页面会标注来源。'
+      }
+    ];
+
+    let selectedProject = 'p1';
+    let selectedClip = 0;
+
+    const projectList = document.getElementById('projectList');
+    const shelfGrid = document.getElementById('shelfGrid');
+    const stageTop = document.getElementById('stageTop');
+    const stageBody = document.getElementById('stageBody');
+
+    function statusClass(p) { return p.ready ? '' : ' wait'; }
+
+    function renderIndex() {
+      projectList.innerHTML = PROJECTS.map(p => `
+        <button class="project-btn" type="button" data-project="${p.id}" aria-current="${p.id === selectedProject}">
+          <span class="p-index">${p.index}</span>
+          <span class="p-main"><span class="p-name">${p.name}</span><span class="p-kind">${p.kind}</span></span>
+          <span class="p-status${p.ready ? '' : ' wait'}">${p.status}</span>
+        </button>
+      `).join('');
+      shelfGrid.innerHTML = PROJECTS.map(p => `
+        <button class="shelf-card" type="button" data-project="${p.id}" aria-current="${p.id === selectedProject}">
+          <span class="sc-index">${p.index}</span>
+          <div><div class="sc-name">${p.name}</div><div class="sc-kind">${p.kind}</div></div>
+          <div class="sc-state${p.ready ? '' : ' wait'}">${p.status}</div>
+        </button>
+      `).join('');
+    }
+
+    function projectById(id) { return PROJECTS.find(p => p.id === id) || PROJECTS[0]; }
+
+    function renderEmpty(project) {
+      stageTop.innerHTML = `
+        <div><div class="stage-kicker">PROJECT / ${project.index}</div><h2 class="stage-title">${project.name}</h2><p class="stage-sub">${project.kind} · 演示片段待录</p></div>
+        <div class="stage-tools"><button class="tool-btn" type="button" data-back-p1>回到 P1 录像</button></div>
+      `;
+      stageBody.innerHTML = `
+        <div class="empty-stage">
+          <div class="empty-inner">
+            <div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14"/><path d="m8 12 3 3 5-6"/></svg></div>
+            <div class="empty-kicker">NO CAPTURE YET</div>
+            <h3 class="empty-title">${project.name} 还没有真实录像</h3>
+            <p class="empty-text">这个演示台只放真实运行的页面。没有录到的项目先保留索引位，不拿模板、截图或假动画冒充视频。你可以先看 P1 的三段已录内容。</p>
+            <button class="empty-btn" type="button" data-back-p1>去看 P1 SlimTrack</button>
+          </div>
+        </div>
+      `;
+      document.querySelectorAll('[data-back-p1]').forEach(el => el.addEventListener('click', () => selectProject('p1')));
+    }
+
+    function renderP1() {
+      const project = projectById('p1');
+      stageTop.innerHTML = `
+        <div>
+          <div class="stage-kicker">P1 / SLIMTRACK / 03 CLIPS</div>
+          <h2 class="stage-title">P1 · SlimTrack</h2>
+          <p class="stage-sub">AI 健康管理 · FastAPI / PostgreSQL / Redis / Docker · 本地 12301</p>
+        </div>
+        <div class="stage-tools">
+          <span class="status-pill"><i></i>RECORDED</span>
+          <span class="status-pill">3 × 0:08</span>
+        </div>
+      `;
+      stageBody.innerHTML = `
+        <div class="video-frame">
+          <video id="demoVideo" controls playsinline muted loop preload="auto" poster="${CLIPS[selectedClip].poster}"></video>
+          <div class="video-label"><i></i>REAL SCREEN CAPTURE / P1</div>
+          <div class="video-foot">1280 × 720 / H.264 / SILENT</div>
+        </div>
+        <div class="clip-tabs" role="tablist" aria-label="演示片段">
+          ${CLIPS.map((clip, i) => `
+            <button class="clip-tab" type="button" role="tab" data-clip="${i}" aria-selected="${i === selectedClip}">
+              <span class="clip-num">${clip.id}</span><span class="clip-label">${clip.label}</span><span class="clip-time">${clip.time}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="stage-copy">
+          <div class="copy-block">
+            <h3 class="copy-title">${CLIPS[selectedClip].title}</h3>
+            <p class="copy-text">${CLIPS[selectedClip].text}</p>
+          </div>
+          <ul class="spec-list">
+            ${CLIPS[selectedClip].specs.map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join('')}
+          </ul>
+        </div>
+        <div class="metrics">
+          ${CLIPS[selectedClip].metrics.map(([v, k]) => `<div class="metric"><b>${v}</b><small>${k}</small></div>`).join('')}
+        </div>
+        <div class="receipt"><span>${CLIPS[selectedClip].receipt}</span><span class="stamp">P1 / DEMO1 / 2026-11-16</span></div>
+      `;
+      const video = document.getElementById('demoVideo');
+      video.src = CLIPS[selectedClip].video;
+      video.addEventListener('loadedmetadata', () => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+      document.querySelectorAll('.clip-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          selectedClip = Number(tab.dataset.clip);
+          renderP1();
+        });
+      });
+    }
+
+    function selectProject(id) {
+      if (!PROJECTS.some(p => p.id === id)) return;
+      selectedProject = id;
+      if (id !== 'p1') {
+        selectedClip = 0;
+      }
+      renderIndex();
+      const project = projectById(id);
+      if (project.ready) renderP1(); else renderEmpty(project);
+      document.querySelectorAll('[data-project]').forEach(el => {
+        el.addEventListener('click', () => selectProject(el.dataset.project));
+      });
+      stageTop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function wireStable() {
+      document.querySelectorAll('[data-project]').forEach(el => {
+        el.addEventListener('click', () => selectProject(el.dataset.project));
+      });
+      document.addEventListener('keydown', e => {
+        if (selectedProject !== 'p1') return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          selectedClip = (selectedClip + dir + CLIPS.length) % CLIPS.length;
+          renderP1();
+        }
+      });
+    }
+
+    renderIndex();
+    renderP1();
+    wireStable();
+  </script>
+</body>
+</html>

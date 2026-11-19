@@ -72,6 +72,7 @@ ALLOWED_METRIC_KEYS = (
     "weekly_loss_target", "bmi",
     "exercise_preferences", "product_preferences",
     "dietary_preferences", "favorite_foods", "food_dislikes", "caution_notes",
+    "demo_scenario",
 )
 
 

@@ -437,7 +437,7 @@ CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
 <section id="demo"><div class="wrap">
   <div class="eyebrow">Live Demo</div>
   <h2>现场演示 · 多租户隔离</h2>
-  <p class="lead">在页面里注册两个用户，切换 token 对话，直观看到数据互不影响。需后端运行在 <code>http://127.0.0.1:8001</code>。</p>
+  <p class="lead">在页面里注册两个用户，切换 token 对话，直观看到数据互不影响。页面经 12301 同源转发到后端 API。</p>
   <div class="demo">
     <div class="who">当前身份：<b id="who">未登录</b></div>
     <div class="row">
@@ -520,7 +520,7 @@ CORS_ALLOW_ORIGINS=https://your-domain.com</code></pre>
 </div></footer>
 
 <script>
-const API = 'http://127.0.0.1:8001/api/v2';
+const API = '/api/v2';
 let token = '';
 const $ = id => document.getElementById(id);
 function show(o){ $('out').textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2); }
@@ -536,7 +536,7 @@ async function auth(action){
     token = j.access_token;
     $('who').textContent = `${$('user').value.trim()} (${j.user_id})`;
     show(j);
-  }catch(e){ show('请求失败：' + e.message + '\n请确认后端已启动在 8001 端口'); }
+  }catch(e){ show('请求失败：' + e.message + '\n请确认前端 12301 与后端 12401 已启动'); }
 }
 
 async function callApi(path, method='GET', body){

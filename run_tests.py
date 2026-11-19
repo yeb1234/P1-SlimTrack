@@ -21,11 +21,13 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable
 
 # 业务栈固定端口（docker-compose.yml）：测试不得落到这些目标上。
-BUSINESS_DB_PORTS = {5433}
-BUSINESS_REDIS_PORTS = {6381}
-BUSINESS_APP_PORTS = {8001}
+# 新端口表：web 12301 / API 12401 / PG 12501 / Redis 12601 / monitor 12701；
+# 容器内 app 仍监听 8001（内部端口，不是宿主业务入口）。
+BUSINESS_DB_PORTS = {12501}
+BUSINESS_REDIS_PORTS = {12601}
+BUSINESS_APP_PORTS = {12401}
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
-DEFAULT_BASE_URL = "http://127.0.0.1:8001"
+DEFAULT_BASE_URL = "http://127.0.0.1:12401"
 
 # (label, script, needs_backend, needs_llm, timeout_seconds)
 SUITES = [
@@ -96,8 +98,8 @@ def business_violations(base_url: str) -> list[str]:
             violations.append(f"REDIS_URL 指向业务 Redis（{host}:{port}）")
 
     host, port, _ = _split_url(base_url)
-    # 容器内自测时 127.0.0.1:8001 就是本地测试进程；只有在测试栈标记之外
-    # 才把本地 8001 判为业务实例。
+    # 容器内自测时 127.0.0.1:8001 就是本地测试进程；只有在测试栈标记之外、
+    # 且指向宿主业务入口 12401 时才判为业务实例。
     if not inside_test_stack and host in _LOCAL_HOSTS and port in BUSINESS_APP_PORTS:
         violations.append(f"BASE_URL 指向业务实例（{base_url}）")
     return violations

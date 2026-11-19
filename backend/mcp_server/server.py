@@ -30,5 +30,7 @@ INSTRUCTIONS = """SlimTrack 健康管理服务。它保存一个用户的身体�
 mcp = FastMCP(
     "SlimTrack Health Assistant",
     instructions=INSTRUCTIONS,
-    port=9100,
+    # P1 端口规则：111<服务位>1。stdio 是默认传输，此端口只在 HTTP/SSE 模式下
+    # 使用，归到控制面槽位（11161，与监控预留同位，不碰 80/443）。
+    port=11161,
 )

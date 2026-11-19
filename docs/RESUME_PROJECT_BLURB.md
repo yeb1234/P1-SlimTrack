@@ -32,7 +32,7 @@
 ### 技术栈关键词（放简历技能栏）
 
 `Python` `FastAPI` `PostgreSQL` `Redis` `Docker Compose` `JWT` `RLS` `MCP (Model Context Protocol)`
-`LangChain` `Pydantic` `Nginx` `腾讯云部署` `pytest`
+`LangChain` `Pydantic` `Nginx` `部署方案设计` `pytest`
 
 ### 30 秒口播版（自我介绍用）
 
@@ -78,7 +78,7 @@
 ### Keywords
 
 `Python` `FastAPI` `PostgreSQL` `Redis` `Docker Compose` `JWT` `Row-Level Security` `MCP`
-`LangChain` `Pydantic` `Nginx` `Tencent Cloud` `pytest`
+`LangChain` `Pydantic` `Nginx` `Deployment design` `pytest`
 
 ### 30-second spoken intro
 
@@ -97,6 +97,6 @@
 - **不要背数字**，只记住三个：`5/12 → 12/12`、`28 个工具`、`两道隔离`.
   数字说错比不说更糟，被追问细节时能打开文档对应即可。
 - 简历里不要写"精通"、"熟练掌握"，写"独立设计并实现"、"排查出"、"重构为"。
-- 如果岗位偏 FDE（客户交付），把「上云成本 ¥60–100/月起」和「教客户怎么用 MCP」写进面试话术；
+- 如果岗位偏 FDE（客户交付），把「未来上云成本测算 ¥60–100/月起（尚未执行）」和「教客户怎么用 MCP」写进面试话术；
   如果岗位偏后端，把 RLS 和并发那两条放前面。
 - 英文版投澳洲岗时，把 "solo" 保留——海外团队很看重 ownership。
