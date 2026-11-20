@@ -1,4 +1,4 @@
-"""End-to-end verification against the running docker stack (port 8001).
+"""End-to-end verification against the running docker stack (API host port 12401; container-internal 8001).
 
 Covers: readiness, multi-tenant isolation, cache observability, logout
 revocation, and migrated demo data.
@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
 PASSED = []
 
 

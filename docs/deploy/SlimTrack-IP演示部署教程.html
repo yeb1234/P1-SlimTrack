@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlimTrack · IP 演示部署教程</title>
+<style>
+  :root{
+    --ink:#10233f; --ink-2:#3f5570; --ink-3:#7186a0;
+    --blue:#1f5eff; --blue-deep:#113ec2; --blue-soft:#eaf1ff; --blue-wash:#f4f8ff;
+    --line:#dbe6f5; --line-strong:#bfd2ee; --paper:#ffffff; --page:#f6f9ff;
+    --navy:#0b1930; --navy-2:#122746; --code:#e9f1ff;
+    --ok:#087f5b; --warn:#a15c00; --danger:#b42318;
+    --mono:ui-monospace,"SFMono-Regular","Cascadia Code","Consolas",monospace;
+    --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    --shadow:0 18px 50px rgba(16,35,63,.08);
+    --rail:104px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);font-family:var(--sans);background:
+      radial-gradient(1200px 600px at 98% -10%,rgba(31,94,255,.10),transparent 62%),
+      radial-gradient(900px 500px at -5% 8%,rgba(56,189,248,.10),transparent 55%),
+      linear-gradient(180deg,#fbfdff 0%,var(--page) 100%);
+    line-height:1.7;
+  }
+  a{color:var(--blue-deep);text-decoration-thickness:1px;text-underline-offset:3px}
+  button{font:inherit}
+  ::selection{background:#cfe0ff;color:var(--ink)}
+  .shell{max-width:1220px;margin:0 auto;padding:28px 22px 90px}
+  .topbar{
+    position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;padding:13px 0;margin:-28px -22px 0;background:rgba(251,253,255,.86);
+    backdrop-filter:blur(16px);border-bottom:1px solid rgba(191,210,238,.6);
+  }
+  .topbar-inner{max-width:1220px;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 22px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.08em;font-weight:700;color:var(--ink-2)}
+  .brand-mark{width:28px;height:28px;display:grid;place-items:center;background:var(--blue);border-radius:8px;box-shadow:0 8px 18px rgba(31,94,255,.22)}
+  .brand-mark svg{width:16px;height:16px}
+  .top-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+  .chip b{color:var(--blue-deep);font-weight:700}
+
+  .hero{
+    padding:46px 0 30px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.75fr);gap:38px;align-items:end;
+    border-bottom:1px solid var(--line);
+  }
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--blue-deep);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .kicker:before{content:"";width:24px;height:1px;background:var(--blue)}
+  h1{font-size:clamp(34px,5vw,66px);line-height:1.06;letter-spacing:-.05em;margin:0 0 16px;font-weight:800}
+  h1 .thin{color:var(--blue);font-weight:500}
+  .hero-lede{max-width:620px;font-size:15px;color:var(--ink-2);margin:0}
+  .hero-lede strong{color:var(--ink);font-weight:700}
+  .manifest{
+    border:1px solid var(--line-strong);background:linear-gradient(180deg,#fff,#f8fbff);
+    box-shadow:var(--shadow);position:relative;padding:18px 18px 14px;
+  }
+  .manifest:before{content:"";position:absolute;inset:7px;border:1px dashed rgba(31,94,255,.18);pointer-events:none}
+  .manifest-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .manifest-title{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  .port-list{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:12px;margin:0}
+  .port-list dt{color:var(--ink-2)}
+  .port-list dd{margin:0;font-family:var(--mono);color:var(--blue-deep);text-align:right;font-weight:700}
+  .manifest-note{font-size:11px;color:var(--ink-3);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+
+  .scenario-bar{
+    margin:24px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  }
+  .scenario-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3);margin-right:4px}
+  .scenario-tab{
+    border:1px solid var(--line-strong);background:#fff;color:var(--ink-2);
+    padding:8px 13px;border-radius:6px;cursor:pointer;font-size:12px;transition:background .16s,border-color .16s,color .16s;
+  }
+  .scenario-tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .scenario-tab:hover{border-color:var(--blue)}
+  .scenario-hint{font-size:11px;color:var(--ink-3);margin-left:auto}
+
+  .layout{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:0;margin-top:28px;position:relative}
+  .rail{position:relative;padding-top:10px}
+  .rail-line{position:absolute;left:18px;top:24px;bottom:28px;width:1px;background:linear-gradient(180deg,var(--blue),var(--line-strong),transparent)}
+  .rail-item{position:relative;display:flex;align-items:flex-start;gap:8px;padding:0 0 29px;min-height:58px}
+  .rail-dot{width:36px;height:36px;border:1px solid var(--line-strong);background:#fff;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--ink-3);position:relative;z-index:1;flex:none}
+  .rail-item.active .rail-dot{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 5px var(--blue-soft)}
+  .rail-item.done .rail-dot{background:var(--ok);border-color:var(--ok);color:#fff}
+  .rail-text{position:sticky;top:84px;width:58px;font-size:11px;color:var(--ink-3);line-height:1.45;padding-top:7px;white-space:nowrap}
+  .rail-item.active .rail-text{color:var(--ink);font-weight:700}
+  .rail-item.done .rail-text{color:var(--ink-2)}
+  .content{min-width:0}
+  .section{scroll-margin-top:88px;padding:0 0 44px;border-bottom:1px solid var(--line);margin-bottom:38px}
+  .section:last-child{border-bottom:0}
+  .section-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+  .section-num{font-family:var(--mono);font-size:12px;color:var(--blue);padding-top:6px;min-width:34px}
+  .section h2{font-size:clamp(20px,2.8vw,30px);line-height:1.18;letter-spacing:-.03em;margin:0 0 4px;font-weight:800}
+  .section-sub{font-size:13px;color:var(--ink-2);margin:0}
+  .section-head .status{margin-left:auto;flex:none}
+  .status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:4px;background:var(--blue-wash);border:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--blue-deep);white-space:nowrap}
+  .status.warn{background:#fff8e6;border-color:#f0d49a;color:var(--warn)}
+  .status.danger{background:#fff1ef;border-color:#f3c1bb;color:var(--danger)}
+  .status.ok{background:#edfbf6;border-color:#b8ead9;color:var(--ok)}
+
+  .callout{
+    border:1px solid var(--line-strong);border-left:4px solid var(--blue);background:linear-gradient(90deg,var(--blue-wash),#fff);
+    padding:15px 18px;margin:18px 0;font-size:13px;color:var(--ink-2)
+  }
+  .callout strong{color:var(--ink)}
+  .callout.warn{border-left-color:#d08a00;background:#fffaf0}
+  .callout.danger{border-left-color:var(--danger);background:#fff6f4}
+
+  .port-table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;margin:16px 0}
+  .port-table col:nth-child(1){width:22%}.port-table col:nth-child(2){width:16%}.port-table col:nth-child(3){width:32%}.port-table col:nth-child(4){width:30%}
+  .port-table th,.port-table td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+  .port-table th{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-3);background:#f8fbff;font-weight:600}
+  .port-table td:first-child{font-weight:700;color:var(--ink)}
+  .port-table td:nth-child(2){font-family:var(--mono);color:var(--blue-deep);font-weight:700}
+  .port-table tr:last-child td{border-bottom:0}
+  .tiny{font-size:11px;color:var(--ink-3)}
+
+  .checklist{display:grid;gap:8px;margin:16px 0}
+  .check{
+    display:flex;gap:10px;align-items:flex-start;padding:11px 12px;background:#fff;border:1px solid var(--line);cursor:pointer;
+    transition:background .16s,border-color .16s;
+  }
+  .check:hover{border-color:var(--line-strong);background:#fbfdff}
+  .check input{width:16px;height:16px;margin-top:3px;flex:none;accent-color:var(--blue);cursor:pointer}
+  .check span{font-size:13px;color:var(--ink-2);line-height:1.55}
+  .check input:checked + span{color:var(--ink-3);text-decoration:line-through;text-decoration-color:rgba(113,134,160,.5)}
+
+  .cmd{
+    position:relative;background:var(--navy);border:1px solid #1d365a;margin:14px 0 18px;
+    box-shadow:0 12px 30px rgba(11,25,48,.14);overflow:hidden;
+  }
+  .cmd-head{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
+  .cmd-dots{display:flex;gap:4px}.cmd-dots i{width:6px;height:6px;border-radius:50%;background:#4d6b93;display:block}
+  .cmd-label{font-family:var(--mono);font-size:10px;color:#9db6d8;letter-spacing:.04em}
+  .copy{
+    margin-left:auto;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfe0f8;
+    padding:4px 8px;border-radius:3px;cursor:pointer;font-family:var(--mono);font-size:10px;display:inline-flex;align-items:center;gap:5px;
+  }
+  .copy:hover{background:rgba(255,255,255,.12)}
+  .copy svg{width:12px;height:12px}
+  .cmd pre{margin:0;padding:15px 16px 17px;overflow:auto;color:#e9f1ff;font-family:var(--mono);font-size:12.5px;line-height:1.75;white-space:pre}
+  .cmd pre .c{color:#89a7c9}
+  .cmd pre .p{color:#8fe3c1}
+  .cmd pre .k{color:#ffd28a}
+  .cmd pre .v{color:#b8d4ff}
+
+  .steps{display:grid;gap:14px;margin:16px 0}
+  .step{
+    display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding:15px;background:#fff;border:1px solid var(--line);
+  }
+  .step-n{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--blue-soft);color:var(--blue-deep);font-family:var(--mono);font-size:11px;font-weight:700}
+  .step h3{font-size:14px;margin:5px 0 3px;color:var(--ink)}
+  .step p{margin:0;color:var(--ink-2);font-size:13px;line-height:1.65}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .note-box{background:#fff;border:1px solid var(--line);padding:15px;font-size:13px;color:var(--ink-2)}
+  .note-box h3{font-size:13px;margin:0 0 7px;color:var(--ink)}
+  .note-box ul{margin:0;padding-left:18px}
+  .note-box li{margin:4px 0}
+
+  .domain{
+    border:1px solid var(--line);background:#fff;margin:16px 0;padding:0;
+  }
+  .domain summary{cursor:pointer;list-style:none;padding:14px 16px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--ink)}
+  .domain summary::-webkit-details-marker{display:none}
+  .domain summary .plus{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;color:var(--blue);font-family:var(--mono);font-size:13px}
+  .domain[open] summary .plus{transform:rotate(45deg)}
+  .domain-body{padding:0 16px 16px;border-top:1px solid var(--line)}
+  .domain-body p{font-size:13px;color:var(--ink-2);margin:12px 0}
+
+  .general-note{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;padding:12px 14px;background:#fff;border:1px dashed var(--line-strong);font-size:12px;color:var(--ink-2)}
+  .general-note svg{width:18px;height:18px;color:var(--blue);margin-top:2px}
+
+  .progress-wrap{
+    display:flex;align-items:center;gap:12px;margin:16px 0 0;padding:12px 14px;background:var(--navy);color:#dfeaff;
+  }
+  .progress-wrap .label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#9db6d8;white-space:nowrap}
+  .progress-track{height:5px;background:rgba(255,255,255,.14);flex:1;min-width:80px;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,#5f95ff,#8fe3c1);transition:width .25s ease}
+  .progress-wrap b{font-family:var(--mono);font-size:12px;color:#fff;min-width:36px;text-align:right}
+
+  .footer{margin-top:12px;padding-top:24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+  .footer .meta{font-family:var(--mono);font-size:10px;letter-spacing:.04em}
+
+  .mobile-nav{display:none}
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);opacity:0;pointer-events:none;
+    background:var(--navy);color:#fff;padding:9px 14px;font-size:12px;box-shadow:0 12px 30px rgba(11,25,48,.2);transition:.2s;z-index:60;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:24px;align-items:start;padding-top:34px}
+    .manifest{max-width:520px}
+    .layout{grid-template-columns:1fr}
+    .rail{display:none}
+    .scenario-hint{display:none}
+    .split{grid-template-columns:1fr}
+    .section-head .status{display:none}
+  }
+  @media (max-width:640px){
+    .shell{padding-left:16px;padding-right:16px}
+    .cmd pre{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-size:11.5px}
+    h1{font-size:38px}
+    .topbar-inner{padding:0 16px}
+    .top-meta{display:none}
+    .port-table{display:block;overflow-x:auto;white-space:nowrap}
+    .port-table col{width:auto!important}
+    .step{grid-template-columns:30px minmax(0,1fr);padding:12px}
+    .footer{display:block}
+    .footer .meta{margin-top:8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important;animation:none!important}
+  }
+  @media print{
+    .topbar,.scenario-bar,.footer,.copy,.mobile-nav,.toast{display:none!important}
+    body{background:#fff}
+    .shell{max-width:none;padding:0}
+    .hero{padding-top:0}
+    .section{break-inside:avoid-page}
+    .cmd{box-shadow:none;background:#fff;border-color:#aaa}
+    .cmd pre{color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 18 18" fill="none"><path d="M2 13 Q5 5 9 4 Q13 3 16 8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="8" r="1.8" fill="#fff"/></svg>
+        </span>
+        <span>SLIMTRACK / P1</span>
+      </div>
+      <div class="top-meta">
+        <span class="chip">IP DEMO</span>
+        <span class="chip">DOCKER COMPOSE</span>
+        <span class="chip">NO 80 / 443</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <div class="kicker">MANUAL DEPLOYMENT NOTE · 2026-11-16</div>
+      <h1>把 SlimTrack<br><span class="thin">放到一台机器上</span></h1>
+      <p class="hero-lede">这份教程面向 <strong>IP 演示</strong>：本机、局域网或一台腾讯云 CVM 都可以。先把五个端口和 Docker 跑通，再决定要不要挂一个简单域名。不碰宿主 80/443，也不要求你现在理解整套云架构。</p>
+      <div class="scenario-bar" role="tablist" aria-label="部署场景">
+        <span class="scenario-label">场景</span>
+        <button class="scenario-tab" role="tab" aria-selected="true" data-scene="lan">本机 / 局域网 IP</button>
+        <button class="scenario-tab" role="tab" aria-selected="false" data-scene="cvm">腾讯云 CVM 公网 IP</button>
+        <span class="scenario-hint">同一套 compose，只换机器和网络安全组</span>
+      </div>
+    </div>
+    <aside class="manifest" aria-label="端口清单">
+      <div class="manifest-head">
+        <span class="manifest-title">P1 PORT MANIFEST</span>
+        <span class="status">5 PORTS</span>
+      </div>
+      <dl class="port-list">
+        <dt>前端 / Web</dt><dd>12301</dd>
+        <dt>API / FastAPI</dt><dd>12401</dd>
+        <dt>PostgreSQL</dt><dd>12501</dd>
+        <dt>Redis</dt><dd>12601</dd>
+        <dt>监控 / 只读</dd><dd>12701</dd>
+      </dl>
+      <div class="manifest-note">端口表是硬约束；容器内端口可以继续用 8001 / 5432 / 6379，宿主入口按这张表映射。</div>
+    </aside>
+  </header>
+
+  <main class="layout">
+    <nav class="rail" aria-label="步骤">
+      <div class="rail-line" aria-hidden="true"></div>
+      <div class="rail-item active" data-rail="prep"><span class="rail-dot">01</span><span class="rail-text">端口</span></div>
+      <div class="rail-item" data-rail="machine"><span class="rail-dot">02</span><span class="rail-text">机器</span></div>
+      <div class="rail-item" data-rail="code"><span class="rail-dot">03</span><span class="rail-text">环境</span></div>
+      <div class="rail-item" data-rail="up"><span class="rail-dot">04</span><span class="rail-text">启动</span></div>
+      <div class="rail-item" data-rail="demo"><span class="rail-dot">05</span><span class="rail-text">演示</span></div>
+      <div class="rail-item" data-rail="domain"><span class="rail-dot">06</span><span class="rail-text">域名</span></div>
+      <div class="rail-item" data-rail="ops"><span class="rail-dot">07</span><span class="rail-text">运维</span></div>
+    </nav>
+
+    <div class="content">
+      <div class="progress-wrap" aria-live="polite">
+        <span class="label">DEPLOY CHECKLIST</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <b id="progressText">0 / 0</b>
+      </div>
+
+      <section class="section" id="prep" data-section="prep">
+        <div class="section-head">
+          <span class="section-num">01</span>
+          <div><h2>先对齐端口，不要先改代码</h2><p class="section-sub">端口错了，后面每一步都会看起来像“应用坏了”。</p></div>
+          <span class="status">FIXED CONTRACT</span>
+        </div>
+        <table class="port-table">
+          <colgroup><col><col><col><col></colgroup>
+          <thead><tr><th>角色</th><th>宿主端口</th><th>谁访问</th><th>演示边界</th></tr></thead>
+          <tbody>
+            <tr><td>前端 Web</td><td>12301</td><td>浏览器、手机</td><td>主入口；同源代理 <code>/api</code> 到 API 容器（宿主 12401）</td></tr>
+            <tr><td>API</td><td>12401</td><td>前端、调试工具</td><td>独立健康检查；不要绕过鉴权直写业务</td></tr>
+            <tr><td>PostgreSQL</td><td>12501</td><td>后端容器 / 运维</td><td>demo 可开；生产必须收回私有网络</td></tr>
+            <tr><td>Redis</td><td>12601</td><td>后端容器 / 运维</td><td>必须带密码；不要把无密码 Redis 暴露到公网</td></tr>
+            <tr><td>监控</td><td>12701</td><td>浏览器 / 探针</td><td>只读 health / ready / metrics；不挂管理写接口</td></tr>
+          </tbody>
+        </table>
+        <div class="callout warn"><strong>演示版边界：</strong>你已经明确说过所有端口都可以开放，所以这份教程按 demo 口径写。正式上线前至少把 12501 / 12601 / 12701 收回本机或安全组白名单；Redis 一定要加密码。</div>
+        <div class="checklist" data-checklist="prep">
+          <label class="check"><input type="checkbox" data-key="prep-ports"><span>确认 5 个端口都没有被旧进程占用：12301 / 12401 / 12501 / 12601 / 12701。</span></label>
+          <label class="check"><input type="checkbox" data-key="prep-443"><span>确认不会占用宿主 80 / 443；本项目不使用这两个端口。</span></label>
+          <label class="check"><input type="checkbox" data-key="prep-old"><span>确认旧端口 11111 / 11131 / 11141 已不再作为现行入口使用。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="machine" data-section="machine">
+        <div class="section-head">
+          <span class="section-num">02</span>
+          <div><h2>准备机器</h2><p class="section-sub">先选场景。下面两条命令只需要执行你对应的那条。</p></div>
+          <span class="status">DOCKER FIRST</span>
+        </div>
+        <div class="split">
+          <div class="note-box">
+            <h3>场景 A · 本机 / 局域网</h3>
+            <ul>
+              <li>Windows 10/11 + Docker Desktop；WSL2 后端正常。</li>
+              <li>项目目录建议固定在 <code>C:\ProjectYeb\P1D</code>。</li>
+              <li>手机和电脑连同一个 Wi-Fi，才叫“局域网演示”。</li>
+              <li>需要放行 Windows 防火墙的 TCP 12301；其他端口按 demo 需要放行。</li>
+            </ul>
+          </div>
+          <div class="note-box">
+            <h3>场景 B · 腾讯云 CVM</h3>
+            <ul>
+              <li>Ubuntu 22.04 / 24.04，2 核 4G 起步；系统盘 40G 更稳。</li>
+              <li>安全组：SSH 只放你的 IP；12301 放公网；其余端口 demo 可开。</li>
+              <li>公网 IP 记下来，后面所有 <code>[IP]</code> 都替换成它。</li>
+              <li>不要用 80 / 443；这两个端口留给 P2。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="cmd" data-label="Linux CVM · 安装 Docker">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">ubuntu shell</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 登录 CVM 后执行；装完重新登录让 docker 组生效</span>
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+docker --version
+docker compose version</pre>
+        </div>
+        <div class="cmd" data-label="Windows · 放行局域网端口">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">powershell · admin</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 仅本机/局域网演示；管理员 PowerShell 执行</span>
+New-NetFirewallRule -DisplayName "SlimTrack Frontend 12301" -Direction Inbound -Protocol TCP -LocalPort 12301 -Action Allow
+New-NetFirewallRule -DisplayName "SlimTrack API 12401" -Direction Inbound -Protocol TCP -LocalPort 12401 -Action Allow</pre>
+        </div>
+        <div class="checklist" data-checklist="machine">
+          <label class="check"><input type="checkbox" data-key="machine-docker"><span>目标机器能执行 <code>docker --version</code> 和 <code>docker compose version</code>。</span></label>
+          <label class="check"><input type="checkbox" data-key="machine-ip"><span>已记下演示 IP：局域网用 <code>ipconfig</code> 查 IPv4；CVM 用控制台公网 IP。</span></label>
+          <label class="check"><input type="checkbox" data-key="machine-fw"><span>已确认 12301 可达；没有误占 80/443。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="code" data-section="code">
+        <div class="section-head">
+          <span class="section-num">03</span>
+          <div><h2>把代码放上去，写一份能跑的环境</h2><p class="section-sub">本机已就绪就跳过上传；CVM 用 tar + scp，不需要 Git 远端。</p></div>
+          <span class="status">NO SECRETS IN GIT</span>
+        </div>
+        <div class="cmd" data-label="Windows 本机 · 不移动代码">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">powershell · project root</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 本机演示：直接在项目根启动，不需要 scp</span>
+Set-Location -LiteralPath "C:\ProjectYeb\P1D"
+Copy-Item -LiteralPath ".env.example" -Destination ".env" -Force</pre>
+        </div>
+        <div class="cmd" data-label="Windows → CVM · 上传代码">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">powershell · local</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 先在本机项目根打包；[SSH_USER] / [IP] 换成真实值</span>
+Set-Location -LiteralPath "C:\ProjectYeb\P1D"
+tar --exclude=.git --exclude=logs --exclude=.venv -czf slimtrack-p1d.tar.gz .
+scp .\slimtrack-p1d.tar.gz [SSH_USER]@[IP]:/tmp/
+
+<span class="c"># 登录后解压到 /opt/slimtrack</span>
+ssh [SSH_USER]@[IP]
+sudo mkdir -p /opt/slimtrack
+sudo tar -xzf /tmp/slimtrack-p1d.tar.gz -C /opt/slimtrack
+cd /opt/slimtrack</pre>
+        </div>
+        <div class="callout"><strong>项目名不要改：</strong>compose 顶层项目名固定为 <code>p1d</code>，现有数据卷是 <code>p1d_slimtrack_mcp_pgdata</code> 等。改成别的前缀会看起来像“数据被清空”，实际只是挂到了新空卷。</div>
+        <div class="cmd" data-label="生成密钥">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">local / server</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># JWT / 管理令牌；任选一种生成方式</span>
+python -c "import secrets; print(secrets.token_hex(32))"
+python -c "import secrets; print(secrets.token_hex(24))"</pre>
+        </div>
+        <p class="tiny">编辑 <code>.env</code>，至少确认下面这些值。不要把真实密钥贴进聊天、文档或 Git。</p>
+        <div class="cmd" data-label=".env · 最小可用示例">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">.env</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 生产/演示都要改掉默认值</span>
+LLM_API_KEY=<span class="v">[你的 LLM Key]</span>
+LLM_BASE_URL=https://discovery-api.intern-ai.org.cn/v1
+LLM_MODEL=deepseek-v4.1-flash-1017
+ENABLE_THINKING=false
+REASONING_EFFORT=low
+
+JWT_SECRET=<span class="v">[刚生成的 64 位 hex]</span>
+JWT_TTL_SECONDS=86400
+ADMIN_TOKEN=<span class="v">[刚生成的 48 位 hex]</span>
+
+POSTGRES_USER=slimtrack
+POSTGRES_PASSWORD=<span class="v">[强密码]</span>
+POSTGRES_DB=slimtrack
+APP_DB_ROLE=slimtrack_app
+APP_DB_PASSWORD=<span class="v">[应用角色强密码]</span>
+
+REDIS_PASSWORD=<span class="v">[Redis 强密码]</span>
+CORS_ALLOW_ORIGINS=http://<span class="v">[IP]</span>:12301
+TRUST_PROXY_HEADERS=false
+RATE_LIMIT_PER_MINUTE=600
+AUTH_RATE_LIMIT_PER_MINUTE=30</pre>
+        </div>
+        <div class="callout warn"><strong>Redis 密码是必填项：</strong>compose 会用 <code>REDIS_PASSWORD</code> 启动 <code>requirepass</code>，后端通过 <code>redis://:密码@redis:6379/0</code> 连接。Password 两边必须一致；缺少这项时 compose 会直接报“set REDIS_PASSWORD in .env”，不是缓存故障。</div>
+        <div class="checklist" data-checklist="code">
+          <label class="check"><input type="checkbox" data-key="code-env"><span><code>.env</code> 已创建，JWT_SECRET / 数据库密码 / ADMIN_TOKEN 不是示例值。</span></label>
+          <label class="check"><input type="checkbox" data-key="code-cors"><span><code>CORS_ALLOW_ORIGINS</code> 写的是实际访问地址，末尾带 <code>:12301</code>。</span></label>
+          <label class="check"><input type="checkbox" data-key="code-volume"><span>没有改 compose 项目名，也没有执行过 <code>down -v</code>。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="up" data-section="up">
+        <div class="section-head">
+          <span class="section-num">04</span>
+          <div><h2>起容器，先看健康状态</h2><p class="section-sub">第一次构建会比较慢；先等 API 健康，再判断页面。</p></div>
+          <span class="status">BUILD ONCE</span>
+        </div>
+        <div class="cmd" data-label="启动整套服务">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">project root</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 在项目根执行；先校验 .env 必填项，再 build</span>
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps</pre>
+        </div>
+        <div class="steps">
+          <div class="step"><div class="step-n">1</div><div><h3>等 3～5 分钟</h3><p>第一次 build 需要装 Python 依赖；看到 API 容器 <code>healthy</code> 再打开页面。</p></div></div>
+          <div class="step"><div class="step-n">2</div><div><h3>检查端口</h3><p>宿主应看到 12301 / 12401 / 12501 / 12601 / 12701 的映射；容器内仍可以是 8001 / 5432 / 6379。</p></div></div>
+          <div class="step"><div class="step-n">3</div><div><h3>看日志</h3><p>如果 API 起不来，先看 <code>docker compose logs --tail=80 slimtrack-mcp</code>，不要直接怀疑前端。</p></div></div>
+        </div>
+        <div class="cmd" data-label="健康检查">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">linux / windows curl</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 前端入口、API、监控，三个都要有响应</span>
+curl -fsS http://127.0.0.1:12301/ &gt; /dev/null &amp;&amp; echo "frontend ok"
+curl -fsS http://127.0.0.1:12401/health
+curl -fsS http://127.0.0.1:12701/health
+docker compose ps</pre>
+        </div>
+        <div class="callout danger"><strong>不要做的事：</strong>不要用 <code>docker compose down -v</code> 来“重启看看”。<code>-v</code> 会删掉数据卷，你的 Demo1/Demo2 和账号数据都会没。</div>
+        <div class="checklist" data-checklist="up">
+          <label class="check"><input type="checkbox" data-key="up-healthy"><span><code>docker compose ps</code> 里 API 是 healthy，不是 restarting。</span></label>
+          <label class="check"><input type="checkbox" data-key="up-front"><span>浏览器打开 12301 能看到登录入口，不是空白页。</span></label>
+          <label class="check"><input type="checkbox" data-key="up-api"><span>12401 的 <code>/health</code> 返回 200；12701 也能读到只读探针。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="demo" data-section="demo">
+        <div class="section-head">
+          <span class="section-num">05</span>
+          <div><h2>初始化 admin 演示账号</h2><p class="section-sub">只跑一次；重跑会覆盖 admin 的 Demo1 数据，不影响其他租户。</p></div>
+          <span class="status">DEMO READY</span>
+        </div>
+        <div class="cmd" data-label="seed admin demo1">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">project root</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 在容器内执行，不要在宿主机 python 里跑</span>
+docker compose exec slimtrack-mcp python scripts/seed_admin_demo.py
+<span class="c"># 输出里应看到 login_ok: true</span></pre>
+        </div>
+        <div class="split">
+          <div class="note-box">
+            <h3>演示账号</h3>
+            <ul>
+              <li>用户名：<code>admin</code></li>
+              <li>密码：<code>AdminDemo@2026</code></li>
+              <li>默认场景：陈明 / Demo1</li>
+              <li>数据：20 体重 / 14 睡眠 / 14 饮食 / 14 饮水</li>
+            </ul>
+          </div>
+          <div class="note-box">
+            <h3>验收动作</h3>
+            <ul>
+              <li>用 admin 登录，确认首页有数据。</li>
+              <li>切到睡眠 / 饮食 / 报告页，各刷新一次。</li>
+              <li>报告页如果当天已生成过 AI 报告，应直接展示，不重新打 LLM。</li>
+              <li>再点一次 Demo1 / Demo2，确认数据不丢。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="checklist" data-checklist="demo">
+          <label class="check"><input type="checkbox" data-key="demo-login"><span>admin 能登录，首页指标不是空态。</span></label>
+          <label class="check"><input type="checkbox" data-key="demo-tab"><span>刷新后仍停在当前 TAB，没有先闪回首页。</span></label>
+          <label class="check"><input type="checkbox" data-key="demo-report"><span>当天已有 AI 报告时，报告页直接展示，且没有新的 LLM 请求。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="domain" data-section="domain">
+        <div class="section-head">
+          <span class="section-num">06</span>
+          <div><h2>IP 访问，和“简单域名”怎么加</h2><p class="section-sub">先跑通 IP；域名是可选装饰，不改变服务端口。</p></div>
+          <span class="status warn">OPTIONAL</span>
+        </div>
+        <div class="note-box">
+          <h3>先用 IP 验证（推荐顺序）</h3>
+          <ul>
+            <li>本机 / 局域网：<code>http://[LAN_IP]:12301</code>；手机连同一 Wi-Fi。</li>
+            <li>腾讯云 CVM：<code>http://[公网IP]:12301</code>；安全组先只放 12301。</li>
+            <li>API 直连验证：<code>http://[IP]:12401/health</code>；浏览器页面仍走 12301 的同源代理。</li>
+          </ul>
+        </div>
+        <details class="domain">
+          <summary><span class="plus">+</span> 加一个简单域名：只改 DNS，不改 80/443</summary>
+          <div class="domain-body">
+            <p>买一个便宜域名，添加 A 记录指向演示 IP，然后访问 <code>http://[DOMAIN]:12301</code>。这样不需要占用 80/443，也不影响 P2。</p>
+            <div class="note-box" style="margin:12px 0;background:var(--blue-wash)">
+              <h3>最短域名路径</h3>
+              <ul>
+                <li>在腾讯云 / DNSPod 或任意注册商买一个短域名；先做实名认证。</li>
+                <li>添加 A 记录：主机记录填 <code>demo</code>（或 <code>@</code>），记录值填演示 IP，TTL 600。</li>
+                <li>本机执行 <code>nslookup [DOMAIN]</code>，确认解析到同一个 IP。</li>
+                <li>浏览器访问 <code>http://[DOMAIN]:12301</code>；如果解析到中国大陆服务器，正式对外使用前按实际要求完成备案。</li>
+              </ul>
+            </div>
+            <div class="cmd" data-label="DNS 之后 · 更新 CORS">
+              <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">.env</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+              <pre><span class="c"># 换成你的域名；仍保留端口 12301</span>
+CORS_ALLOW_ORIGINS=http://[DOMAIN]:12301,http://[IP]:12301</pre>
+            </div>
+            <p class="tiny">如果域名解析到中国大陆的服务器，正式对外使用需要备案；只是临时演示、内网或境外服务器，按你的实际合规要求处理。HTTPS 需要证书，且通常占 443；当前 P1 不碰 80/443，所以本教程不做 HTTPS 终止。</p>
+          </div>
+        </details>
+        <div class="checklist" data-checklist="domain">
+          <label class="check"><input type="checkbox" data-key="domain-ip"><span>IP 方式已经能打开 12301，再考虑域名。</span></label>
+          <label class="check"><input type="checkbox" data-key="domain-dns"><span>如加域名，A 记录指向演示 IP，访问时带 <code>:12301</code>。</span></label>
+          <label class="check"><input type="checkbox" data-key="domain-cors"><span>CORS 已加入实际域名；没有使用 <code>*</code>。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="ops" data-section="ops">
+        <div class="section-head">
+          <span class="section-num">07</span>
+          <div><h2>更新、回滚、排障</h2><p class="section-sub">演示版也会坏；先保留数据，再谈重装。</p></div>
+          <span class="status">KEEP VOLUMES</span>
+        </div>
+        <div class="cmd" data-label="更新代码后重建">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">project root</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 更新前端/后端代码后，只重建应用，不删卷</span>
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=80 slimtrack-mcp</pre>
+        </div>
+        <div class="cmd" data-label="备份数据库">
+          <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">shell</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
+          <pre><span class="c"># 演示前先备份；文件名带日期</span>
+docker compose exec -T slimtrack-pg pg_dump -U slimtrack slimtrack &gt; slimtrack-backup-2026-11-16.sql</pre>
+        </div>
+        <table class="port-table">
+          <colgroup><col style="width:26%"><col style="width:38%"><col style="width:36%"></colgroup>
+          <thead><tr><th>症状</th><th>先查</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr><td>12301 空白 / 502</td><td><code>docker compose ps</code>、web 日志</td><td>API 未 healthy 时前端代理没有上游；先修 12401。</td></tr>
+            <tr><td>登录 401 / 403</td><td>JWT_SECRET、ADMIN_TOKEN</td><td>换密钥后旧 token 失效；重新登录或重设 admin。</td></tr>
+            <tr><td>数据像被清空</td><td>compose 项目名、卷名</td><td>必须保持 <code>p1d</code> 和 <code>p1d_slimtrack_mcp_*</code>；不要新建项目名。</td></tr>
+            <tr><td>Redis 连接失败</td><td>密码、<code>REDIS_URL</code></td><td>密码两边一致；失配会降级到 L1，表面像“缓存没开”。</td></tr>
+            <tr><td>AI 报告 429 / 很慢</td><td>日志里的 <code>llm_call</code></td><td>免费 LLM 限流是预期；不要把并发压满，队列会退避。</td></tr>
+            <tr><td>手机打不开</td><td>同一 Wi-Fi、防火墙</td><td>放行 12301；用局域网 IPv4，不是 127.0.0.1。</td></tr>
+          </tbody>
+        </table>
+        <div class="callout"><strong>回滚原则：</strong>先备份，再换代码；不要删卷。真正要重来，先导出备份，再考虑 <code>down</code>（不带 <code>-v</code>）。</div>
+        <div class="checklist" data-checklist="ops">
+          <label class="check"><input type="checkbox" data-key="ops-backup"><span>演示前已导出一份 SQL 备份。</span></label>
+          <label class="check"><input type="checkbox" data-key="ops-no-volume"><span>团队知道不能执行 <code>down -v</code>。</span></label>
+          <label class="check"><input type="checkbox" data-key="ops-log"><span>出问题先看 API 日志和端口，不先改前端样式。</span></label>
+        </div>
+      </section>
+
+      <section class="section" id="final" data-section="final">
+        <div class="section-head">
+          <span class="section-num">08</span>
+          <div><h2>演示前最后一遍</h2><p class="section-sub">这一遍过了，再去点“演示开始”。</p></div>
+          <span class="status ok">SHIP CHECK</span>
+        </div>
+        <div class="checklist" data-checklist="final">
+          <label class="check"><input type="checkbox" data-key="final-ip"><span>IP 入口可打开；手机/另一台电脑至少一台验证过。</span></label>
+          <label class="check"><input type="checkbox" data-key="final-login"><span>admin 登录、Demo1、Demo2 都正常；数据条数对。</span></label>
+          <label class="check"><input type="checkbox" data-key="final-tab"><span>刷新后停留在当前 TAB，没有闪回首页的抽搐。</span></label>
+          <label class="check"><input type="checkbox" data-key="final-report"><span>当天 AI 报告直接展示；没自动重复生成。</span></label>
+          <label class="check"><input type="checkbox" data-key="final-ports"><span>五个端口都有响应；没有占用 80/443。</span></label>
+          <label class="check"><input type="checkbox" data-key="final-backup"><span>备份文件已保留，日志路径已知道。</span></label>
+        </div>
+        <div class="general-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4.5 6.5v5.2c0 4.3 3.1 7.4 7.5 9.3 4.4-1.9 7.5-5 7.5-9.3V6.5L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>这份教程是 IP 演示版。正式云版本会单独准备：域名、HTTPS、云数据库、监控和备份策略都不在这里混进来。</span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div>SlimTrack · P1 手动部署速查<br><span class="tiny">以仓库当前 compose 与端口表为准；命令中的方括号都要替换。</span></div>
+        <div class="meta">2026-11-16 / IP DEMO / 12301 · 12401 · 12501 · 12601 · 12701</div>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(msg){
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+  }
+
+  // Copy command blocks
+  $$('.copy').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const block = btn.closest('.cmd');
+      const code = block ? block.querySelector('pre') : null;
+      if (!code) return;
+      const text = code.innerText.replace(/\u00a0/g, ' ');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('命令已复制');
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        showToast('已选中，按 Ctrl/Cmd+C 复制');
+      }
+    });
+  });
+
+  // Scenario tabs
+  const tabs = $$('.scenario-tab');
+  const sceneName = 'slimtrack.deploy.scene';
+  function setScene(scene){
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.scene === scene)));
+    try { localStorage.setItem(sceneName, scene); } catch {}
+  }
+  tabs.forEach(t => t.addEventListener('click', () => setScene(t.dataset.scene)));
+  try {
+    const saved = localStorage.getItem(sceneName);
+    if (saved) setScene(saved);
+  } catch {}
+
+  // Checklist persistence
+  const storeKey = 'slimtrack.deploy.checklist.v1';
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch { state = {}; }
+  const checks = $$('.check input[type="checkbox"]');
+  checks.forEach(input => {
+    const key = input.dataset.key;
+    if (key && state[key]) input.checked = true;
+    input.addEventListener('change', () => {
+      if (key) state[key] = input.checked;
+      try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch {}
+      updateProgress();
+    });
+  });
+
+  function updateProgress(){
+    const total = checks.length;
+    const done = checks.filter(x => x.checked).length;
+    const fill = document.getElementById('progressFill');
+    const text = document.getElementById('progressText');
+    if (fill) fill.style.width = total ? (done / total * 100) + '%' : '0%';
+    if (text) text.textContent = done + ' / ' + total;
+    $$('.rail-item').forEach(item => {
+      const section = document.querySelector('[data-section="' + item.dataset.rail + '"]');
+      if (!section) return;
+      const local = $$('input[type="checkbox"]', section);
+      const localDone = local.filter(x => x.checked).length;
+      item.classList.toggle('done', local.length > 0 && localDone === local.length);
+      item.classList.toggle('active', localDone > 0 && localDone < local.length);
+    });
+  }
+  checks.forEach(x => updateProgress());
+
+  // Active rail on scroll
+  const sections = $$('.section[data-section]');
+  const railItems = $$('.rail-item');
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.dataset.section;
+        railItems.forEach(item => item.classList.toggle('active', item.dataset.rail === id));
+      });
+    }, { rootMargin: '-15% 0px -65% 0px', threshold: 0.1 });
+    sections.forEach(s => obs.observe(s));
+  }
+})();
+</script>
+</body>
+</html>

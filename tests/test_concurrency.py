@@ -10,7 +10,7 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
+BASE = sys.argv[1] if len(sys.argv) > 1 else os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
 
 
 def call(method, path, data=None, token=None):

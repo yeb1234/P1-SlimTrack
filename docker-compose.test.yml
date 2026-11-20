@@ -1,9 +1,11 @@
 # Isolated test stack — never shares a database, Redis, volume or port with the
 # business stack in docker-compose.yml.
 #
-#   测试 PG    slimtrack-test-pg     宿主机 5434 -> 容器 5432  (业务库 5433)
-#   测试 Redis slimtrack-test-redis  宿主机 6382 -> 容器 6379  (业务 Redis 6381)
-#   测试应用   slimtrack-test-app    宿主机 8002 -> 容器 8001  (业务实例 8001)
+# 测试栈端口（91 尾号，避开五个生产端口 12301/12401/12501/12601/12701）：
+#   测试 PG    slimtrack-test-pg     宿主机 12591 -> 容器 5432  (业务库 12501)
+#   测试 Redis slimtrack-test-redis  宿主机 12691 -> 容器 6379  (业务 Redis 12601)
+#   测试应用   slimtrack-test-app    宿主机 12491 -> 容器 8001  (业务实例 12401)
+#   （12391 预留给测试前端 web，当前测试栈由 app 直接托管静态页，未发布）
 #
 # 启动：docker compose -f docker-compose.test.yml up -d --build
 # 跑测：docker compose -f docker-compose.test.yml exec test-app python run_tests.py
@@ -23,7 +25,8 @@ services:
       POSTGRES_PASSWORD: slimtrack
       POSTGRES_DB: slimtrack
     ports:
-      - "5434:5432"
+      # 测试库仅本机调试，不对外；容器内仍是 5432。
+      - "127.0.0.1:12591:5432"
     volumes:
       - slimtrack_test_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -37,7 +40,8 @@ services:
     image: docker.m.daocloud.io/library/redis:7-alpine
     command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
-      - "6382:6379"
+      # 测试 Redis 仅本机调试，不对外；容器内仍是 6379。
+      - "127.0.0.1:12691:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -54,7 +58,8 @@ services:
       test-redis:
         condition: service_healthy
     ports:
-      - "8002:8001"
+      # 测试应用仅本机调试；容器内 app 仍监听 8001。
+      - "127.0.0.1:12491:8001"
     environment:
       STORAGE_BACKEND: postgres
       #  least-privilege app role / owner role, both pointing at the test PG.
@@ -64,6 +69,10 @@ services:
       APP_DB_PASSWORD: slimtrack_app_pw
       REDIS_ENABLED: "true"
       REDIS_URL: redis://test-redis:6379/0
+      # 测试容器内 app 监听 8001；MCP 工具在进程内回连这个地址。
+      SLIMTRACK_API_BASE: http://127.0.0.1:8001
+      # 容器内自测基准地址；宿主直跑测试时用 SLIMTRACK_BASE_URL 覆盖到 12491/12401。
+      SLIMTRACK_BASE_URL: http://127.0.0.1:8001
       # LLM settings are passed through from the host .env; empty key is fine
       # for the non-LLM suites.
       LLM_API_KEY: ${LLM_API_KEY:-}

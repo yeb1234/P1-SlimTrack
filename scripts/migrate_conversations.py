@@ -24,7 +24,7 @@ from backend.storage import get_storage
 
 ADMIN_URL = os.getenv(
     "DATABASE_ADMIN_URL",
-    "postgresql://slimtrack:slimtrack@localhost:5433/slimtrack",
+    "postgresql://slimtrack:slimtrack@localhost:12501/slimtrack",
 )
 
 QUERY = """

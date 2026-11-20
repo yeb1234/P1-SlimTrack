@@ -21,11 +21,11 @@ SlimTrack 是健康管理应用。当前形态是”单健康助手 + 结构化�
 ## 主要文件
 
 ```text
-SlimTrack.html                  前端单页应用
+SlimTrack.html                  前端单页应用（静态资源，由 web 容器发布）
 SlimTrack_files/app.css         拆分后的前端样式
 SlimTrack_files/app.js          拆分后的前端应用逻辑
 SlimTrack_files/chart.umd.js    本地 Chart.js 兜底依赖
-backend/main.py                 FastAPI 后端入口（同时托管前端页面）
+backend/main.py                 FastAPI 后端入口（鉴权与业务；容器内端口 8001）
 backend/agent.py                健康助手与报告生成逻辑
 backend/user_profiles.py        用户档案业务层（委托存储抽象 + 缓存）
 backend/data_store.py           结构化数据接口层（事件/快照，带缓存）
@@ -39,45 +39,84 @@ backend/mcp_server/             MCP 服务端 v2（resources / tools / prompts �
 scripts/migrate_to_pg.py        file(JSON+SQLite) → PostgreSQL 迁移脚本
 tests/                          存储/缓存/PG/鉴权/安全/端到端测试
 slimtrack_mcp.py                MCP 服务端独立启动入口
+docs/PORTS_AND_TRUST_DOMAIN.md  端口表、edge/data 信任域与访问边界
 start_backend.bat               一键启动后端脚本
 start_mcp.bat                   一键启动 MCP 服务端脚本
 docs/                           工作日志和文档索引
 release_1_2.md                  最新发布记录
 improvements.md                 下一阶段产品改进方向
-encoding_incident.md            编码事故记录和安全编辑规范
+encoding_incident.md             编码事故记录和安全编辑规范
 ```
 
 ## 本地启动
 
-推荐用 Docker Compose，一条命令起全栈（PostgreSQL + Redis + 应用）：
+推荐用 Docker Compose，一条命令起全栈（web + API + PostgreSQL + Redis + 监控探针）：
 
 ```bash
 docker compose up -d --build
 ```
 
-首次启动后如需演示数据，把历史 JSON/sqlite 数据灌入 PG：
+从前端入口打开 UI（同源，由 web 容器转发到 API）。本机用 `127.0.0.1`，局域网内用宿主局域网 IP：
+
+```text
+http://<局域网IP>:12301/
+```
+
+API 也可在其发布的宿主端口上独立直连，便于调试：
+
+```text
+http://<局域网IP>:12401/
+```
+
+首次启动后如需演示数据，把历史 JSON/sqlite 数据灌入 PG（PG `12501`，本机/局域网可达，强口令）：
 
 ```bash
-DATABASE_ADMIN_URL=postgresql://slimtrack:slimtrack@localhost:5433/slimtrack \
-DATABASE_URL=postgresql://slimtrack_app:slimtrack_app_pw@localhost:5433/slimtrack \
+DATABASE_ADMIN_URL="postgresql://slimtrack:<POSTGRES_PASSWORD>@localhost:12501/slimtrack" \
+DATABASE_URL="postgresql://slimtrack_app:<APP_DB_PASSWORD>@localhost:12501/slimtrack" \
 python scripts/migrate_to_pg.py
 ```
 
-也可以单独跑应用（需先有可用的 PG 与 Redis，配置见 `backend/.env.example`）：
+也可以单独跑 API（需先有可用的 PG 与 Redis，配置见 `backend/.env.example`）：
 
 ```powershell
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8001
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 12401
 ```
 
-> 注：默认后端已是 PostgreSQL，不再使用 SQLite 存业务数据；`backend/storage/file_store.py` 仅保留给迁移脚本读取历史数据。
+> 注：Compose 下 API 进程容器内监听 `8001`，变的只是宿主映射；前端静态页由 web 容器发布并同源转发到 API，后端不再以单端口合体方式托管页面。默认后端已是 PostgreSQL，不再使用 SQLite 存业务数据；`backend/storage/file_store.py` 仅保留给迁移脚本读取历史数据。
 
-访问：
+### 端口分配（P1，业务栈，局域网 demo）
 
-```text
-http://127.0.0.1:8001/
-```
+端口按冻结拓扑分配；容器内端口保持标准值。demo 授权下五个宿主端口全部发布到 `0.0.0.0`，本机与局域网可达。
 
-后端同时提供 API 和前端页面，无需单独启动静态服务。
+| 服务 | 容器名 | 宿主端口 | 容器内端口 | 绑定 / 暴露范围 |
+|---|---|---|---|---|
+| 前端 web（nginx 静态入口 + 同源转发） | `slimtrack-web` | 12301 | 80 | `0.0.0.0`，edge，本机/局域网 UI 入口 |
+| API（FastAPI） | `slimtrack-mcp`（名字保留） | 12401 | 8001 | `0.0.0.0`，edge，可独立直连；仍需凭据 |
+| PostgreSQL | `slimtrack-pg` | 12501 | 5432 | `0.0.0.0`，data 网络；强口令保护 |
+| Redis | `slimtrack-redis` | 12601 | 6379 | `0.0.0.0`，data 网络；`requirepass` 密码保护 |
+| 监控只读探针 | `slimtrack-monitor` | 12701 | 80 | `0.0.0.0`，edge；只 GET/HEAD，不转发管理写接口 |
+
+隔离测试栈（不占生产端口，尾号 91）：
+
+| 服务 | 宿主端口 | 容器内端口 |
+|---|---|---|
+| 测试 web | 12391 | 80 |
+| 测试应用 | 12491 | 8001 |
+| 测试 PostgreSQL | 12591 | 5432 |
+| 测试 Redis | 12691 | 6379 |
+
+### 信任域分层
+
+- `edge` 网络：`slimtrack-web`、`slimtrack-mcp`、`slimtrack-monitor`，是入口层。
+- `data` 网络：`slimtrack-mcp`、`slimtrack-pg`、`slimtrack-redis`。当前 Docker Desktop demo 使用隔离私有网桥、**未设置 `internal: true`**，因为该环境下 internal 网络不会发布宿主端口，而 demo 需要 `12501` / `12601` 可达；生产 / 云版本恢复 internal 并停止发布数据库、缓存、探针端口。
+- 本局域网 demo 有意放开网络边界，访问控制下沉到应用层与凭据层，而不是靠藏端口：
+  - web 只提供静态入口与同源转发；API 在应用层做 JWT / admin token 鉴权，`12401` 直连也必须带凭据才能读写业务数据。
+  - PostgreSQL 使用强口令（superuser 与应用角色分别强口令），无口令连接被拒绝。
+  - Redis 启用 `requirepass` 密码认证，无密码访问被 `NOAUTH` 拒绝。
+  - 监控探针只读（`/health`、`/ready`、`/metrics`，仅 `GET/HEAD`），不转发管理写接口。
+- **五端口全开放仅用于本机 / 局域网 demo，不要用于生产。** 生产（或未来云版本）必须把数据层收回私有网络，停止发布数据端口与探针端口，只暴露前端入口。
+
+完整五端口表、信任域分层图、越权访问预期结果与最小验证命令：[docs/PORTS_AND_TRUST_DOMAIN.md](docs/PORTS_AND_TRUST_DOMAIN.md)。
 
 如需 MCP 集成（Claude Desktop / Codex），还需运行：
 
@@ -119,11 +158,12 @@ POST /api/v2/cache/warmup 预热当前租户热点 key
 ## 文档
 
 - [English README](README.md)
+- [端口与信任域说明](docs/PORTS_AND_TRUST_DOMAIN.md)
 - [文档索引](docs/README.md)
 - [1.2 发布记录](release_1_2.md)
 - [数据库与缓存改造：决策、踩坑与面试清单](docs/DB_AND_CACHE_LEARNING.md)
 - [全链路审计报告：发现的问题与修复验证](docs/AUDIT_AND_FIXES.md)
-- [腾讯云上线方案](docs/DEPLOY_TENCENT_CLOUD.md)
+- [未来云版本方案（尚未执行）](docs/DEPLOY_TENCENT_CLOUD.md)
 - [MCP 工具参考](docs/mcp-tools.md)
 - [下一阶段改进方向](improvements.md)
 - [编码事故记录](encoding_incident.md)
@@ -137,7 +177,7 @@ POST /api/v2/cache/warmup 预热当前租户热点 key
 
 前端已经从原来的巨大单文件 HTML 拆成较小的 HTML 壳，以及外部 `app.css` 和 `app.js`。页面结构和视觉不变，但后续编辑样式或业务逻辑时不再需要重写整份 HTML，可以降低编码损坏风险。
 
-后端在 8001 端口同时托管前端页面和 API，前端使用相对路径调用接口，单端口即可运行完整应用。
+`slimtrack-web` 容器（nginx）发布前端静态页面，并把同源相对路径请求转发到 `slimtrack-mcp` API 容器。前端接口调用全用相对路径，从 `12301` 同源即可跑通；不需要改页面，也不需要配置 CORS。
 
 ## 内容边界
 

@@ -289,6 +289,17 @@ class _SmDailyLog:
             ).all()
             return [self._shape(r) for r in rows]
 
+    def list_range(self, user_id: str, start_date: str, end_date: str) -> list[dict]:
+        with self.store.tenant(user_id) as s:
+            rows = s.scalars(
+                select(self.model)
+                .where(self.model.user_id == user_id,
+                       self.model.log_date >= _as_date(start_date),
+                       self.model.log_date <= _as_date(end_date))
+                .order_by(self.model.log_date, self.model.created_at)
+            ).all()
+            return [self._shape(r) for r in rows]
+
     def clear(self, user_id: str) -> None:
         with self.store.tenant(user_id) as s:
             s.execute(delete(self.model).where(self.model.user_id == user_id))

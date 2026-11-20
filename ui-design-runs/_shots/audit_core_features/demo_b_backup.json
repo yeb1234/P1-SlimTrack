@@ -1,0 +1,4443 @@
+{
+  "version": "1.1.0",
+  "exportDate": "2026-11-16T14:51:13.047Z",
+  "state": {
+    "name": "陈明",
+    "gender": "男",
+    "weight": 78.6,
+    "goalWeight": 72,
+    "height": 176,
+    "age": 34,
+    "activityIdx": 3,
+    "speedIdx": 2,
+    "exercisePreferences": [
+      "有氧",
+      "力量",
+      "骑行"
+    ],
+    "productPreferences": [
+      "ffit8",
+      "鲨鱼菲特",
+      "Optislim",
+      "薄荷健康"
+    ],
+    "dietaryPreferences": "工作日午餐多外卖，晚餐希望清淡；不喜欢太甜的代餐",
+    "favoriteFoods": "鸡胸肉、牛肉、鸡蛋、豆腐、红薯、西兰花、无糖酸奶",
+    "foodDislikes": "三文鱼、香菜、苦瓜",
+    "cautionNotes": "大体重阶段先避免高冲击跑跳；工作日久坐，注意晚间暴食和补水不足；如出现连续快速涨重、浮肿、气短，先复核记录并及时就医。",
+    "manualDailyIntake": 1850,
+    "hasOldGoal": true,
+    "hasManualGoalOverride": true,
+    "waterGoal": 2400,
+    "isEmptyProfile": false
+  },
+  "weightLog": [
+    {
+      "date": "2026-07-06",
+      "w": 96.8
+    },
+    {
+      "date": "2026-07-13",
+      "w": 96.1
+    },
+    {
+      "date": "2026-07-20",
+      "w": 95.2
+    },
+    {
+      "date": "2026-07-27",
+      "w": 94.4
+    },
+    {
+      "date": "2026-08-03",
+      "w": 93.8
+    },
+    {
+      "date": "2026-08-10",
+      "w": 93
+    },
+    {
+      "date": "2026-08-17",
+      "w": 92.4
+    },
+    {
+      "date": "2026-08-24",
+      "w": 91.2
+    },
+    {
+      "date": "2026-08-31",
+      "w": 90.6
+    },
+    {
+      "date": "2026-09-07",
+      "w": 89.4
+    },
+    {
+      "date": "2026-09-14",
+      "w": 88.6
+    },
+    {
+      "date": "2026-09-21",
+      "w": 87.9
+    },
+    {
+      "date": "2026-09-28",
+      "w": 86.8
+    },
+    {
+      "date": "2026-10-05",
+      "w": 85.9
+    },
+    {
+      "date": "2026-10-12",
+      "w": 84.7
+    },
+    {
+      "date": "2026-10-19",
+      "w": 83.6
+    },
+    {
+      "date": "2026-10-26",
+      "w": 82.1
+    },
+    {
+      "date": "2026-11-02",
+      "w": 80.2
+    },
+    {
+      "date": "2026-11-09",
+      "w": 79.1
+    },
+    {
+      "date": "2026-11-16",
+      "w": 78.6
+    }
+  ],
+  "waterLog": {
+    "2026-11-03": 2600,
+    "2026-11-04": 2300,
+    "2026-11-05": 2500,
+    "2026-11-06": 2400,
+    "2026-11-07": 2450,
+    "2026-11-08": 2600,
+    "2026-11-09": 2300,
+    "2026-11-10": 2500,
+    "2026-11-11": 2400,
+    "2026-11-12": 2450,
+    "2026-11-13": 2600,
+    "2026-11-14": 2300,
+    "2026-11-15": 2500,
+    "2026-11-16": 2400
+  },
+  "dietLog": {
+    "2026-11-03": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.439862+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.444882+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.449387+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.452749+00:00"
+      }
+    ],
+    "2026-11-04": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.460656+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.464811+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.468655+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.472517+00:00"
+      }
+    ],
+    "2026-11-05": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.480404+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.484675+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.488325+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.492443+00:00"
+      }
+    ],
+    "2026-11-06": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.500181+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.502168+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.506334+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.510286+00:00"
+      }
+    ],
+    "2026-11-07": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.518382+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.521944+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.526246+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.529943+00:00"
+      }
+    ],
+    "2026-11-08": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.538248+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.541873+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.546006+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.549745+00:00"
+      }
+    ],
+    "2026-11-09": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.559221+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.563611+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.567759+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.571672+00:00"
+      }
+    ],
+    "2026-11-10": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.579818+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.583399+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.587615+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.591349+00:00"
+      }
+    ],
+    "2026-11-11": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.599558+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.603361+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.607744+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.611464+00:00"
+      }
+    ],
+    "2026-11-12": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.619431+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.623464+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.627385+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.631284+00:00"
+      }
+    ],
+    "2026-11-13": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.639368+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.643522+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.647344+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.651359+00:00"
+      }
+    ],
+    "2026-11-14": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.659299+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.663628+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.667366+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.671497+00:00"
+      }
+    ],
+    "2026-11-15": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 4,
+            "kcal": 260,
+            "name": "全麦面包",
+            "unit": "片",
+            "carbs": 46,
+            "amount": 2,
+            "protein": 8
+          },
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 4.2,
+            "kcal": 78,
+            "name": "无糖豆浆",
+            "unit": "ml",
+            "carbs": 2.4,
+            "amount": 300,
+            "protein": 6
+          }
+        ],
+        "time": "2026-11-16T14:51:06.679630+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.8,
+            "kcal": 188,
+            "name": "牛肉",
+            "unit": "g",
+            "carbs": 0.3,
+            "amount": 150,
+            "protein": 30.3
+          },
+          {
+            "fat": 0.6,
+            "kcal": 232,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 52,
+            "amount": 200,
+            "protein": 5.2
+          },
+          {
+            "fat": 0.8,
+            "kcal": 68,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 13.2,
+            "amount": 200,
+            "protein": 5.6
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.683725+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 10,
+            "kcal": 120,
+            "name": "混合坚果",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 20,
+            "protein": 2
+          },
+          {
+            "fat": 1,
+            "kcal": 120,
+            "name": "蛋白粉",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 30,
+            "protein": 24
+          }
+        ],
+        "time": "2026-11-16T14:51:06.687353+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 0.9,
+            "kcal": 126,
+            "name": "虾仁",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 27
+          },
+          {
+            "fat": 6.3,
+            "kcal": 114,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 3,
+            "amount": 150,
+            "protein": 12
+          },
+          {
+            "fat": 1.8,
+            "kcal": 144,
+            "name": "玉米",
+            "unit": "g",
+            "carbs": 28.5,
+            "amount": 150,
+            "protein": 5.1
+          },
+          {
+            "fat": 4,
+            "kcal": 50,
+            "name": "炒时蔬",
+            "unit": "g",
+            "carbs": 8,
+            "amount": 200,
+            "protein": 3
+          }
+        ],
+        "time": "2026-11-16T14:51:06.691713+00:00"
+      }
+    ],
+    "2026-11-16": [
+      {
+        "mealType": "breakfast",
+        "foods": [
+          {
+            "fat": 11,
+            "kcal": 155,
+            "name": "鸡蛋",
+            "unit": "个",
+            "carbs": 1.1,
+            "amount": 2,
+            "protein": 13
+          },
+          {
+            "fat": 3.5,
+            "kcal": 195,
+            "name": "燕麦",
+            "unit": "g",
+            "carbs": 33.2,
+            "amount": 50,
+            "protein": 8.5
+          },
+          {
+            "fat": 8,
+            "kcal": 135,
+            "name": "牛奶",
+            "unit": "ml",
+            "carbs": 12.5,
+            "amount": 250,
+            "protein": 7.5
+          }
+        ],
+        "time": "2026-11-16T14:51:06.701390+00:00"
+      },
+      {
+        "mealType": "lunch",
+        "foods": [
+          {
+            "fat": 6.5,
+            "kcal": 301,
+            "name": "鸡胸肉",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 180,
+            "protein": 55.8
+          },
+          {
+            "fat": 0.4,
+            "kcal": 139,
+            "name": "米饭",
+            "unit": "g",
+            "carbs": 31.1,
+            "amount": 120,
+            "protein": 3.1
+          },
+          {
+            "fat": 1,
+            "kcal": 85,
+            "name": "西兰花",
+            "unit": "g",
+            "carbs": 16.5,
+            "amount": 250,
+            "protein": 7
+          },
+          {
+            "fat": 5,
+            "kcal": 45,
+            "name": "橄榄油",
+            "unit": "ml",
+            "carbs": 0,
+            "amount": 5,
+            "protein": 0
+          }
+        ],
+        "time": "2026-11-16T14:51:06.705480+00:00"
+      },
+      {
+        "mealType": "snack",
+        "foods": [
+          {
+            "fat": 3,
+            "kcal": 120,
+            "name": "无糖酸奶",
+            "unit": "g",
+            "carbs": 12,
+            "amount": 200,
+            "protein": 7
+          },
+          {
+            "fat": 6,
+            "kcal": 180,
+            "name": "ffit8蛋白棒",
+            "unit": "根",
+            "carbs": 18,
+            "amount": 1,
+            "protein": 15
+          }
+        ],
+        "time": "2026-11-16T14:51:06.709290+00:00"
+      },
+      {
+        "mealType": "dinner",
+        "foods": [
+          {
+            "fat": 8.4,
+            "kcal": 152,
+            "name": "豆腐",
+            "unit": "g",
+            "carbs": 4,
+            "amount": 200,
+            "protein": 16
+          },
+          {
+            "fat": 4.8,
+            "kcal": 160,
+            "name": "鱼",
+            "unit": "g",
+            "carbs": 0,
+            "amount": 160,
+            "protein": 28.8
+          },
+          {
+            "fat": 0.1,
+            "kcal": 103,
+            "name": "红薯",
+            "unit": "g",
+            "carbs": 24.1,
+            "amount": 120,
+            "protein": 1.9
+          }
+        ],
+        "time": "2026-11-16T14:51:06.713477+00:00"
+      }
+    ]
+  },
+  "sleepLog": {
+    "2026-11-03": {
+      "hours": 7.5,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-04": {
+      "hours": 7.2,
+      "quality": "fair",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-05": {
+      "hours": 8,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-06": {
+      "hours": 7.4,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-07": {
+      "hours": 7.6,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-08": {
+      "hours": 7.1,
+      "quality": "fair",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-09": {
+      "hours": 7.8,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-10": {
+      "hours": 7.3,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-11": {
+      "hours": 8.1,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-12": {
+      "hours": 7,
+      "quality": "fair",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-13": {
+      "hours": 7.5,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-14": {
+      "hours": 7.2,
+      "quality": "fair",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-15": {
+      "hours": 7.6,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    },
+    "2026-11-16": {
+      "hours": 7.4,
+      "quality": "good",
+      "bed_time": "23:10",
+      "wake_time": "06:50"
+    }
+  },
+  "storageData": {
+    "state": {
+      "name": "陈明",
+      "gender": "男",
+      "weight": 78.6,
+      "goalWeight": 72,
+      "height": 176,
+      "age": 34,
+      "activityIdx": 3,
+      "speedIdx": 2,
+      "exercisePreferences": [
+        "有氧",
+        "力量",
+        "骑行"
+      ],
+      "productPreferences": [
+        "ffit8",
+        "鲨鱼菲特",
+        "Optislim",
+        "薄荷健康"
+      ],
+      "dietaryPreferences": "工作日午餐多外卖，晚餐希望清淡；不喜欢太甜的代餐",
+      "favoriteFoods": "鸡胸肉、牛肉、鸡蛋、豆腐、红薯、西兰花、无糖酸奶",
+      "foodDislikes": "三文鱼、香菜、苦瓜",
+      "cautionNotes": "大体重阶段先避免高冲击跑跳；工作日久坐，注意晚间暴食和补水不足；如出现连续快速涨重、浮肿、气短，先复核记录并及时就医。",
+      "manualDailyIntake": 1850,
+      "hasOldGoal": true,
+      "hasManualGoalOverride": true,
+      "waterGoal": 2400,
+      "isEmptyProfile": false
+    },
+    "weightLog": [
+      {
+        "date": "2026-07-06",
+        "w": 96.8
+      },
+      {
+        "date": "2026-07-13",
+        "w": 96.1
+      },
+      {
+        "date": "2026-07-20",
+        "w": 95.2
+      },
+      {
+        "date": "2026-07-27",
+        "w": 94.4
+      },
+      {
+        "date": "2026-08-03",
+        "w": 93.8
+      },
+      {
+        "date": "2026-08-10",
+        "w": 93
+      },
+      {
+        "date": "2026-08-17",
+        "w": 92.4
+      },
+      {
+        "date": "2026-08-24",
+        "w": 91.2
+      },
+      {
+        "date": "2026-08-31",
+        "w": 90.6
+      },
+      {
+        "date": "2026-09-07",
+        "w": 89.4
+      },
+      {
+        "date": "2026-09-14",
+        "w": 88.6
+      },
+      {
+        "date": "2026-09-21",
+        "w": 87.9
+      },
+      {
+        "date": "2026-09-28",
+        "w": 86.8
+      },
+      {
+        "date": "2026-10-05",
+        "w": 85.9
+      },
+      {
+        "date": "2026-10-12",
+        "w": 84.7
+      },
+      {
+        "date": "2026-10-19",
+        "w": 83.6
+      },
+      {
+        "date": "2026-10-26",
+        "w": 82.1
+      },
+      {
+        "date": "2026-11-02",
+        "w": 80.2
+      },
+      {
+        "date": "2026-11-09",
+        "w": 79.1
+      },
+      {
+        "date": "2026-11-16",
+        "w": 78.6
+      }
+    ],
+    "waterLog": {
+      "2026-11-03": 2600,
+      "2026-11-04": 2300,
+      "2026-11-05": 2500,
+      "2026-11-06": 2400,
+      "2026-11-07": 2450,
+      "2026-11-08": 2600,
+      "2026-11-09": 2300,
+      "2026-11-10": 2500,
+      "2026-11-11": 2400,
+      "2026-11-12": 2450,
+      "2026-11-13": 2600,
+      "2026-11-14": 2300,
+      "2026-11-15": 2500,
+      "2026-11-16": 2400
+    },
+    "dietLog": {
+      "2026-11-03": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.439862+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.444882+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.449387+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.452749+00:00"
+        }
+      ],
+      "2026-11-04": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.460656+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.464811+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.468655+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.472517+00:00"
+        }
+      ],
+      "2026-11-05": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.480404+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.484675+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.488325+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.492443+00:00"
+        }
+      ],
+      "2026-11-06": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.500181+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.502168+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.506334+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.510286+00:00"
+        }
+      ],
+      "2026-11-07": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.518382+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.521944+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.526246+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.529943+00:00"
+        }
+      ],
+      "2026-11-08": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.538248+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.541873+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.546006+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.549745+00:00"
+        }
+      ],
+      "2026-11-09": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.559221+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.563611+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.567759+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.571672+00:00"
+        }
+      ],
+      "2026-11-10": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.579818+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.583399+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.587615+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.591349+00:00"
+        }
+      ],
+      "2026-11-11": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.599558+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.603361+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.607744+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.611464+00:00"
+        }
+      ],
+      "2026-11-12": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.619431+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.623464+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.627385+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.631284+00:00"
+        }
+      ],
+      "2026-11-13": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.639368+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.643522+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.647344+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.651359+00:00"
+        }
+      ],
+      "2026-11-14": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.659299+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.663628+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.667366+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.671497+00:00"
+        }
+      ],
+      "2026-11-15": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 4,
+              "kcal": 260,
+              "name": "全麦面包",
+              "unit": "片",
+              "carbs": 46,
+              "amount": 2,
+              "protein": 8
+            },
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 4.2,
+              "kcal": 78,
+              "name": "无糖豆浆",
+              "unit": "ml",
+              "carbs": 2.4,
+              "amount": 300,
+              "protein": 6
+            }
+          ],
+          "time": "2026-11-16T14:51:06.679630+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.8,
+              "kcal": 188,
+              "name": "牛肉",
+              "unit": "g",
+              "carbs": 0.3,
+              "amount": 150,
+              "protein": 30.3
+            },
+            {
+              "fat": 0.6,
+              "kcal": 232,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 52,
+              "amount": 200,
+              "protein": 5.2
+            },
+            {
+              "fat": 0.8,
+              "kcal": 68,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 13.2,
+              "amount": 200,
+              "protein": 5.6
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.683725+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 10,
+              "kcal": 120,
+              "name": "混合坚果",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 20,
+              "protein": 2
+            },
+            {
+              "fat": 1,
+              "kcal": 120,
+              "name": "蛋白粉",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 30,
+              "protein": 24
+            }
+          ],
+          "time": "2026-11-16T14:51:06.687353+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 0.9,
+              "kcal": 126,
+              "name": "虾仁",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 27
+            },
+            {
+              "fat": 6.3,
+              "kcal": 114,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 3,
+              "amount": 150,
+              "protein": 12
+            },
+            {
+              "fat": 1.8,
+              "kcal": 144,
+              "name": "玉米",
+              "unit": "g",
+              "carbs": 28.5,
+              "amount": 150,
+              "protein": 5.1
+            },
+            {
+              "fat": 4,
+              "kcal": 50,
+              "name": "炒时蔬",
+              "unit": "g",
+              "carbs": 8,
+              "amount": 200,
+              "protein": 3
+            }
+          ],
+          "time": "2026-11-16T14:51:06.691713+00:00"
+        }
+      ],
+      "2026-11-16": [
+        {
+          "mealType": "breakfast",
+          "foods": [
+            {
+              "fat": 11,
+              "kcal": 155,
+              "name": "鸡蛋",
+              "unit": "个",
+              "carbs": 1.1,
+              "amount": 2,
+              "protein": 13
+            },
+            {
+              "fat": 3.5,
+              "kcal": 195,
+              "name": "燕麦",
+              "unit": "g",
+              "carbs": 33.2,
+              "amount": 50,
+              "protein": 8.5
+            },
+            {
+              "fat": 8,
+              "kcal": 135,
+              "name": "牛奶",
+              "unit": "ml",
+              "carbs": 12.5,
+              "amount": 250,
+              "protein": 7.5
+            }
+          ],
+          "time": "2026-11-16T14:51:06.701390+00:00"
+        },
+        {
+          "mealType": "lunch",
+          "foods": [
+            {
+              "fat": 6.5,
+              "kcal": 301,
+              "name": "鸡胸肉",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 180,
+              "protein": 55.8
+            },
+            {
+              "fat": 0.4,
+              "kcal": 139,
+              "name": "米饭",
+              "unit": "g",
+              "carbs": 31.1,
+              "amount": 120,
+              "protein": 3.1
+            },
+            {
+              "fat": 1,
+              "kcal": 85,
+              "name": "西兰花",
+              "unit": "g",
+              "carbs": 16.5,
+              "amount": 250,
+              "protein": 7
+            },
+            {
+              "fat": 5,
+              "kcal": 45,
+              "name": "橄榄油",
+              "unit": "ml",
+              "carbs": 0,
+              "amount": 5,
+              "protein": 0
+            }
+          ],
+          "time": "2026-11-16T14:51:06.705480+00:00"
+        },
+        {
+          "mealType": "snack",
+          "foods": [
+            {
+              "fat": 3,
+              "kcal": 120,
+              "name": "无糖酸奶",
+              "unit": "g",
+              "carbs": 12,
+              "amount": 200,
+              "protein": 7
+            },
+            {
+              "fat": 6,
+              "kcal": 180,
+              "name": "ffit8蛋白棒",
+              "unit": "根",
+              "carbs": 18,
+              "amount": 1,
+              "protein": 15
+            }
+          ],
+          "time": "2026-11-16T14:51:06.709290+00:00"
+        },
+        {
+          "mealType": "dinner",
+          "foods": [
+            {
+              "fat": 8.4,
+              "kcal": 152,
+              "name": "豆腐",
+              "unit": "g",
+              "carbs": 4,
+              "amount": 200,
+              "protein": 16
+            },
+            {
+              "fat": 4.8,
+              "kcal": 160,
+              "name": "鱼",
+              "unit": "g",
+              "carbs": 0,
+              "amount": 160,
+              "protein": 28.8
+            },
+            {
+              "fat": 0.1,
+              "kcal": 103,
+              "name": "红薯",
+              "unit": "g",
+              "carbs": 24.1,
+              "amount": 120,
+              "protein": 1.9
+            }
+          ],
+          "time": "2026-11-16T14:51:06.713477+00:00"
+        }
+      ]
+    },
+    "sleepLog": {
+      "2026-11-03": {
+        "hours": 7.5,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-04": {
+        "hours": 7.2,
+        "quality": "fair",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-05": {
+        "hours": 8,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-06": {
+        "hours": 7.4,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-07": {
+        "hours": 7.6,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-08": {
+        "hours": 7.1,
+        "quality": "fair",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-09": {
+        "hours": 7.8,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-10": {
+        "hours": 7.3,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-11": {
+        "hours": 8.1,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-12": {
+        "hours": 7,
+        "quality": "fair",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-13": {
+        "hours": 7.5,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-14": {
+        "hours": 7.2,
+        "quality": "fair",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-15": {
+        "hours": 7.6,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      },
+      "2026-11-16": {
+        "hours": 7.4,
+        "quality": "good",
+        "bed_time": "23:10",
+        "wake_time": "06:50"
+      }
+    },
+    "onboardingDone": true
+  }
+}

@@ -4,7 +4,7 @@ Storage-agnostic + cache-backed. Public functions keep their original
 signatures; persistence goes through the storage factory.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from backend import cache
@@ -82,6 +82,100 @@ def _build_snapshot(user_id: str) -> dict:
         },
         "event_summary": summarize_events(events),
         "updated_at": profile.get("updated_at") or profile.get("created_at"),
+    }
+
+
+def build_user_data(user_id: str, days: int = 30) -> dict:
+    """Dashboard-shaped history for this tenant.
+
+    The profile snapshot only carries body state / habits; the UI also needs
+    weight, meals, water and sleep series. Keeping them behind the same token
+    check is what makes cross-device login and tenant isolation real rather
+    than a browser-local illusion.
+    """
+    # The full profile is what the browser needs to re-render the entry form;
+    # conversation history is fetched separately and would only bloat the
+    # response.
+    profile = {k: v for k, v in get_profile(user_id).items() if k != "conversation_history"}
+    events = read_events(user_id)
+
+    # Weight: newest event per date wins (a re-weigh should replace, not add).
+    weights: dict[str, float] = {}
+    for event in events:
+        event_type = event.get("event_type")
+        payload = event.get("payload") or {}
+        if event_type == "weight_deleted":
+            stamp = str(payload.get("date") or event.get("event_time") or "")[:10]
+            if stamp:
+                weights.pop(stamp, None)
+            continue
+        if event_type == "weight_log_cleared":
+            weights.clear()
+            continue
+        if event_type != "weight_recorded":
+            continue
+        value = payload.get("value_kg")
+        if value is None:
+            continue
+        stamp = str(event.get("event_time") or event.get("created_at") or "")[:10]
+        if not stamp:
+            continue
+        try:
+            weights[stamp] = float(value)
+        except (TypeError, ValueError):
+            continue
+    weight_log = [{"date": d, "w": weights[d]} for d in sorted(weights)]
+
+    end = datetime.now(timezone(timedelta(hours=8))).date()
+    start = end - timedelta(days=max(1, days) - 1)
+    storage = get_storage()
+    nutrition_rows = storage.nutrition.list_range(user_id, start.isoformat(), end.isoformat())
+    sleep_rows = storage.sleep.list_range(user_id, start.isoformat(), end.isoformat())
+
+    diet_log: dict[str, list[dict]] = {}
+    water_log: dict[str, int] = {}
+    # The legacy/v2 write path is append-only. The UI edits one meal bucket per
+    # date, so replaying every row would duplicate breakfast or double water
+    # after a reload. Keep the newest row per (date, meal_type), and the newest
+    # water reading per date.
+    latest_meal: dict[tuple[str, str], dict] = {}
+    for row in nutrition_rows:
+        date = row.get("date")
+        if not date:
+            continue
+        water_ml = int(row.get("water_ml") or 0)
+        if water_ml:
+            water_log[date] = water_ml
+        meal_type = row.get("meal_type")
+        if meal_type and meal_type != "water" and (row.get("foods") or []):
+            latest_meal[(date, meal_type)] = row
+
+    for (date, meal_type), row in latest_meal.items():
+        diet_log.setdefault(date, []).append({
+            "mealType": meal_type,
+            "foods": row.get("foods") or [],
+            "time": row.get("time") or f"{date}T12:00:00+08:00",
+        })
+
+    sleep_log: dict[str, dict] = {}
+    for row in sleep_rows:
+        date = row.get("date")
+        if not date:
+            continue
+        sleep_log[date] = {
+            "hours": row.get("sleep_hours") or 0,
+            "quality": row.get("quality") or "",
+            "bed_time": row.get("bed_time") or "",
+            "wake_time": row.get("wake_time") or "",
+        }
+
+    return {
+        "profile": profile,
+        "weightLog": weight_log,
+        "dietLog": diet_log,
+        "waterLog": water_log,
+        "sleepLog": sleep_log,
+        "demoId": profile.get("demo_scenario") or "",
     }
 
 

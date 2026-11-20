@@ -8,14 +8,14 @@ Two guards for the 2026-11-16 data-governance line:
    key set, so the two defaults cannot silently drift again.
 
 The HTTP target comes from ``SLIMTRACK_BASE_URL`` (no hardcoded port in code;
-default ``http://127.0.0.1:8001`` matches the other v2 suites). The drift check
+default ``http://127.0.0.1:12401`` matches the other v2 suites). The drift check
 connects through ``DATABASE_ADMIN_URL``; a fresh empty test DB has no
 ``default`` baseline row, so the test seeds one from the constant before
 comparing. Against a populated business DB the existing row is compared
 as-is and never overwritten.
 
 Run:
-    SLIMTRACK_BASE_URL=http://127.0.0.1:8001 python tests/test_registration_blank.py
+    SLIMTRACK_BASE_URL=http://127.0.0.1:12401 python tests/test_registration_blank.py
     python -m pytest tests/test_registration_blank.py -q
 """
 import json
@@ -36,7 +36,7 @@ LIST_FIELDS = (
     "food_likes", "allergies", "dietary_restrictions", "conversation_history",
 )
 
-BASE_URL = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
+BASE_URL = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401").rstrip("/")
 
 
 def _request(method: str, path: str, token: str | None = None,
