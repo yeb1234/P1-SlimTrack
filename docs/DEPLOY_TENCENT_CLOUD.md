@@ -1,149 +1,86 @@
-# SlimTrack 腾讯云上线方案（面试 Demo 级）
+# 未来云版本方案（尚未执行）
 
-本文给出一套可讲、可落地的多用户健康助手上线方案，覆盖计算、网关、密钥、数据持久化与监控。目标是**面试能讲清每一层的取舍**，而不是堆砌运维复杂度。
+> **状态声明（最高优先级）**：本文是 SlimTrack **未来上云的方案设想，尚未执行**。
+> 当前交付物只是**局域网 demo**：五端口在本机与局域网可达，未做公网暴露。
+> **本次只做文档准备，未对腾讯云（或任何云端）做任何变更**——不上传镜像/代码、不部署、不调云 API、不改安全组 / CLB / DNS、未申请任何云凭据。文中出现的 CVM / TKE / CLB / COS / CLS / SSM 等都是未来可选组件，不是已开通资源。
 
----
+## 1. 当前局域网 demo 口径（现状）
 
-## 1. 架构总览
+- 入口：`http://<局域网IP>:12301`，由 `slimtrack-web`（nginx）提供静态页面并同源转发到 API；页面不生跨域，不需要 CORS。
+- 五端口本机/局域网可达（demo 授权，`0.0.0.0` 发布）：`12301` web、`12401` API、`12501` PostgreSQL、`12601` Redis、`12701` 监控只读探针。
+- 访问控制在应用层与凭据层：API 走 JWT / admin token；PG 强口令（superuser 与应用角色分别强口令）；Redis `requirepass`；探针只读 `GET/HEAD` 的 `/health`、`/ready`、`/metrics`，不转发管理写接口。
+- 这套五端口全开放**仅用于 demo，不要用于生产**。完整端口表、信任域分层与越权预期结果见 [PORTS_AND_TRUST_DOMAIN.md](PORTS_AND_TRUST_DOMAIN.md)。
 
-```
-用户浏览器
-   │ HTTPS
-   ▼
-[CLB 负载均衡]  ← TLS 终止、健康检查 /health、可挂 WAF
-   │ 内网 HTTP
-   ▼
-[CVM / TKE]  ← Nginx 网关容器 + FastAPI 应用容器（无状态，可多副本）
-   │
-   ├─ [云数据库 PostgreSQL]  ← 业务主存储：画像 / 事件 / 账号（JSONB + GIN + RLS）
-   └─ [云数据库 Redis]       ← L2 缓存 / 分布式限流 / Token 登出黑名单
-        ↑ 生产用云托管；本机 demo 由 docker compose 自带 pg + redis 服务
-```
+## 2. 未来若上云，拓扑会怎么变（设想，未执行）
 
-存储层要点：
+### 2.1 网络与端口收回
 
-- 应用连接用**非超管最小权限角色**（`slimtrack_app`），DDL 才用 owner —— 否则 RLS 会被绕过
-- `FORCE ROW LEVEL SECURITY` 必须开启，表 owner 默认不受 RLS 约束
-- 缓存 key 全部带 `user_id` 前缀，与 PG 的 RLS 形成双层隔离
+demo 为调试方便把数据端口也发布到了宿主；未来云版本必须回到网络隔离口径：
 
-## 2. 两种部署形态（按预算选）
-
-### 方案 A：单机 CVM + Docker Compose（推荐 demo，成本低）
-
-- 一台 2核4G CVM（约 ¥60–100/月，新用户更便宜）
-- 安全组：只放 80/443，SSH 改非 22 端口并限制来源 IP
-- `docker compose up -d` 一键起应用 + Nginx 网关
-
-### 方案 B：TKE 容器服务（更接近生产，讲弹性）
-
-- TKE 托管集群 + Deployment（2 副本）+ Service
-- CLB 直接接 Service，HPA 按 CPU 扩缩
-- 数据换用云数据库 / COS，本地文件改为对象存储（见第 6 节）
-
-## 3. 上线步骤（方案 A）
-
-```bash
-# 1) 安装 Docker + Compose（腾讯云 CVM Ubuntu）
-curl -fsSL https://get.docker.com | sh
-
-# 2) 拉取代码
-git clone <your-repo> && cd P1D
-
-# 3) 写生产环境变量（切勿提交）
-cat > .env <<'EOF'
-LLM_API_KEY=<your_key>
-LLM_BASE_URL=https://discovery-api.intern-ai.org.cn/v1
-LLM_MODEL=deepseek-v4.1-flash-1017
-ENABLE_THINKING=false
-REASONING_EFFORT=low
-JWT_SECRET=<openssl rand -hex 32>
-CORS_ALLOW_ORIGINS=https://your-domain.com
-EOF
-
-# 4) 启动（含 Nginx 网关）
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-```
-
-域名解析到 CVM 公网 IP，在 CLB 或 Nginx 上配置证书即可（可用腾讯云免费 SSL）。
-
-## 4. 密钥与配置管理
-
-| 项 | 做法 | 面试要点 |
+| 端口 | demo（现状，局域网） | 未来云版本（设想） |
 |---|---|---|
-| LLM API key | `.env` 注入，不入 git | 泄露 key 是最常见事故 |
-| JWT secret | 随机 64 位 hex，生产必改 | 弱密钥可伪造任意用户 token |
-| CORS | 显式域名白名单 | `*` + credentials 是危险组合 |
-| 数据库口令 | 云上用环境变量/密钥管理 | 不要写死在代码 |
+| `12301` web | 本机/局域网可达 | 唯一对外入口，安全组放行；TLS 终止在 CLB / Nginx |
+| `12401` API | 本机/局域网可达 | 默认不单独对外；如需独立调试，经 VPN / 内网或临时白名单访问，业务仍走 `12301` 同源转发 |
+| `12501` PostgreSQL | 本机/局域网可达，强口令 | **收回私有网络**，不发布公网端口；应用经内网连接，或换云数据库 PG |
+| `12601` Redis | 本机/局域网可达，`requirepass` | **收回私有网络**，不发布公网端口；或换云数据库 Redis |
+| `12701` 监控探针 | 本机/局域网可达，只读 | **收回内网**，仅监控系统 / 本机拉取 `/health`、`/ready`、`/metrics` |
 
-生产更进一步：用腾讯云「凭据管理系统 SSM」或 K8s Secret 替代明文 `.env`。
+### 2.2 部署形态设想（按预算二选一，均未落地）
 
-## 5. 网关与安全清单
+- **方案 A：单机 CVM + Docker Compose（低成本起步设想）**
+  - 一台 2核4G CVM 起步；应用无状态，可多副本前置 Nginx。
+  - 运维走 SSH：代码经 `git clone` 或 `docker save` 打包上传，远端 `docker compose up -d --build`；具体命令待真正上云时再按当时环境编写，本文不提供可照做的上线流程。
+- **方案 B：TKE 容器服务（弹性设想）**
+  - TKE Deployment（多副本）+ Service，CLB 接 Service，HPA 按 CPU 扩缩；数据换云托管 PG / Redis，本地文件改对象存储（COS）。
 
-已在代码中落地：
+### 2.3 安全组口径（两版对照）
 
-- JWT 鉴权，`user_id` 从 token 派生，不信任客户端传参（防越权/水平越权）
-- PBKDF2 + 每用户随机 salt 存密码（慢哈希防彩虹表）
-- Nginx + 应用层双层限流（登录接口更严格，防爆破）
-- 请求体大小限制、安全响应头、隐藏版本号
-- Pydantic 输入校验（长度、类型）
-- 结构化审计日志（注册/登录）
+- **demo / 局域网现状**：按演示授权，`12301` / `12401` / `12501` / `12601` / `12701` 在局域网内可达；这是放开项，不代表网络隔离已实现。
+- **生产 / 未来云版本**：安全组**只放 `12301`**（必要时单独评估 `12401`）；`12501` / `12601` / `12701` 全部收回，不对外；SSH 改非 22 端口并限制来源 IP；数据层只走内网或 SSH 隧道。
 
-生产建议补充：
+### 2.4 健康检查与探针
 
-- CLB 挂 WAF，防 SQLi / XSS / CC
-- 全链路 HTTPS + HSTS
-- fail2ban / 云防火墙阻断恶意 IP
-- token 刷新机制与登出黑名单（当前 access token 有效期 24h）
+- 探活使用探针 / API 的只读端点：`/health`（liveness，进程存活不查依赖）、`/ready`（readiness，检查 PG / Redis 并报告 `rls_enforced`）。
+- 未来云环境中，CLB / K8s 探针从内网拉取这些端点；`12701` 本身不对外暴露。
+- `/metrics` 仅供内网监控采集；管理写接口（`/api/v2/admin/*`）不经过探针转发。
 
-## 6. 数据与多副本（已落地，不再是"待改造"）
+### 2.5 数据卷、备份与连接串
 
-原来的两个障碍已解决，应用现在是无状态的：
+- **现状（compose 本地卷）**：PG 数据卷 `slimtrack_mcp_pgdata`；营养 / 睡眠附件卷 `slimtrack_mcp_nutrition`、`slimtrack_mcp_sleep`；日志挂载 `./logs`；手工 SQL 备份落在 `backups/`（已 gitignore）。
+- **未来云版本设想**：PG / Redis 切云托管实例，附件上传 COS，库做主从 / 只读副本与 PITR 备份；连接串通过环境变量或凭据管理注入，不写进代码：
 
-| 原问题 | 现状 |
-|---|---|
-| 本地文件不共享 | 业务数据全部入 PostgreSQL，多副本连同一库 |
-| SQLite 库级写锁 | 换 PG 行级锁 + MVCC，并发写不互斥 |
-| 进程内限流计数多副本放大 | 换 Redis ZSET 滑动窗口，配额全局一致 |
-| Agent/画像缓存各副本不一致 | L1 本地 + L2 Redis 共享，写库后两级失效 |
+  ```bash
+  DATABASE_URL=postgresql://<app_user>:<pwd>@<pg-host>:5432/slimtrack
+  DATABASE_ADMIN_URL=postgresql://<owner>:<pwd>@<pg-host>:5432/slimtrack
+  REDIS_URL=redis://:<pwd>@<redis-host>:6379/0
+  ```
 
-上云时只需把自建容器换成云托管，连接串通过环境变量注入：
+- 生产凭据：`JWT_SECRET`、LLM key、DB / Redis 口令轮换为强随机值，走凭据管理系统（SSM）或 K8s Secret，不入 git。
 
-```bash
-DATABASE_URL=postgresql://<app_user>:<pwd>@<pg-host>:5432/slimtrack
-DATABASE_ADMIN_URL=postgresql://<owner>:<pwd>@<pg-host>:5432/slimtrack
-REDIS_URL=redis://:<pwd>@<redis-host>:6379/0
-```
+### 2.6 成本估算（设想数字，未发生实际采购）
 
-扩容路径：`docker compose up --scale slimtrack-mcp=3` 验证本机多副本（Nginx upstream 轮询），
-生产用 TKE Deployment + HPA + CLB。
-
-仍待补齐：文件类数据（营养/睡眠附件）上 COS、数据库主从与只读副本、PITR 备份策略。
-
-## 7. 监控与运维
-
-- `/health` 给 CLB / K8s 做 liveness；`/ready` 做 readiness（会检查 PG 与 Redis，并报告 `rls_enforced`）
-- `/api/v2/cache/stats` 暴露缓存命中率、singleflight 合并次数、L2 key 数
-- 应用日志输出到 stdout，用 CLS（腾讯云日志服务）采集
-- 关键指标：QPS、P95 延迟、**缓存命中率**、**PG 连接池等待**、LLM 调用失败率、限流触发次数
-- 告警：LLM 连续失败、PG 连接耗尽、Redis 内存逼近 maxmemory、5xx 比例
-
-## 8. 成本估算（demo）
-
-| 资源 | 规格 | 月成本（约） |
+| 资源 | 设想规格 | 月成本（约，仅测算） |
 |---|---|---|
 | CVM | 2核4G | ¥60–100 |
-| 云数据库 PostgreSQL | 基础版 1核2G（或 TDSQL-C Serverless 按量） | ¥100–200 |
+| 云数据库 PostgreSQL | 基础版 1核2G（或 Serverless 按量） | ¥100–200 |
 | 云数据库 Redis | 标准版 256MB | ¥50–100 |
 | CLB | 共享型 | ¥0–20 |
 | SSL 证书 | 免费版 | ¥0 |
 | 域名 | .com | ¥10 |
 | LLM API | 按量 | demo 量级可忽略 |
 
-> 省钱做法：demo 阶段把 PG/Redis 也放在同一台 CVM 的 compose 里（当前默认可行），
-> 成本压到 ¥60–100/月；真正对外提供服务再切云托管，避免单机故障导致数据不可用。
+> 上表是面试/方案阶段的量级测算，不构成采购承诺；真正上云时以当时官方报价为准。
 
----
+## 3. 未来上云前仍待补齐的事项
 
-**一句话总结（面试口径）**：应用无状态，数据放 PostgreSQL（JSONB + RLS + 最小权限角色），
-缓存与限流放 Redis（L1 本地 + L2 共享 + singleflight 防击穿），密钥全走环境变量；
-单机用 CVM + Compose 起步，要弹性就把 PG/Redis 切云托管、应用交给 TKE 扩副本。
+- 文件类数据（营养 / 睡眠附件）上 COS，数据库主从与只读副本、PITR 备份策略落地。
+- 日志集中化：stdout 接 CLS / Loki，用 `request_id` 串起 HTTP → MCP → LLM 三段。
+- token 刷新机制、熔断器与按租户的 LLM 配额治理。
+- 域名、证书、WAF 与 HTTPS / HSTS 配置（未来公网接入时再做）。
+
+## 4. 本次明确未做的事
+
+- 未上传任何代码 / 镜像到云端，未执行远端部署。
+- 未创建或修改任何安全组、CLB、监听器、DNS 解析、证书或云数据库 / Redis 实例。
+- 未申请或配置任何云凭据、API 密钥到云端。
+- 未对现有腾讯云（或其它云）资源做读以外的操作；本文所有云产品描述均为未来方案设想。

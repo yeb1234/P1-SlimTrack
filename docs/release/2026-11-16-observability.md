@@ -1,5 +1,7 @@
 # 可观测性 / 健康检查 / 日志治理线验收证据（2026-11-16）
 
+> **历史口径说明**：本文是 2026-11-16 的历史验收记录，文中业务端口（宿主 `11111`、容器内 `8001`）、临时容器 `8003`、旧容器 `8000` 与当时实测结果均为旧时代原貌，保留不改，请勿照此操作。现行拓扑为 web `12301` / API `12401` / PG `12501` / Redis `12601` / 探针 `12701`，详见 [../PORTS_AND_TRUST_DOMAIN.md](../PORTS_AND_TRUST_DOMAIN.md)。
+
 分线：可观测性专线。范围 `Dockerfile`、`docker-compose.yml`、`backend/logging_setup.py`、`backend/request_log.py`、`backend/agent.py`、`backend/mcp_server/**`、`slimtrack_mcp.py`、新增 `tests/test_mcp_tool_logging.py`。
 不触碰：测试隔离 compose/既有测试文件、`run_tests.py`、注册档案逻辑（`api_v2.py`、`storage/defaults.py`）、文档正文；业务 pg / redis 容器未重建未重启；8000 旧容器与其他项目容器未动。
 

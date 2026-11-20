@@ -8,7 +8,7 @@ Guards the observability line, not business behaviour:
 - each LLM invoke emits one `llm_call=` line with model, user_id, duration and
   token counts (recorded `unknown` when the provider reports no usage).
 
-Backend address comes from `SLIMTRACK_BASE_URL` (default http://127.0.0.1:8001)
+Backend address comes from `SLIMTRACK_BASE_URL` (default http://127.0.0.1:12401)
 so the suite can point at the container, the test stack or a local run. The log
 file path comes from `SLIMTRACK_LOG_FILE` (default ./logs/app.log); missing or
 empty lines there are reported as SKIP, not FAIL, because this process only
@@ -16,7 +16,7 @@ captures its own in-process records.
 
 Usage:
     python tests/test_mcp_tool_logging.py
-    SLIMTRACK_BASE_URL=http://127.0.0.1:8001 python tests/test_mcp_tool_logging.py
+    SLIMTRACK_BASE_URL=http://127.0.0.1:12401 python tests/test_mcp_tool_logging.py
 """
 
 import asyncio
@@ -29,7 +29,7 @@ import uuid
 
 sys.path.insert(0, ".")
 
-BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401").rstrip("/")
 LOG_FILE = os.getenv("SLIMTRACK_LOG_FILE", "./logs/app.log")
 # Opt into a real /chat probe: the live model costs quota and can be rate
 # limited, so the default path only checks the log format.

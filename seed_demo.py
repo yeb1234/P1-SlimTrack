@@ -93,6 +93,6 @@ if __name__ == "__main__":
         print()
 
     print("[OK] Done! %d demo users created." % len(data["users"]))
-    print("[API] http://127.0.0.1:8001/api/v1/users/demo_xiaoming/snapshot")
-    print("[API] http://127.0.0.1:8001/api/v1/users/demo_xiaohong/snapshot")
-    print("[API] http://127.0.0.1:8001/api/v1/users/demo_xiaowang/snapshot")
+    print("[API] http://127.0.0.1:12401/api/v1/users/demo_xiaoming/snapshot")
+    print("[API] http://127.0.0.1:12401/api/v1/users/demo_xiaohong/snapshot")
+    print("[API] http://127.0.0.1:12401/api/v1/users/demo_xiaowang/snapshot")

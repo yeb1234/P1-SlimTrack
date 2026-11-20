@@ -21,7 +21,11 @@ from .schemas import (
     WeightState, WeightTrend,
 )
 
-_client = BackendClient(os.getenv("SLIMTRACK_API_BASE", "http://127.0.0.1:8001"))
+_client = BackendClient(
+    # Host-side stdio MCP talks to the published API port (P1 demo = 12401);
+    # inside the app container compose pins this to the internal 8001.
+    os.getenv("SLIMTRACK_API_BASE", "http://127.0.0.1:12401")
+)
 
 
 def client() -> BackendClient:

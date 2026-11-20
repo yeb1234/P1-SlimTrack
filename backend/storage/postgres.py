@@ -195,6 +195,16 @@ class _PostgresDailyLogRepository(_BaseRepo):
             ).fetchall()
         return [self._shape(r) for r in rows]
 
+    def list_range(self, user_id: str, start_date: str, end_date: str) -> list[dict]:
+        with self.tenant(user_id) as conn:
+            rows = conn.execute(
+                f"""SELECT * FROM {self.table}
+                    WHERE user_id=%s AND log_date BETWEEN %s AND %s
+                    ORDER BY log_date, created_at""",
+                (user_id, start_date, end_date),
+            ).fetchall()
+        return [self._shape(r) for r in rows]
+
     def clear(self, user_id: str) -> None:
         with self.tenant(user_id) as conn:
             conn.execute(f"DELETE FROM {self.table} WHERE user_id=%s", (user_id,))

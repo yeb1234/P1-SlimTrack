@@ -10,7 +10,7 @@
 |---|---|---|
 | `feature/llm-thinking-control` | 切换 Intern LLM API；关闭推理模型思维链、低思考；key 走 .env | 实际调用验证 reasoning_tokens=0 |
 | `feature/multi-tenant-auth` | JWT 鉴权 + PBKDF2 + SQLite 用户库；v2 全程鉴权 API；user_id 从 token 派生 | 4 项隔离测试全通过 |
-| `feature/gateway-security` | 双层限流、安全响应头、审计日志、CORS 白名单、Nginx 网关、腾讯云部署文档 | 3 项安全测试通过 |
+| `feature/gateway-security` | 双层限流、安全响应头、审计日志、CORS 白名单、Nginx 网关、云部署方案文档（未来方案，尚未执行） | 3 项安全测试通过 |
 | `feature/interview-showcase` | 可交互面试展示页（现场演示隔离 + 7 道 Q&A） | 容器内 API 端到端验证 |
 
 工程规范：每个功能独立分支、`--no-ff` 合并保留 PR 图、密钥零入库、.env 分离、测试先行。

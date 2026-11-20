@@ -22,6 +22,7 @@ INCRBY on the Redis client for no practical gain here.
 """
 
 from datetime import datetime, timedelta, timezone
+import threading
 
 from backend import cache
 
@@ -29,6 +30,12 @@ BUSINESS_TZ = timezone(timedelta(hours=8))
 
 MAX_EVENTS_PER_USER = 20000
 LLM_CALLS_PER_DAY = 300
+
+# The quota counter is a read-modify-write. At report-burst concurrency two
+# requests can read the same value and both admit; the lock makes the in-process
+# check+increment atomic. (Redis is the L2 cache, but the current deployment is
+# a single API process; this is the only writer that matters here.)
+_quota_lock = threading.Lock()
 
 
 class QuotaExceeded(Exception):
@@ -117,9 +124,10 @@ def llm_quota(user_id: str, limit: int = 0) -> tuple[bool, int, int]:
     if not limit:
         _event_limit, limit = limits_for(user_id)
     key = f"quota:llm:{user_id}:{_today()}"
-    used = int(cache.get(key) or 0)
-    if used >= limit:
-        _audit(user_id, "llm_quota_exceeded", {"used": used, "limit": limit})
-        return False, used, limit
-    cache.set(key, used + 1, ttl=86400)
+    with _quota_lock:
+        used = int(cache.get(key) or 0)
+        if used >= limit:
+            _audit(user_id, "llm_quota_exceeded", {"used": used, "limit": limit})
+            return False, used, limit
+        cache.set(key, used + 1, ttl=86400)
     return True, used + 1, limit

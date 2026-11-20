@@ -6,16 +6,25 @@ client sends a different user_id in the body or query string, it is ignored.
 That single decision is what prevents cross-tenant data access.
 """
 
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import auth
 from . import cache as cache_mod
 from .agent import SlimTrackAgent
 from .cache import bootstrap as cache_bootstrap
-from .data_store import build_user_snapshot, append_event, read_events
+from .config import REPORT_SYNC_WAIT_SECONDS
+from .data_store import (
+    append_event,
+    append_events_batch,
+    build_user_data,
+    build_user_snapshot,
+    read_events,
+)
 from .user_profiles import get_profile, save_profile, update_basic_metrics
 from .storage.defaults import blank_profile
 from .security import audit
@@ -132,6 +141,7 @@ class ChatIn(BaseModel):
 class ChatOut(BaseModel):
     reply: str
     action: Optional[dict] = None
+    sources: list[dict] = Field(default_factory=list)
     user_id: str
 
 
@@ -147,7 +157,39 @@ class MetricsIn(BaseModel):
 class EventIn(BaseModel):
     event_type: str
     payload: dict = Field(default_factory=dict)
+    event_time: Optional[str] = None
+    source: str = "frontend"
     # user_id deliberately not accepted — tenant is derived from token.
+
+
+class NutritionLogIn(BaseModel):
+    date: str = Field(min_length=10, max_length=10)
+    meal_type: str = Field(min_length=1, max_length=32)
+    foods: list[dict] = Field(default_factory=list)
+    water_ml: int = 0
+    notes: str = ""
+
+
+class SleepLogIn(BaseModel):
+    date: str = Field(min_length=10, max_length=10)
+    sleep_hours: float
+    quality: str = ""
+    bed_time: str = ""
+    wake_time: str = ""
+    notes: str = ""
+
+
+class RestoreIn(BaseModel):
+    """Browser-backup payload. Tenant identity still comes from the JWT.
+
+    Only the history series are accepted here; the profile is saved through the
+    regular /profile path so field validation stays in one place.
+    """
+
+    weightLog: list[dict] = Field(default_factory=list)
+    waterLog: dict[str, int] = Field(default_factory=dict)
+    dietLog: dict[str, list[dict]] = Field(default_factory=dict)
+    sleepLog: dict[str, dict] = Field(default_factory=dict)
 
 
 # ---------- Agent registry (shared, bounded TTL+LRU) ----------
@@ -235,7 +277,12 @@ def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
             detail=f"今日 AI 调用已达上限（{limit} 次），明天 00:00 重置；记录类接口不受影响",
         )
     result = _agent_for(user_id).chat(body.message, context=body.user_context)
-    return ChatOut(reply=result.get("reply", ""), action=result.get("action"), user_id=user_id)
+    return ChatOut(
+        reply=result.get("reply", ""),
+        action=result.get("action"),
+        sources=result.get("sources", []),
+        user_id=user_id,
+    )
 
 
 @router.delete("/me")
@@ -326,19 +373,256 @@ def update_profile_me(body: MetricsIn, user_id: str = Depends(current_user_id)):
 
 @router.get("/snapshot")
 def get_snapshot_me(user_id: str = Depends(current_user_id)):
-    return {"user_id": user_id, "snapshot": build_user_snapshot(user_id)}
+    return {
+        "user_id": user_id,
+        "snapshot": build_user_snapshot(user_id),
+        "data": build_user_data(user_id),
+    }
+
+
+@router.post("/nutrition-log")
+def create_nutrition_me(body: NutritionLogIn, user_id: str = Depends(current_user_id)):
+    entry = get_storage().nutrition.append(user_id, body.model_dump())
+    return {"success": True, "entry": entry, "user_id": user_id}
+
+
+@router.post("/sleep-log")
+def create_sleep_me(body: SleepLogIn, user_id: str = Depends(current_user_id)):
+    if body.sleep_hours <= 0 or body.sleep_hours > 24:
+        raise HTTPException(status_code=400, detail="sleep_hours must be 0-24")
+    entry = get_storage().sleep.append(user_id, body.model_dump())
+    return {"success": True, "entry": entry, "user_id": user_id}
 
 
 @router.post("/events")
 def create_event_me(body: EventIn, user_id: str = Depends(current_user_id)):
-    event = {"event_type": body.event_type, "payload": body.payload}
+    event = {
+        "event_type": body.event_type,
+        "payload": body.payload,
+        "event_time": body.event_time,
+        "source": body.source,
+    }
     event["user_id"] = user_id  # force tenant ownership; ignore any client-supplied id
     return {"success": True, "event": append_event(user_id, event)}
+
+
+@router.post("/demos/{demo_id}/load")
+def load_demo_me(demo_id: str, user_id: str = Depends(current_user_id)):
+    from .demo_scenarios import load_scenario
+
+    try:
+        return load_scenario(demo_id, user_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"未知场景：{demo_id}")
 
 
 @router.get("/events")
 def list_events_me(user_id: str = Depends(current_user_id)):
     return {"user_id": user_id, "events": read_events(user_id)}
+
+
+# ---------- Data reset / browser-backup restore ----------
+
+def _clean_day(value) -> Optional[str]:
+    try:
+        return datetime.fromisoformat(str(value)[:10]).date().isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
+@router.post("/me/reset")
+def reset_me(user_id: str = Depends(current_user_id)):
+    """Clear this tenant's health data while keeping the login credential.
+
+    The browser asks for two confirmations before calling this. Deleting the
+    profile row is deliberate: reloading `/snapshot` must not restore the old
+    data and silently undo the reset.
+    """
+    storage = get_storage()
+    storage.profiles.merge(user_id, blank_profile())
+    storage.nutrition.clear(user_id)
+    storage.sleep.clear(user_id)
+    storage.events.replace(user_id, [])
+    storage.conversations.clear(user_id)
+    cache_mod.invalidate_user(user_id)
+    return {"success": True, "user_id": user_id}
+
+
+@router.post("/me/restore")
+def restore_me(body: RestoreIn, user_id: str = Depends(current_user_id)):
+    """Replace this tenant's history series with a validated browser backup.
+
+    Profile fields are restored by the normal /profile call; this endpoint only
+    owns weight/diet/water/sleep, which are otherwise easy to leave local-only.
+    """
+    if len(body.weightLog) > 1000 or len(body.dietLog) > 400 or len(body.sleepLog) > 400:
+        raise HTTPException(status_code=413, detail="备份数据量超出限制")
+
+    storage = get_storage()
+
+    # Weight history is event-sourced; replace the weight events so reloads
+    # cannot merge the old and imported series.
+    weights: dict[str, float] = {}
+    for row in body.weightLog:
+        day = _clean_day(row.get("date"))
+        if not day:
+            continue
+        try:
+            value = float(row.get("w") if row.get("w") is not None else row.get("value_kg"))
+        except (TypeError, ValueError):
+            continue
+        if 20 <= value <= 400:
+            weights[day] = value
+
+    storage.events.replace(user_id, [])
+    if weights:
+        events = [
+            {
+                "event_type": "weight_recorded",
+                "event_time": f"{day}T08:00:00+08:00",
+                "source": "backup_restore",
+                "payload": {"value_kg": value, "date": day},
+            }
+            for day, value in sorted(weights.items())
+        ]
+        append_events_batch(user_id, events)
+
+    storage.nutrition.clear(user_id)
+    for day, meals in body.dietLog.items():
+        clean = _clean_day(day)
+        if not clean or not isinstance(meals, list):
+            continue
+        for meal in meals[:10]:
+            if not isinstance(meal, dict):
+                continue
+            meal_type = str(meal.get("mealType") or meal.get("meal_type") or "").strip()
+            foods = meal.get("foods") if isinstance(meal.get("foods"), list) else []
+            if not meal_type or not foods:
+                continue
+            water_ml = 0
+            try:
+                water_ml = max(0, min(10000, int(meal.get("water_ml") or 0)))
+            except (TypeError, ValueError):
+                water_ml = 0
+            storage.nutrition.append(user_id, {
+                "date": clean,
+                "meal_type": meal_type[:32],
+                "foods": foods,
+                "water_ml": water_ml,
+                "notes": "",
+            })
+
+    for day, ml in body.waterLog.items():
+        clean = _clean_day(day)
+        if not clean:
+            continue
+        try:
+            water_ml = max(0, min(10000, int(ml)))
+        except (TypeError, ValueError):
+            continue
+        storage.nutrition.append(user_id, {
+            "date": clean,
+            "meal_type": "water",
+            "foods": [],
+            "water_ml": water_ml,
+            "notes": "",
+        })
+
+    storage.sleep.clear(user_id)
+    for day, row in body.sleepLog.items():
+        clean = _clean_day(day)
+        if not clean or not isinstance(row, dict):
+            continue
+        try:
+            hours = float(row.get("hours") or row.get("sleep_hours") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not (0 < hours <= 24):
+            continue
+        storage.sleep.append(user_id, {
+            "date": clean,
+            "sleep_hours": hours,
+            "quality": str(row.get("quality") or ""),
+            "bed_time": str(row.get("bed_time") or ""),
+            "wake_time": str(row.get("wake_time") or ""),
+            "notes": "",
+        })
+
+    cache_mod.invalidate_user(user_id)
+    return {
+        "success": True,
+        "user_id": user_id,
+        "weights": len(weights),
+        "diet_days": len(body.dietLog),
+        "water_days": len(body.waterLog),
+        "sleep_days": len(body.sleepLog),
+    }
+
+
+# ---------- AI report jobs (tenant-isolated, bounded concurrency) ----------
+
+class ReportIn(BaseModel):
+    detailed: bool = False
+    metrics: Optional[dict] = None
+    user_context: Optional[str] = None
+    base_report: Optional[str] = None
+    idempotency_key: Optional[str] = None
+
+
+def _report_error(exc) -> HTTPException:
+    return HTTPException(
+        status_code=getattr(exc, "status_code", 500),
+        detail=getattr(exc, "message", str(exc)),
+        headers=(
+            {"Retry-After": str(exc.retry_after)}
+            if getattr(exc, "retry_after", 0) else None
+        ),
+    )
+
+
+@router.post("/ai-health-report")
+def create_report_me(body: ReportIn, user_id: str = Depends(current_user_id)):
+    """Start (or join) a report for the authenticated tenant.
+
+    A completed report returns 200. If the global worker pool is busy, returns
+    202 with `report_id`; poll GET /ai-health-report/{report_id}. The tenant id
+    is never read from the body.
+    """
+    from .report_service import ReportError, generate_report
+
+    try:
+        result = generate_report(
+            user_id,
+            detailed=body.detailed,
+            metrics=body.metrics,
+            user_context=body.user_context,
+            base_report=body.base_report,
+            wait_seconds=REPORT_SYNC_WAIT_SECONDS,
+        )
+    except ReportError as exc:
+        raise _report_error(exc)
+
+    if result.get("status") in ("queued", "running"):
+        return JSONResponse(status_code=202, content=result)
+    return result
+
+
+@router.get("/ai-health-report/stats")
+def report_stats_me(user_id: str = Depends(current_user_id)):
+    """Global concurrency/cache counters for this process (interview observability)."""
+    from .report_service import coordinator
+
+    return {"user_id": user_id, "concurrency": coordinator.stats()}
+
+
+@router.get("/ai-health-report/{report_id}")
+def get_report_me(report_id: str, user_id: str = Depends(current_user_id)):
+    from .report_service import coordinator
+
+    job = coordinator.get(report_id, user_id=user_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="报告任务不存在或已过期")
+    return job
 
 
 # ---------- Observability (interview demo: show the cache is actually working) ----------

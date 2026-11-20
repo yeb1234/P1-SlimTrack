@@ -320,7 +320,116 @@ def _scenario_sleep_stress() -> dict:
     }
 
 
+def _scenario_demo1() -> dict:
+    """The exact Demo1「陈明」story, but written into the tenant store.
+
+    This is deliberately not listed in the scenario picker: it is the seed
+    behind the `admin` demo account, so the UI, Agent, MCP tools and report
+    generator all read the same 14-day history.
+    """
+    days = _date_range(14)
+    meals, sleeps, weights, events = [], [], [], []
+
+    day_a = [
+        ("breakfast", [
+            _food("鸡蛋", 155, 13, 1.1, 11, 2, "个"),
+            _food("燕麦", 195, 8.5, 33.2, 3.5, 50),
+            _food("牛奶", 135, 7.5, 12.5, 8, 250, "ml")]),
+        ("lunch", [
+            _food("鸡胸肉", 301, 55.8, 0, 6.5, 180),
+            _food("米饭", 139, 3.1, 31.1, 0.4, 120),
+            _food("西兰花", 85, 7, 16.5, 1, 250),
+            _food("橄榄油", 45, 0, 0, 5, 5, "ml")]),
+        ("snack", [
+            _food("无糖酸奶", 120, 7, 12, 3, 200),
+            _food("ffit8蛋白棒", 180, 15, 18, 6, 1, "根")]),
+        ("dinner", [
+            _food("豆腐", 152, 16, 4, 8.4, 200),
+            _food("鱼", 160, 28.8, 0, 4.8, 160),
+            _food("红薯", 103, 1.9, 24.1, 0.1, 120)]),
+    ]
+    day_b = [
+        ("breakfast", [
+            _food("全麦面包", 260, 8, 46, 4, 2, "片"),
+            _food("鸡蛋", 155, 13, 1.1, 11, 2, "个"),
+            _food("无糖豆浆", 78, 6, 2.4, 4.2, 300, "ml")]),
+        ("lunch", [
+            _food("牛肉", 188, 30.3, 0.3, 6.8, 150),
+            _food("米饭", 232, 5.2, 52, 0.6, 200),
+            _food("西兰花", 68, 5.6, 13.2, 0.8, 200),
+            _food("橄榄油", 45, 0, 0, 5, 5, "ml")]),
+        ("snack", [
+            _food("无糖酸奶", 120, 7, 12, 3, 200),
+            _food("混合坚果", 120, 2, 4, 10, 20),
+            _food("蛋白粉", 120, 24, 3, 1, 30)]),
+        ("dinner", [
+            _food("虾仁", 126, 27, 3, 0.9, 150),
+            _food("豆腐", 114, 12, 3, 6.3, 150),
+            _food("玉米", 144, 5.1, 28.5, 1.8, 150),
+            _food("炒时蔬", 50, 3, 8, 4, 200)]),
+    ]
+
+    weight_values = [96.8, 96.1, 95.2, 94.4, 93.8, 93.0, 92.4, 91.2, 90.6, 89.4,
+                     88.6, 87.9, 86.8, 85.9, 84.7, 83.6, 82.1, 80.2, 79.1, 78.6]
+    for idx, kg in enumerate(weight_values):
+        day = _date((len(weight_values) - 1 - idx) * 7)
+        weights.append((day, kg))
+        events.append({
+            "event_type": "weight_recorded", "event_time": f"{day}T08:00:00+08:00",
+            "source": "demo", "payload": {"value_kg": kg, "date": day},
+        })
+
+    water_values = [2400, 2500, 2300, 2600, 2450]
+    sleep_values = [7.5, 7.2, 8.0, 7.4, 7.6, 7.1, 7.8, 7.3, 8.1, 7.0, 7.5, 7.2, 7.6, 7.4]
+    for idx, day in enumerate(days):
+        # Today (idx = 13) must land on the same Day A menu as the frontend
+        # Demo1, so the dashboard reads 1,770 kcal / 2,400 ml, not an off-by-one
+        # alternate day.
+        menu = day_b if idx % 2 == 0 else day_a
+        for meal_type, foods in menu:
+            meals.append(_meal(day, meal_type, foods))
+        meals.append(_meal(day, "water", [], water_ml=water_values[(len(days) - 1 - idx) % len(water_values)]))
+        hours = sleep_values[idx % len(sleep_values)]
+        sleeps.append({
+            "date": day,
+            "sleep_hours": hours,
+            "quality": "good" if hours >= 7.3 else "fair",
+            "bed_time": "23:10",
+            "wake_time": "06:50",
+            "notes": "",
+        })
+
+    return {
+        "profile": {
+            "name": "陈明", "gender": "男", "age": 34, "height": 176,
+            "weight": 78.6, "goal_weight": 72.0, "bmi": 25.4,
+            "city": "深圳",
+            "activity_level": "中等活动", "tdee": "2668", "daily_intake": "1850",
+            "weekly_loss_target": 0.5, "water_goal_ml": 2400,
+            "exercise_preferences": ["有氧", "力量", "骑行"],
+            "product_preferences": ["ffit8", "鲨鱼菲特", "Optislim", "薄荷健康"],
+            "dietary_preferences": "工作日午餐多外卖，晚餐希望清淡；不喜欢太甜的代餐",
+            "favorite_foods": "鸡胸肉、牛肉、鸡蛋、豆腐、红薯、西兰花、无糖酸奶",
+            "food_dislikes": ["三文鱼", "香菜", "苦瓜"],
+            "caution_notes": "大体重阶段先避免高冲击跑跳；工作日久坐，注意晚间暴食和补水不足；如出现连续快速涨重、浮肿、气短，先复核记录并及时就医。",
+            "demo_scenario": "demo1",
+        },
+        "meals": meals, "sleeps": sleeps, "weights": weights, "events": events,
+    }
+
+
 SCENARIOS: dict[str, dict] = {
+    "demo1": {
+        "id": "demo1",
+        "title": "Demo1 · 陈明减重轨迹",
+        "subtitle": "从 96.8kg 到 78.6kg，14 天完整饮食、睡眠、饮水与体重记录",
+        "one_liner": "成功减重案例，用于演示首页、睡眠、饮食、报告与聊天。",
+        "tags": ["成功减重", "完整记录", "admin"],
+        "admin_only": True,
+        "hooks": [],
+        "insights": [],
+        "build": _scenario_demo1,
+    },
     "glp1": {
         "id": "glp1",
         "title": "GLP-1 用药期",
@@ -401,10 +510,11 @@ SCENARIOS: dict[str, dict] = {
 
 
 def list_scenarios() -> list[dict]:
-    """Metadata for the picker (no payload)."""
+    """Metadata for the picker (no payload). Admin seed scenarios are hidden."""
     return [
         {k: v for k, v in s.items() if k != "build"}
         for s in SCENARIOS.values()
+        if not s.get("admin_only")
     ]
 
 
@@ -427,6 +537,7 @@ def load_scenario(demo_id: str, user_id: str) -> dict:
     # 1) profile: overwrite the meaningful fields, keep the schema complete
     profile = {**DEFAULT_PROFILE, **data["profile"]}
     profile["conversation_history"] = []
+    profile["demo_scenario"] = demo_id
     storage.profiles.merge(user_id, profile)
     cache.delete(cache.profile_key(user_id))
 

@@ -14,7 +14,7 @@ import urllib.request
 sys.path.insert(0, ".")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:8001")
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
 FAILED = []
 
 

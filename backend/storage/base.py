@@ -86,6 +86,11 @@ class NutritionRepository(ABC):
         ...
 
     @abstractmethod
+    def list_range(self, user_id: str, start_date: str, end_date: str) -> list[dict]:
+        """All entries in an inclusive date range, oldest first."""
+        ...
+
+    @abstractmethod
     def clear(self, user_id: str) -> None:
         ...
 
@@ -99,6 +104,11 @@ class SleepRepository(ABC):
 
     @abstractmethod
     def list_by_date(self, user_id: str, date: str) -> list[dict]:
+        ...
+
+    @abstractmethod
+    def list_range(self, user_id: str, start_date: str, end_date: str) -> list[dict]:
+        """All entries in an inclusive date range, oldest first."""
         ...
 
     @abstractmethod

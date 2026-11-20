@@ -22,7 +22,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-BASE = "http://127.0.0.1:8001"
+BASE = "http://127.0.0.1:12401"
 UID = "demo_glp1"
 SKIP = {"/chat", "/ai-health-report", "/exercise-advice", "/metrics"}
 

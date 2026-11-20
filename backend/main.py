@@ -6,13 +6,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 
 from backend.config import (HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE,
-                            AUTH_RATE_LIMIT_PER_MINUTE)
+                            AUTH_RATE_LIMIT_PER_MINUTE, REPORT_SYNC_WAIT_SECONDS)
 from backend.agent import SlimTrackAgent, LLM_UNAVAILABLE
 from backend.user_profiles import get_profile, save_profile, update_basic_metrics
 from backend.data_store import (
@@ -132,6 +132,11 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 from backend.api_v2 import router as v2_router
 app.include_router(v2_router)
 
+# Device ingestion contract for future scale/band integrations. Identity is
+# still the user's Bearer token; the router never trusts a body user_id.
+from backend.api_devices import router as device_router
+app.include_router(device_router)
+
 # Admin surface: disabled unless ADMIN_TOKEN is set
 from backend.api_admin import router as admin_router
 app.include_router(admin_router)
@@ -156,6 +161,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     action: Optional[dict] = None
+    sources: list[dict] = Field(default_factory=list)
     # True when the reply is a degraded notice rather than a model answer.
     # Still a 200 so the UI shows the sentence; this field is what lets
     # callers and monitoring tell the two apart.
@@ -462,36 +468,6 @@ def require_llm_quota(user_id: str) -> None:
 
 
 # ─── AI HEALTH REPORT ───
-REPORT_PROMPT = """请基于下面的真实数据，写一份可以直接给用户看的中文健康评估。
-
-写作要求（按重要性排序）：
-1. 开头一句话说清"当前最主要的问题是什么"，不要铺垫，不要寒暄。
-2. 每个判断都要带数字。不要写"蛋白质偏低"，要写"蛋白质 62g，目标 122g，只有一半"。
-3. 区分"数据显示"与"我的推断"，推断要写明依据。
-4. 动作要具体到量、频次、时间点，不要写"注意饮食""适当运动"。
-5. 某项数据不足时直接说明，并给出"先记录 N 天"的建议，不要编造。
-6. 禁止这些过时或有害建议：少食多餐、只做有氧、断碳水、每天称重、空腹有氧、
-   用代餐替代所有正餐、靠出汗降体重。
-7. 出现用药、摄入低于 1200kcal、胸闷气短晕厥等情况时，明确建议就医。
-
-结构（严格使用这些二级标题，不要加表格，不要分隔线）：
-## 一句话结论
-## 数据质量
-## 主要发现
-## 下一步（3 个动作）
-## 需要留意
-"""
-
-REPORT_PROMPT_BRIEF = """基于下面的真实数据，用中文写一份简短健康评估（不超过 200 字）。
-
-要求：先一句话结论；再列 2 条带数字的发现；最后 2 条可执行动作（含具体量）。
-结构用这些二级标题：
-## 一句话结论
-## 主要发现
-## 下一步（2 个动作）
-"""
-
-
 class ReportRequest(BaseModel):
     user_id: str = "default"
     detailed: bool = False
@@ -501,37 +477,54 @@ class ReportRequest(BaseModel):
 
 @app.post("/ai-health-report")
 def ai_health_report(req: ReportRequest):
-    """Generate AI-enhanced health report."""
-    require_llm_quota(req.user_id)
-    agent = get_agent(req.user_id)
+    """Generate AI-enhanced health report.
 
-    if req.metrics:
-        agent.sync_metrics(req.metrics)
-        agent.refresh_profile()
+    v1 remains for anonymous/default and old MCP callers. Tenant isolation
+    still comes from the token on v2; here `user_id` is the legacy key.
+    """
+    from backend.report_service import ReportError, generate_report
 
-    # The server assembles the facts itself — client-supplied context was often
-    # thin, and a report without numbers defaults to generic advice.
-    from backend.report_context import build_report_context
-    server_context = build_report_context(req.user_id, days=14)
-    context_block = server_context
-    if req.user_context:
-        context_block = f"[客户端补充]\n{req.user_context}\n\n[服务端数据]\n{server_context}"
+    try:
+        result = generate_report(
+            req.user_id,
+            detailed=req.detailed,
+            metrics=req.metrics,
+            user_context=req.user_context,
+            base_report=req.base_report,
+            wait_seconds=REPORT_SYNC_WAIT_SECONDS,
+        )
+    except ReportError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.message,
+            headers=(
+                {"Retry-After": str(exc.retry_after)}
+                if exc.retry_after else None
+            ),
+        )
 
-    prompt = REPORT_PROMPT if req.detailed else REPORT_PROMPT_BRIEF
-    prompt = f"[用户当前数据]\n{context_block}\n\n[报告任务]\n{prompt}"
-    if req.base_report:
-        prompt = f"{prompt}\n\n[普通报告基底]\n{req.base_report}"
+    if result.get("status") in ("queued", "running"):
+        return JSONResponse(status_code=202, content=result)
 
-    result = agent.chat(prompt, detailed=True)
-    reply = result["reply"]
-    if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
-        raise HTTPException(status_code=503, detail="AI service unavailable or empty response")
-    # Appended by the server, not by the model: a disclaimer that depends on the
-    # model remembering will eventually be missing on exactly the report that
-    # needed it.
-    from backend.disclaimer import append_report_disclaimer
-    return {"success": True, "report": append_report_disclaimer(reply),
-            "action": result.get("action")}
+    return {
+        "success": True,
+        "report": result["report"],
+        "action": result.get("action"),
+        "cached": bool(result.get("cached")),
+        "report_id": result.get("report_id"),
+    }
+
+
+@app.get("/ai-health-report/{report_id}")
+def ai_health_report_status(report_id: str):
+    """Poll a v1 report job (legacy/default tenants)."""
+    from backend.report_service import coordinator
+
+    job = coordinator.get(report_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="报告任务不存在或已过期")
+    return job
+
 
 
 # ─── EXERCISE ADVICE ───
@@ -567,6 +560,7 @@ def chat(req: ChatRequest):
     result = agent.chat(req.message, context=req.user_context)
     reply = result["reply"]
     return ChatResponse(reply=reply, action=result.get("action"),
+                        sources=result.get("sources", []),
                         degraded=reply.startswith(LLM_UNAVAILABLE))
 
 
