@@ -1331,6 +1331,11 @@ function restoreReportView() {
   }
 
   applyEnhancedReportToBase(cache.reportText);
+  if (cache.fallbackUsed) {
+    setAiReportState(false);
+  } else {
+    setAiReportState(true, renderAiReportMarkdown(cache.reportText));
+  }
   revealReportContent();
   setReportSource('llm', !!cache.fallbackUsed);
   setReportStaleBanner(!!cache.stale);
@@ -2778,6 +2783,27 @@ function renderAiReportText(text) {
   return escapeHtml(text || '').replace(/\n/g, '<br>');
 }
 
+function renderAiReportMarkdown(text) {
+  const sections = parseMarkdownSections(text || '');
+  if (!sections.length) return renderAiReportText(text);
+  const html = sections.map(section => {
+    const title = escapeHtml(section.title || '');
+    const items = (section.items || [])
+      .filter(isUsefulReportLine)
+      .map(line => {
+        const cleaned = normalizeMarkdownLine(line);
+        if (!cleaned) return '';
+        const isBullet = /^[-*•]\s+/.test(String(line || '').trim());
+        return isBullet
+          ? `<div class="ai-bullet">${markdownInline(cleaned)}</div>`
+          : `<p>${markdownInline(cleaned)}</p>`;
+      })
+      .join('');
+    return `<h2>${title}</h2>${items}`;
+  }).join('');
+  return html || renderAiReportText(text);
+}
+
 function getCurrentReportCacheSignature(baseReportContext = '', userContext = '') {
   return JSON.stringify({
     name: state.name,
@@ -3272,16 +3298,18 @@ function applyEnhancedReportToBase(text) {
   const sections = parseMarkdownSections(text);
   if (!sections.length) return false;
 
-  const summarySection = findReportSection(sections, [/当前状态/, /总结/, /概览/]);
-  const weightSection = findReportSection(sections, [/体重/, /趋势/]);
+  const summarySection = findReportSection(sections, [/一句话结论/, /当前状态/, /总结/, /概览/]);
+  const weightSection = findReportSection(sections, [/主要发现/, /体重/, /趋势/]);
+  const dataQualitySection = findReportSection(sections, [/数据质量/]);
   const dietSection = findReportSection(sections, [/饮食/, /饮水/, /营养/]);
   const moveSection = findReportSection(sections, [/运动/, /恢复/]);
   const productSection = findReportSection(sections, [/产品/, /工具/, /代餐/]);
-  const riskSection = findReportSection(sections, [/风险/, /提醒/, /注意/]);
-  const actionSection = findReportSection(sections, [/动作/, /计划/, /建议/]);
+  const riskSection = findReportSection(sections, [/需要留意/, /风险/, /提醒/, /注意/]);
+  const actionSection = findReportSection(sections, [/下一步/, /动作/, /计划/, /建议/]);
 
   const summaryLines = getSectionLines(summarySection);
   const weightLines = getSectionLines(weightSection);
+  const dataQualityLines = getSectionLines(dataQualitySection);
   const dietLines = getSectionLines(dietSection);
   const moveLines = getSectionLines(moveSection);
   const productLines = getSectionLines(productSection);
@@ -3316,8 +3344,8 @@ function applyEnhancedReportToBase(text) {
         icon: '⚠️',
         iconBg: '#dbeafe',
         background: '#eef5ff',
-        title: '风险提醒',
-        lines: riskLines
+        title: '风险与数据质量',
+        lines: [...dataQualityLines, ...riskLines]
       })
     ]);
     if (extraWeight) weightEl.innerHTML += extraWeight;
@@ -3723,7 +3751,11 @@ async function generateReport(mode = 'llm') {
 
     const cachedReport = loadCachedAiReport(cacheSignature);
     if (cachedReport) {
-      setAiReportState(false);
+      if (cachedReport.fallbackUsed) {
+        setAiReportState(false);
+      } else {
+        setAiReportState(true, renderAiReportMarkdown(cachedReport.reportText));
+      }
       applyEnhancedReportToBase(cachedReport.reportText);
       revealReportContent();
       setReportSource('llm', cachedReport.fallbackUsed);
@@ -3752,7 +3784,7 @@ async function generateReport(mode = 'llm') {
       throw new Error('Empty deep report');
     }
 
-    setAiReportState(false);
+    setAiReportState(true, renderAiReportMarkdown(data.report));
     applyEnhancedReportToBase(data.report);
     saveCachedAiReport(cacheSignature, data.report, false, data.report_id || '');
     setReportStaleBanner(false);
