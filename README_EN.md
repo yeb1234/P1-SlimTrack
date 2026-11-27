@@ -34,9 +34,19 @@ The current release is **1.2**. It is a single repository with a static single-p
 
 ## Screens
 
+These screenshots come from the running local Docker Compose stack (admin demo data, 2026-11-27).
+
 <p align="center">
-  <img src="docs/assets/screenshots/dashboard.png" width="49%" alt="Health overview">
+  <img src="docs/assets/screenshots/dashboard.png" width="100%" alt="Health overview">
+</p>
+
+<p align="center">
   <img src="docs/assets/screenshots/report.png" width="49%" alt="Health report">
+  <img src="docs/assets/screenshots/sleep.png" width="49%" alt="Sleep tracking">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/chat.png" width="72%" alt="Health assistant panel">
 </p>
 
 ## Architecture

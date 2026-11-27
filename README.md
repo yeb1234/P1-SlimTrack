@@ -34,13 +34,19 @@ SlimTrack 是一套可本地或私有环境部署的健康管理系统。它把�
 
 ## 界面预览
 
+以下截图来自本地 Docker Compose 实际运行页面（admin 演示数据，2026-11-27）。
+
 <p align="center">
-  <img src="docs/assets/screenshots/dashboard.png" width="49%" alt="健康概览与体重趋势">
-  <img src="docs/assets/screenshots/report.png" width="49%" alt="健康报告与阶段复盘">
+  <img src="docs/assets/screenshots/dashboard.png" width="100%" alt="健康概览与体重趋势">
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/sleep.png" width="72%" alt="睡眠记录与阶段分析">
+  <img src="docs/assets/screenshots/report.png" width="49%" alt="健康报告与阶段复盘">
+  <img src="docs/assets/screenshots/sleep.png" width="49%" alt="睡眠记录与阶段分析">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/chat.png" width="72%" alt="健康助手对话面板">
 </p>
 
 ## 系统架构
