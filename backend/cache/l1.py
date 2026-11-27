@@ -3,7 +3,7 @@
 Why LRU + TTL together?
 - TTL bounds staleness when an invalidation message is missed.
 - LRU bounds memory when tenant/user count grows.
-Stats are exposed so cache hit rate can be demonstrated in an interview.
+Stats are exposed for operational dashboards and cache hit-rate checks.
 """
 
 import threading

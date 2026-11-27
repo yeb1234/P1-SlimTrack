@@ -12,7 +12,8 @@ from pydantic import BaseModel, Field
 from typing import Optional, List
 
 from backend.config import (HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE,
-                            AUTH_RATE_LIMIT_PER_MINUTE, REPORT_SYNC_WAIT_SECONDS)
+                            AUTH_RATE_LIMIT_PER_MINUTE, LLM_RATE_LIMIT_PER_MINUTE,
+                            LLM_MAX_CONCURRENCY, REPORT_SYNC_WAIT_SECONDS)
 from backend.agent import SlimTrackAgent, LLM_UNAVAILABLE
 from backend.user_profiles import get_profile, save_profile, update_basic_metrics
 from backend.data_store import (
@@ -101,6 +102,10 @@ app.add_middleware(
     # trip it (10/min did).
     max_requests=RATE_LIMIT_PER_MINUTE, window_seconds=60,
     auth_max=AUTH_RATE_LIMIT_PER_MINUTE,
+    # LLM routes get their own much smaller bucket plus a hard concurrency
+    # ceiling; see LLM_RATE_LIMIT_PER_MINUTE / LLM_MAX_CONCURRENCY in config.
+    llm_max=LLM_RATE_LIMIT_PER_MINUTE,
+    llm_concurrency=LLM_MAX_CONCURRENCY,
     remote_limiter=CACHE_STATE.get("limiter"),
 )
 
@@ -111,7 +116,7 @@ app.add_middleware(
     allow_origins=CORS_ALLOW_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Kanban-Key"],
 )
 app.add_middleware(StaticCacheMiddleware)
 # Registered last so it wraps everything: 4xx/5xx and rate-limited responses
@@ -128,7 +133,7 @@ app.add_middleware(RequestLogMiddleware)
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
-# v2 multi-tenant authenticated API (interview-focused surface)
+# v2 multi-tenant authenticated API (tenant-isolated surface)
 from backend.api_v2 import router as v2_router
 app.include_router(v2_router)
 
@@ -140,6 +145,10 @@ app.include_router(device_router)
 # Admin surface: disabled unless ADMIN_TOKEN is set
 from backend.api_admin import router as admin_router
 app.include_router(admin_router)
+
+# 看板状态同步（单用户，静态 key 保护；见 api_kanban.py 里的取舍说明）
+from backend.api_kanban import router as kanban_router
+app.include_router(kanban_router)
 
 # Agent instances: bounded TTL+LRU registry shared with api_v2
 from backend.agent_cache import get_agent
@@ -806,11 +815,6 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def serve_index():
     """Serve the main SlimTrack frontend page."""
     return FileResponse(os.path.join(PROJECT_ROOT, "SlimTrack.html"), media_type="text/html")
-
-@app.api_route("/interview", methods=["GET", "HEAD"])
-def serve_interview_showcase():
-    """Serve the interview showcase page."""
-    return FileResponse(os.path.join(PROJECT_ROOT, "interview_showcase.html"), media_type="text/html")
 
 
 @app.get("/favicon.ico")

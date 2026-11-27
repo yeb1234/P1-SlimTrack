@@ -118,6 +118,25 @@ RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "600"))
 # leaving room for a test suite or an office NAT to register a few tenants.
 AUTH_RATE_LIMIT_PER_MINUTE = int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "30"))
 
+# LLM-heavy routes (/chat, /ai-health-report, /exercise-advice, /report) get
+# their own, much smaller bucket. On a 2 GB host one in-flight chat call pins a
+# worker for up to 90s; the global 600/min would let one client queue hundreds
+# of them and swap the box to death. 8/min is roughly "a few questions, then
+# wait" for a single human.
+LLM_RATE_LIMIT_PER_MINUTE = int(os.getenv("LLM_RATE_LIMIT_PER_MINUTE", "8"))
+# Hard ceiling on simultaneously running LLM calls across all callers. Requests
+# past this are rejected immediately (503) rather than queued: a queue on a
+# small box just moves the OOM later.
+LLM_MAX_CONCURRENCY = int(os.getenv("LLM_MAX_CONCURRENCY", "2"))
+# Daily token budget per tenant (prompt + completion combined). 60k/day covers
+# a few dozen detailed reports; the point is to stop a loop from draining a
+# paid key overnight, not to meter normal use.
+LLM_TOKENS_PER_DAY = int(os.getenv("LLM_TOKENS_PER_DAY", "60000"))
+# Inbound message is truncated to this many characters before it reaches the
+# model. Prompt tokens, not completion tokens, are what blow up first: the
+# system prompt already carries the whole profile snapshot.
+LLM_MAX_PROMPT_CHARS = int(os.getenv("LLM_MAX_PROMPT_CHARS", "4000"))
+
 # Behind the production gateway every socket peer is the gateway itself. Without
 # this, rate limiting collapses into one global bucket and audit logs record the
 # gateway's IP for every user. Off by default: X-Forwarded-For is client
@@ -137,3 +156,7 @@ CORS_ALLOW_ORIGINS = [
         "http://localhost:8001,http://127.0.0.1:8001",
     ).split(",") if o.strip()
 ]
+
+# 看板状态同步接口（/api/kanban）的静态 key。留空表示禁用（接口返回 503），
+# 免得任何一次部署都默认把写接口暴露出去。
+KANBAN_KEY = os.getenv("KANBAN_KEY", "")

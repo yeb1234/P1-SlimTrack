@@ -12,7 +12,7 @@ from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
 from backend.config import (
     LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_REQUEST_TIMEOUT_SECONDS,
-    LLM_MAX_RETRIES,
+    LLM_MAX_RETRIES, LLM_MAX_PROMPT_CHARS,
     MAX_TOKENS_DEFAULT, MAX_TOKENS_DETAILED, TEMPERATURE,
     ENABLE_THINKING, REASONING_EFFORT,
 )
@@ -378,6 +378,7 @@ class SlimTrackAgent:
             raise
         elapsed = (time.perf_counter() - started) * 1000
         prompt_tokens, completion_tokens = _extract_usage(response)
+        self._charge_tokens(prompt_tokens, completion_tokens)
         logger.info(
             "llm_call= status=ok model=%s user_id=%s duration_ms=%.1f "
             "prompt_tokens=%s completion_tokens=%s",
@@ -388,6 +389,19 @@ class SlimTrackAgent:
                    "completion_tokens": completion_tokens},
         )
         return response
+
+    def _charge_tokens(self, prompt_tokens, completion_tokens) -> None:
+        """Record this call's usage against today's token budget.
+
+        Bookkeeping must never break a reply that already succeeded: a cache or
+        audit failure here would turn a paid call into a 500 for the user.
+        """
+        try:
+            from backend.quotas import note_llm_tokens
+
+            note_llm_tokens(self.user_id, prompt_tokens, completion_tokens)
+        except Exception:
+            logger.debug("token accounting failed for user=%s", self.user_id, exc_info=True)
 
     def _invoke_llm_with_short_retry(self, llm, messages):
         """One short backoff for a provider 429, then let the outer catch handle it.
@@ -427,6 +441,25 @@ class SlimTrackAgent:
         """
         if not self.available:
             return {"reply": LLM_NOT_CONFIGURED}
+
+        # Token budget is checked BEFORE the call: refusing after the provider
+        # has already billed those tokens only saves the error message.
+        try:
+            from backend.quotas import ensure_token_budget
+
+            allowed, used, limit = ensure_token_budget(self.user_id)
+        except Exception:
+            allowed = True
+        if not allowed:
+            return {"reply": (
+                f"今天的 AI 用量已经到上限（{used}/{limit} tokens），明天会自动恢复。"
+                "记体重、饮食、睡眠这些都不受影响。"
+            )}
+
+        # Prompt length, not completion length, is what blows up first on a small
+        # host: the system prompt already carries the whole profile snapshot.
+        if len(message) > LLM_MAX_PROMPT_CHARS:
+            message = message[:LLM_MAX_PROMPT_CHARS] + "……（内容过长，已截断）"
 
         max_tokens = MAX_TOKENS_DETAILED if detailed else self._decide_max_tokens(message)
         llm = self.llm_detailed if max_tokens > MAX_TOKENS_DEFAULT else self.llm

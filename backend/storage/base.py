@@ -4,7 +4,7 @@ Business code depends on these interfaces, never on a concrete database or
 file format. That gives us three benefits:
 1. Swappable backends (JSON files for the demo, PostgreSQL for production).
 2. A single place to apply caching and tenant scoping.
-3. A clean story to tell in an interview (dependency inversion + repository).
+3. A single, documented place to apply the repository pattern.
 """
 
 from abc import ABC, abstractmethod

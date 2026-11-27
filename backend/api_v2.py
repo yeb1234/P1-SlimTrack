@@ -1,6 +1,6 @@
 """v2 API — multi-tenant, authenticated, tenant-isolated endpoints.
 
-This is the interview-focused surface. Key property: the authenticated
+This is the authenticated tenant-isolated surface. Key property: the authenticated
 user_id comes ONLY from the JWT (via `current_user_id` dependency). Even if a
 client sends a different user_id in the body or query string, it is ignored.
 That single decision is what prevents cross-tenant data access.
@@ -609,7 +609,7 @@ def create_report_me(body: ReportIn, user_id: str = Depends(current_user_id)):
 
 @router.get("/ai-health-report/stats")
 def report_stats_me(user_id: str = Depends(current_user_id)):
-    """Global concurrency/cache counters for this process (interview observability)."""
+    """Global concurrency/cache counters for this process."""
     from .report_service import coordinator
 
     return {"user_id": user_id, "concurrency": coordinator.stats()}
@@ -625,7 +625,7 @@ def get_report_me(report_id: str, user_id: str = Depends(current_user_id)):
     return job
 
 
-# ---------- Observability (interview demo: show the cache is actually working) ----------
+# ---------- Observability (cache and storage runtime counters) ----------
 
 @router.get("/cache/stats")
 def cache_stats(user_id: str = Depends(current_user_id)):

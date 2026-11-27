@@ -53,7 +53,7 @@ def test_cache_policy():
 
 
 def test_head_support():
-    for path in ("/", "/interview"):
+    for path in ("/",):
         status, _, _ = fetch(path, method="HEAD")
         check(f"HEAD {path} 可用", status == 200, status)
 

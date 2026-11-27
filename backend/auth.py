@@ -1,6 +1,6 @@
 """Authentication & multi-tenant identity primitives — standard library only.
 
-Design goals (interview-friendly):
+Design goals:
 - JWT signed with HS256 implemented via hmac + base64 (no third-party dep).
 - Passwords hashed with PBKDF2-HMAC-SHA256 + per-user random salt.
 - Identity store accessed via the storage abstraction (SQLite locally, PG in prod).

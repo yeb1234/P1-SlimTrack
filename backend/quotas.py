@@ -25,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 import threading
 
 from backend import cache
+from backend.config import LLM_TOKENS_PER_DAY
 
 BUSINESS_TZ = timezone(timedelta(hours=8))
 
@@ -131,3 +132,47 @@ def llm_quota(user_id: str, limit: int = 0) -> tuple[bool, int, int]:
             return False, used, limit
         cache.set(key, used + 1, ttl=86400)
     return True, used + 1, limit
+
+
+# ── Token budget ──────────────────────────────────────────────────────────────
+# The call-count quota above answers "how many times"; this answers "how
+# expensive". A single detailed report with a full profile system prompt costs
+# ~2k prompt tokens before the user types anything, so 300 calls/day could
+# still be millions of tokens. Both are abuse ceilings, not product tiers.
+
+def note_llm_tokens(user_id: str, prompt, completion) -> int:
+    """Add one call's usage to today's counter and return the charge.
+
+    `unknown` (provider did not report usage) is ignored rather than guessed:
+    charging a made-up number would silently eat a legitimate budget. Such a
+    caller is still bounded by the call-count quota.
+    """
+    total = 0
+    for value in (prompt, completion):
+        if isinstance(value, int) and value > 0:
+            total += value
+    if total <= 0:
+        return 0
+    key = f"quota:tokens:{user_id}:{_today()}"
+    with _quota_lock:
+        used = int(cache.get(key) or 0)
+        cache.set(key, used + total, ttl=86400)
+    return total
+
+
+def llm_token_usage(user_id: str) -> tuple[int, int]:
+    """(used, limit) for today's token budget."""
+    return int(cache.get(f"quota:tokens:{user_id}:{_today()}") or 0), LLM_TOKENS_PER_DAY
+
+
+def ensure_token_budget(user_id: str, estimate: int = 0) -> tuple[bool, int, int]:
+    """Refuse before the model call when the budget is already spent.
+
+    Checked before the call, like ensure_event_quota: rejecting afterwards
+    would mean the money is gone and only the error is saved.
+    """
+    used, limit = llm_token_usage(user_id)
+    if used + max(0, estimate) >= limit:
+        _audit(user_id, "llm_token_budget_exceeded", {"used": used, "limit": limit})
+        return False, used, limit
+    return True, used, limit

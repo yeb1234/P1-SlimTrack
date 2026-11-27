@@ -129,7 +129,7 @@ def main():
     req("GET", "/api/v2/me", token=tok_a, expect=401, label="revoked should 401")
 
     # --- static (HTML, not JSON) ---
-    for p, want in [("/", 200), ("/interview", 200), ("/favicon.ico", 204)]:
+    for p, want in [("/", 200), ("/favicon.ico", 204)]:
         try:
             with urllib.request.urlopen(BASE + p, timeout=10) as resp:
                 size = len(resp.read())
