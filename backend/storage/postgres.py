@@ -1,4 +1,4 @@
-"""PostgreSQL backend — production grade, interview-friendly.
+"""PostgreSQL backend — production-oriented implementation.
 
 Design highlights:
 - Repository pattern: same interfaces as the file backend, zero caller changes.
@@ -35,10 +35,18 @@ from ..config import (
 # with a dedicated least-privilege role; the owner role is only used to run DDL.
 ROLE_SQL = """
 DO $$
+DECLARE
+  admin_is_super boolean;
 BEGIN
+  SELECT r.rolsuper INTO admin_is_super
+  FROM pg_roles r WHERE r.rolname = current_user;
+
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{role}') THEN
     EXECUTE 'CREATE ROLE {role} LOGIN PASSWORD ''{pw}'' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE';
-  ELSE
+  ELSIF admin_is_super THEN
+    -- 共享 PG 的 owner 角色（如 u_p1）不是 superuser，不能改角色的
+    -- NOSUPERUSER 属性；角色已由共享初始化脚本预建时只保留现有口令。
+    -- 本地单库仍由 superuser 管理口令，行为不变。
     EXECUTE 'ALTER ROLE {role} WITH LOGIN PASSWORD ''{pw}'' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE';
   END IF;
 END $$;
