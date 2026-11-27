@@ -19,16 +19,11 @@
       .finally(() => clearTimeout(timer));
   };
 
-  // 出错只记控制台 + 节流提示一次/分钟，不弹窗轰炸
-  let lastNoticeAt = 0;
+  // 出错只记控制台；不再弹提示条。
+  // 这类提示多来自可自愈的异步请求或浏览器资源事件，用户看到「遇到一点问题」
+  // 却找不到问题在哪，反而像是产品坏了。排查信息保留在 console 里。
   function notice(kind, detail) {
     console.error('[client:' + kind + ']', detail);
-    const now = Date.now();
-    if (now - lastNoticeAt < 60000) return;
-    lastNoticeAt = now;
-    if (typeof toast === 'function') {
-      toast('页面遇到一点问题，已记录；刷新可以恢复');
-    }
   }
 
   window.addEventListener('error', function (e) {
@@ -377,91 +372,73 @@ function showDemoLoadedChat(demoId) {
   }
 }
 
-async function loadDemoScenario() {
-  const ok = confirm('加载 Demo 场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
-  if (!ok) return;
-  if (authState.token) {
-    try {
-      const res = await fetch('/api/v2/demos/demo1/load', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ confirm: true })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      await hydrateAccountData();
-      setDemoFlag('demo1');
-      appendStructuredEvent('demo_loaded', {
-        demo_id: 'demo1',
-        scenario: 'success_weight_loss',
-        start_weight_kg: 96.8,
-        current_weight_kg: 78.6,
-        goal_weight_kg: 72.0
-      });
-      showDemoLoadedChat('demo1');
-      showPage('dashboard');
-      toast('Demo 场景已加载：从胖到瘦完整轨迹');
-      return;
-    } catch (err) {
-      alert('Demo 场景加载失败：' + err.message);
-      return;
-    }
-  }
-  applyDataSnapshot(getDemoScenarioData(), { syncBackend: true });
-  localStorage.setItem(demoFlagKey(), 'demo1');
-  appendStructuredEvent('demo_loaded', {
-    demo_id: 'demo1',
-    scenario: 'success_weight_loss',
-    start_weight_kg: 96.8,
-    current_weight_kg: 78.6,
-    goal_weight_kg: 72.0
-  });
-  showDemoLoadedChat('demo1');
-  showPage('dashboard');
-  toast('Demo 场景已加载：从胖到瘦完整轨迹');
+function loadDemoQuick(which) {
+  // 首页「演示数据」一键入口：跳过确认弹窗，载入后直接回到概览
+  if (which === 'demo2') return loadDemoScenario2({ skipConfirm: true });
+  return loadDemoScenario({ skipConfirm: true });
 }
 
-async function loadDemoScenario2() {
-  const ok = confirm('加载 Demo2 停滞场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
-  if (!ok) return;
+function startDemoFromOnboarding(which) {
+  // 欢迎页第 3/4 条：先关掉引导，再载入演示数据
+  try { skipOnboarding(); } catch (e) {}
+  return loadDemoQuick(which);
+}
+
+async function loadDemoScenario(opts) {
+  if (!(opts && opts.skipConfirm)) {
+    const ok = confirm('加载 Demo 场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
+    if (!ok) return;
+  }
+  return applyDemoScenarioToAccount(getDemoScenarioData(), 'demo1');
+}
+
+async function loadDemoScenario2(opts) {
+  if (!(opts && opts.skipConfirm)) {
+    const ok = confirm('加载 Demo2 停滞场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
+    if (!ok) return;
+  }
+  return applyDemoScenarioToAccount(getDemoScenarioData2(), 'demo2');
+}
+
+// 统一路径：写本地 →（已登录）写云端 → 重载页面。
+// 后端场景库（glp1 / cgm / recomp / sleep_stress）走的是「POST load + reload」，
+// 这里让 Demo1/2 走同一条渲染路径。热替换（applyDataSnapshot 不重载）会让图表、
+// 报告、里程碑停留在旧数据上，页面看起来像「两个版本」。
+async function applyDemoScenarioToAccount(snapshot, demoId) {
+  applyDataSnapshot(snapshot, { syncBackend: false, resetReport: true, persist: true });
+  setDemoFlag(demoId);
+
   if (authState.token) {
-    // There is no backend "demo2" route: the exact Li Na plateau dataset lives
-    // in the local scenario builder. Apply it, then push both profile and
-    // history through the same restore path used by backup import.
-    applyDataSnapshot(getDemoScenarioData2(), { syncBackend: false });
-    setDemoFlag('demo2');
     try {
       await syncProfileToBackend({ silent: true });
       await restoreBackupToBackend({
-        weightLog, waterLog, dietLog, sleepLog
+        weightLog: weightLog, waterLog: waterLog, dietLog: dietLog, sleepLog: sleepLog
       });
     } catch (err) {
-      console.warn('Demo2 server sync skipped:', err.message);
-      toast('⚠️ Demo2 已加载到本地，但云端同步失败：' + err.message);
+      console.warn('Demo server sync failed:', err.message);
+      alert('演示数据已载入本地，但写入云端失败：' + err.message + '\n刷新后会被云端旧数据覆盖，请先确认后端在运行。');
+      return;
     }
-    appendStructuredEvent('demo_loaded', {
-      demo_id: 'demo2',
-      scenario: 'plateau_low_score',
-      start_weight_kg: 83.6,
-      current_weight_kg: 82.8,
-      goal_weight_kg: 68.0
-    });
-    showDemoLoadedChat('demo2');
-    showPage('dashboard');
-    toast('Demo2 已加载：体重停滞与执行问题场景');
-    return;
   }
-  applyDataSnapshot(getDemoScenarioData2(), { syncBackend: true });
-  localStorage.setItem(demoFlagKey(), 'demo2');
-  appendStructuredEvent('demo_loaded', {
-    demo_id: 'demo2',
-    scenario: 'plateau_low_score',
-    start_weight_kg: 83.6,
-    current_weight_kg: 82.8,
-    goal_weight_kg: 68.0
-  });
-  showDemoLoadedChat('demo2');
-  showPage('dashboard');
-  toast('Demo2 已加载：体重停滞与执行问题场景');
+
+  const meta = demoId === 'demo2'
+    ? { scenario: 'plateau_low_score', start_weight_kg: 83.6, current_weight_kg: 82.8, goal_weight_kg: 68.0 }
+    : { scenario: 'success_weight_loss', start_weight_kg: 96.8, current_weight_kg: 78.6, goal_weight_kg: 72.0 };
+  try { await appendStructuredEvent('demo_loaded', { demo_id: demoId, ...meta }); } catch (e) {}
+
+  try { sessionStorage.setItem('slimtrack.demo.pendingChat', demoId); } catch (e) {}
+  toast(demoId === 'demo2' ? 'Demo2 已加载：体重停滞与执行问题场景' : 'Demo 场景已加载：从胖到瘦完整轨迹');
+  showPage('dashboard', true);
+  setTimeout(() => location.reload(), 800);
+}
+
+// reload 之后再补演示对话开场白（热替换时不重载，这段不生效是正常的）。
+function replayPendingDemoChat() {
+  let pending = null;
+  try { pending = sessionStorage.getItem('slimtrack.demo.pendingChat'); } catch (e) {}
+  if (!pending) return;
+  try { sessionStorage.removeItem('slimtrack.demo.pendingChat'); } catch (e) {}
+  setTimeout(() => { try { showDemoLoadedChat(pending); } catch (e) {} }, 260);
 }
 
 function persistData() {
@@ -542,6 +519,9 @@ function getSpeedLabel(idx) {
 }
 
 function getBmiMeta(bmiVal) {
+  // 空数据 / 只填了一半时 BMI 可能是 NaN 或 0；NaN 会让后面三个比较全部为 false，
+  // 直接落到「肥胖」，把没填资料的访客标成肥胖。这里先兜住无效值。
+  if (!Number.isFinite(bmiVal) || bmiVal <= 0) return { label: '待填写', cls: 'neutral' };
   if (bmiVal < 18.5) return { label: '偏瘦', cls: 'neutral' };
   if (bmiVal < 24) return { label: '正常', cls: 'good' };
   if (bmiVal < 28) return { label: '轻度超重', cls: 'warn' };
@@ -853,16 +833,152 @@ const AUTH_KEY = 'slimtrack.auth';
 
 // Recover identity immediately, not on DOMContentLoaded: getApiUserId() is read
 // while choosing the local-cache key, which can happen before the DOM is ready.
+// 只解 payload 里的 exp，用来在本地判断登录态是否还活着。
+// 不校验签名 —— 真正的校验由后端做，这里只为了避免「显示已登录、接口全 401」。
+function decodeJwtExpMs(token) {
+  try {
+    const part = String(token).split('.')[1];
+    if (!part) return 0;
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const json = JSON.parse(atob(pad));
+    return typeof json.exp === 'number' ? json.exp * 1000 : 0;
+  } catch (e) { return 0; }
+}
+
 let authState = (function () {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && parsed.token && parsed.userId) {
+      const expMs = decodeJwtExpMs(parsed.token);
+      if (expMs && expMs < Date.now()) {
+        // 已过期：当作未登录，并把这个死 token 清掉，别让它冒充登录态。
+        try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+        return { token: '', userId: '', username: '' };
+      }
       return { token: parsed.token, userId: parsed.userId, username: parsed.username || '' };
     }
   } catch (e) { /* 本地数据损坏 → 视为未登录 */ }
   return { token: '', userId: '', username: '' };
 })();
+
+/* ═══════════════════════════════════════
+   THEME + LANGUAGE
+   主题走 [data-theme="dark"] 覆盖 CSS 变量；语言走 data-i18n 字典替换。
+   两者都在 <head> 的首帧脚本里预置，这里负责运行时切换与文案刷新。
+═══════════════════════════════════════ */
+const I18N = {
+  zh: {
+    'nav.dashboard': '概览', 'nav.profile': '档案', 'nav.log': '记录', 'nav.sleep': '睡眠',
+    'nav.diet': '饮食', 'nav.exercise': '运动', 'nav.products': '产品', 'nav.report': '健康报告',
+    'nav.scenarios': '场景', 'nav.login': '登录', 'nav.home': '首页', 'nav.logout': '注销',
+    'theme.toDark': '深色', 'theme.toLight': '浅色', 'lang.toZh': '中文', 'lang.toEn': 'EN',
+    'ob.demoLabel': '或直接看两条完整病例',
+    'ob.welcomeTitle': '你好，欢迎使用',
+    'ob.welcomeSub': 'SlimTrack 是你的智能健康管理伙伴，帮助你科学减重、追踪进度、制定饮食和运动方案。只需 2 分钟完成设置，让我们开始吧！',
+    'ob.startSetup': '开始设置 →',
+    'ob.skip': '已有账号，直接进入',
+    'ob.accountTitle': '登录演示账号',
+    'ob.accountDemo1': '陈明，96.8 → 78.6 kg 完整减重轨迹',
+    'ob.accountDemo2': '李娜，82.8 kg 两个月停滞',
+    'ob.accountNote': '用户名与密码同名。也可以点右上角「登录」注册自己的账号，注册后会预置一份 Demo1 数据。',
+    'ob.demo1Name': '载入 Demo 1 · 陈明',
+    'ob.demo2Name': '载入 Demo 2 · 李娜',
+    'ob.demo2Desc': '82.8 kg 停滞',
+    'auth.demoTitle': '现成演示账号',
+    'auth.demo1': '陈明（成功减重）',
+    'auth.demo2': '李娜（体重停滞）',
+    'auth.demoNote': '用户名和密码同名。新注册账号自动预置一份 Demo1 数据。',
+    'auth.login': '登录', 'auth.register': '注册新账号', 'auth.cancel': '取消',
+    'auth.title': '登录，或先看演示',
+    'auth.sub': '登录后你的记录只归属自己的账号。没有账号直接注册，注册完带你走一遍设置。'
+  },
+  en: {
+    'nav.dashboard': 'Overview', 'nav.profile': 'Profile', 'nav.log': 'Records', 'nav.sleep': 'Sleep',
+    'nav.diet': 'Diet', 'nav.exercise': 'Exercise', 'nav.products': 'Products', 'nav.report': 'Report',
+    'nav.scenarios': 'Scenarios', 'nav.login': 'Sign in', 'nav.home': 'Home', 'nav.logout': 'Sign out',
+    'theme.toDark': 'Dark', 'theme.toLight': 'Light', 'lang.toZh': '中文', 'lang.toEn': 'EN',
+    'ob.demoLabel': 'Or jump straight into two full cases',
+    'ob.welcomeTitle': 'Welcome',
+    'ob.welcomeSub': 'SlimTrack is your health-management partner for losing weight with a plan: track progress, log diet, and follow exercise routines. Setup takes about two minutes.',
+    'ob.startSetup': 'Get started →',
+    'ob.skip': 'I already have an account',
+    'ob.accountTitle': 'Demo accounts',
+    'ob.accountDemo1': 'Chen Ming — 96.8 → 78.6 kg, full weight-loss trajectory',
+    'ob.accountDemo2': 'Li Na — 82.8 kg, two-month plateau',
+    'ob.accountNote': 'Username equals password. You can also register your own account from "Sign in"; it comes preloaded with Demo1 data.',
+    'ob.demo1Name': 'Load Demo 1 · Chen Ming',
+    'ob.demo2Name': 'Load Demo 2 · Li Na',
+    'ob.demo2Desc': '82.8 kg plateau',
+    'auth.demoTitle': 'Demo accounts',
+    'auth.demo1': 'Chen Ming (successful loss)',
+    'auth.demo2': 'Li Na (plateau)',
+    'auth.demoNote': 'Username equals password. A newly registered account is preloaded with Demo1 data.',
+    'auth.login': 'Sign in', 'auth.register': 'Create account', 'auth.cancel': 'Cancel',
+    'auth.title': 'Sign in, or take a look first',
+    'auth.sub': 'Your records stay in your own account. No account yet? Register and you will be walked through setup.'
+  }
+};
+
+function currentLang() {
+  return document.documentElement.getAttribute('data-lang') === 'en' ? 'en' : 'zh';
+}
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+function t(key) {
+  const dict = I18N[currentLang()] || I18N.zh;
+  return dict[key] != null ? dict[key] : (I18N.zh[key] != null ? I18N.zh[key] : key);
+}
+
+function applyTheme(theme, opts) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  if (!(opts && opts.silent)) {
+    try { localStorage.setItem('slimtrack.theme', next); } catch (e) {}
+  }
+  const txt = next === 'dark' ? t('theme.toLight') : t('theme.toDark');
+  // 导航栏和欢迎页各有一组开关，两处都要跟着变
+  document.querySelectorAll('.theme-label').forEach((el) => { el.textContent = txt; });
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.title = next === 'dark' ? 'Switch to light theme' : '切换深色主题';
+}
+
+function toggleTheme() {
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+}
+
+function applyLang(lang, opts) {
+  const next = lang === 'en' ? 'en' : 'zh';
+  document.documentElement.setAttribute('data-lang', next);
+  document.documentElement.setAttribute('lang', next === 'en' ? 'en' : 'zh-CN');
+  if (!(opts && opts.silent)) {
+    try { localStorage.setItem('slimtrack.lang', next); } catch (e) {}
+  }
+  const dict = I18N[next] || I18N.zh;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] != null) el.textContent = dict[key];
+  });
+  // 登录弹窗的标题/副标题没有走 data-i18n（原文案较长且随身份变化），单独刷。
+  const title = document.getElementById('authTitle');
+  if (title) title.textContent = t('auth.title');
+  const sub = document.getElementById('authSub');
+  if (sub) sub.textContent = t('auth.sub');
+  const langTxt = next === 'en' ? '中文' : 'EN';
+  document.querySelectorAll('.lang-label').forEach((el) => { el.textContent = langTxt; });
+  const langBtn = document.getElementById('langToggle');
+  if (langBtn) langBtn.title = next === 'en' ? '切回中文界面' : 'Switch UI to English';
+  // 主题按钮文案本身也是可翻译的
+  applyTheme(currentTheme(), { silent: true });
+  // 最后再刷登录按钮：它的文案取决于「已登录 / 演示身份 / 访客」，不能被静态字典盖掉。
+  try { renderAuthUI(); } catch (e) {}
+}
+
+function toggleLang() {
+  applyLang(currentLang() === 'en' ? 'zh' : 'en');
+}
 
 function loadAuthState() {
   renderAuthUI();
@@ -876,35 +992,91 @@ function persistAuth() {
 function renderAuthUI() {
   const btn = document.getElementById('authBtn');
   if (!btn) return;
+  const demoMode = getDemoFlag();
   if (authState.token) {
-    btn.textContent = `${authState.username || authState.userId} · 退出`;
-    btn.title = '点击退出登录';
+    btn.textContent = t('nav.logout');
+    btn.title = `已登录 ${authState.username || authState.userId}，点击退出并回到欢迎页`;
     btn.onclick = logout;
+  } else if (demoMode) {
+    // 未登录但载入了演示数据：这也是一种「身份」，按钮必须给出口，
+    // 否则看起来像是没登录却已经在用别人数据。
+    btn.textContent = t('nav.logout');
+    btn.title = `当前是演示身份（${demoMode === 'demo2' ? '李娜 · Demo2' : '陈明 · Demo1'}），点击退出回到欢迎页`;
+    btn.onclick = exitDemoSession;
   } else {
-    btn.textContent = '登录';
+    btn.textContent = t('nav.login');
     btn.title = '登录后你的记录归属自己的账号';
     btn.onclick = openAuthDialog;
   }
 }
 
-function openAuthDialog() {
+// 退出演示身份：清掉这份演示数据，回到欢迎页。
+function exitDemoSession() {
+  const title = '退出演示';
+  const msg = '当前浏览的是演示数据，退出后会回到欢迎页（本机这份演示记录会被清掉，云端不受影响）。继续吗？';
+  if (typeof confirm === 'function' && !confirm(msg)) return;
+  setDemoFlag('');
+  try { localStorage.removeItem(storageKey()); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  try { clearAllReportCaches(); } catch (e) {}
+  location.reload();
+}
+
+// 入口页就是登录页。访客只有这一道门，所以它是页面而不是可关的弹窗。
+function showEntryPage() {
+  const onboarding = document.getElementById('onboarding');
+  if (onboarding) onboarding.style.display = 'none';
   const modal = document.getElementById('authModal');
+  if (modal) modal.style.display = 'flex';
+}
+
+function openAuthDialog() {
   const msg = document.getElementById('authMsg');
   if (msg) msg.textContent = '';
-  if (modal) modal.style.display = 'flex';
+  showEntryPage();
   const user = document.getElementById('authUser');
   if (user) user.focus();
 }
 
 function closeAuthDialog() {
+  // 只有已经进站（有登录态或演示身份）才收起入口页；
+  // 否则访客会落在一个四壁皆空的画面上，连登录框都没有。
   const modal = document.getElementById('authModal');
-  if (modal) modal.style.display = 'none';
+  if (modal && (authState.token || getDemoFlag())) modal.style.display = 'none';
   const pass = document.getElementById('authPass');
   if (pass) pass.value = '';
 }
 
 function authHeaders() {
   return authState.token ? { 'Authorization': 'Bearer ' + authState.token } : {};
+}
+
+// 后端 Pydantic 的 422 detail 是数组，直接塞进弹窗会显示 [object Object]。
+// 这里翻译成能看懂的一句话，并顺手提示演示账号怎么登。
+function explainAuthError(data, status, action) {
+  const detail = data && data.detail;
+  if (Array.isArray(detail)) {
+    const fields = detail.map((item) => {
+      const loc = (item.loc || []).join('.');
+      const msg = item.msg || '';
+      if (loc.indexOf('password') !== -1 && /at least/i.test(msg)) {
+        return '密码至少 6 位（demo1 / demo2 这两个演示账号是 5 位，请直接点「登录」）';
+      }
+      if (loc.indexOf('username') !== -1 && /at least/i.test(msg)) {
+        return '用户名至少 3 个字符';
+      }
+      return msg || (loc + ' 不合法');
+    });
+    return fields.join('；');
+  }
+  if (typeof detail === 'string' && detail) {
+    if (/already exists/i.test(detail)) return '这个用户名已经被注册了，换个名字，或者直接点「登录」';
+    if (/invalid credentials/i.test(detail)) return '用户名或密码不对。演示账号是 demo1 / demo1、demo2 / demo2';
+    return detail;
+  }
+  if (status === 401) return '用户名或密码不对。演示账号是 demo1 / demo1、demo2 / demo2';
+  if (status === 409) return '这个用户名已经被注册了';
+  return `请求失败（${status}${action ? ' / ' + action : ''}）`;
 }
 
 async function doAuth(action) {
@@ -928,13 +1100,22 @@ async function doAuth(action) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (msgEl) msgEl.textContent = data.detail || `请求失败（${res.status}）`;
+      if (msgEl) msgEl.textContent = explainAuthError(data, res.status, action);
       return;
     }
     authState = { token: data.access_token, userId: data.user_id, username };
     persistAuth();
     closeAuthDialog();
-    if (typeof toast === 'function') toast(`已登录：${username}`);
+    // 注册不再预置 Demo1。新账号可能是空的，需求是「注册完先走一遍设置」，
+    // 让他自己填身高体重目标，比塞一份别人的数据干净。
+    if (action === 'register') {
+      try { sessionStorage.setItem('slimtrack.justRegistered', '1'); } catch (e) {}
+    }
+    if (typeof toast === 'function') {
+      toast(action === 'register'
+        ? `已注册并登录：${username}，接着走一遍设置`
+        : `已登录：${username}`);
+    }
     // 不要在这里 persistData()：当前视图可能属于上一位用户/默认演示数据，
     // 写进新账号 key 就成了“登录即继承别人的数据”。重载后由
     // hydrateAccountData() 从 /api/v2/snapshot 拉取该账号自己的数据。
@@ -945,18 +1126,26 @@ async function doAuth(action) {
 }
 
 async function logout() {
-  try {
-    if (authState.token) {
+  // 先记下上一位用户的 key，退出时连他那份本地副本一起清掉，
+  // 否则 reload 后又被旧缓存顶回仪表盘，进不了欢迎页。
+  const prevUid = getApiUserId();
+  const prevKey = storageKey();
+  if (authState.token) {
+    try {
       await fetch('/api/v2/auth/logout', { method: 'POST', headers: authHeaders() });
-    }
-  } catch (e) { /* 服务端失败也要清掉本地凭证 */ }
+    } catch (e) { /* 服务端失败也要清掉本地凭证 */ }
+  }
   authState = { token: '', userId: '', username: '' };
   try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  try { localStorage.removeItem(prevKey); } catch (e) {}
+  try { localStorage.removeItem('slimtrack.demo.loaded.' + prevUid); } catch (e) {}
   // 清掉上一个账号留在本机的报告副本，避免退出后被默认演示身份看到串号内容。
-  clearAllReportCaches();
-  renderAuthUI();
-  if (typeof toast === 'function') toast('已退出登录');
-  setTimeout(() => location.reload(), 500);
+  try { clearAllReportCaches(); } catch (e) {}
+  // 关键：先把登录页顶到最前面，任何一步失败都不能把用户留在仪表盘上。
+  try { showEntryPage(); } catch (e) {}
+  try { renderAuthUI(); } catch (e) {}
+  try { if (typeof toast === 'function') toast('已退出登录'); } catch (e) {}
+  setTimeout(() => { try { location.reload(); } catch (e) {} }, 500);
 }
 
 function getApiUserId() {
@@ -991,6 +1180,14 @@ async function hydrateAccountData() {
   if (!authState.token) return false;
   try {
     const res = await fetch('/api/v2/snapshot', { headers: authHeaders() });
+    if (res.status === 401) {
+      // token 过期或被服务端吊销。这里必须把本地登录态一起清掉，
+      // 否则界面显示「已登录」而所有接口 401，看起来像账号数据丢了。
+      authState = { token: '', userId: '', username: '' };
+      try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+      try { localStorage.removeItem(storageKey()); } catch (e) {}
+      return false;
+    }
     if (!res.ok) return false;
     const payload = await res.json();
     const data = payload.data || {};
@@ -1035,7 +1232,21 @@ async function openScenarioPicker() {
       list.innerHTML = '<div class="auth-sub">没有可用场景</div>';
       return;
     }
-    list.innerHTML = demos.map((d) => `
+    const localDemos = [
+      { key: 'demo1', title: 'Demo 1 · 陈明（从胖到瘦完整轨迹）',
+        one_liner: '96.8 → 78.6 kg，20 周稳定掉秤；睡眠 7.4h、饮水 2.4L，执行到位。',
+        tags: ['本地', '完整轨迹', '正样本'] },
+      { key: 'demo2', title: 'Demo 2 · 李娜（停滞与执行崩塌）',
+        one_liner: '82.8 kg 卡了 6 周；睡眠 5.5h、饮水 900ml，记录断续。',
+        tags: ['本地', '平台期', '负样本'] }
+    ];
+    const localHtml = localDemos.map((d) => `
+      <div class="scenario-item" onclick="loadScenarioLocal('${d.key}')">
+        <div class="scenario-name">${d.title}</div>
+        <div class="scenario-line">${d.one_liner}</div>
+        <div class="scenario-tags">${d.tags.map((t) => `<span>${t}</span>`).join('')}</div>
+      </div>`).join('');
+    list.innerHTML = localHtml + demos.map((d) => `
       <div class="scenario-item" onclick="loadScenario('${d.id}')">
         <div class="scenario-name">${d.title}</div>
         <div class="scenario-line">${d.one_liner || ''}</div>
@@ -1049,6 +1260,11 @@ async function openScenarioPicker() {
 function closeScenarioPicker() {
   const modal = document.getElementById('scenarioModal');
   if (modal) modal.style.display = 'none';
+}
+
+function loadScenarioLocal(which) {
+  closeScenarioPicker();
+  return loadDemoQuick(which);
 }
 
 function applyProfileSnapshot(p) {
@@ -1124,9 +1340,10 @@ async function loadScenario(demoId) {
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', loadAuthState);
+  document.addEventListener('DOMContentLoaded', () => { loadAuthState(); replayPendingDemoChat(); });
 } else {
   loadAuthState();
+  replayPendingDemoChat();
 }
 
 function buildIsoFromLocalDate(dateStr) {
@@ -1421,8 +1638,14 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('dash_weekly_loss').innerHTML = `${weeklyLoss.value > 0 ? '-' : weeklyLoss.value < 0 ? '+' : ''}${Math.abs(weeklyLoss.value).toFixed(1)}<span class="unit">kg</span>`;
   document.getElementById('dash_weekly_sub').textContent = weeklyLoss.text;
   document.getElementById('dash_weekly_sub').className = `metric-sub ${weeklyLoss.cls}`;
-  document.getElementById('dash_intake').innerHTML = `${actualKcal.toLocaleString()}<span class="unit">kcal</span>`;
-  document.getElementById('dash_intake_sub').textContent = `已摄入 ${actualKcal.toLocaleString()} / 目标 ${intake.toLocaleString()} kcal`;
+  // 这张卡的标签是「建议摄入」，主数字必须是建议值 intake；
+  // 之前写成了 actualKcal，于是新建账号时出现「建议摄入 0 kcal」这种自相矛盾的读数。
+  document.getElementById('dash_intake').innerHTML = intake > 0
+    ? `${intake.toLocaleString()}<span class="unit">kcal</span>`
+    : `—<span class="unit">kcal</span>`;
+  document.getElementById('dash_intake_sub').textContent = intake > 0
+    ? `今日已摄入 ${actualKcal.toLocaleString()} kcal`
+    : '填写档案后生成建议摄入';
   document.getElementById('dash_deficit').innerHTML = `${dailyDeficit.toLocaleString()}<span class="unit">kcal</span>`;
   document.getElementById('dash_deficit_sub').textContent = dailyDeficit >= 700 ? '节奏偏快，注意恢复' : dailyDeficit >= 400 ? '节奏稳妥' : '更容易长期坚持';
   document.getElementById('dash_deficit_sub').className = `metric-sub ${dailyDeficit >= 700 ? 'warn' : 'good'}`;
@@ -1455,7 +1678,8 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('diet_lunch_kcal').textContent = Math.round(actualKcal * 0.4).toLocaleString();
   document.getElementById('diet_dinner_kcal').textContent = Math.round(actualKcal * 0.3).toLocaleString();
   document.getElementById('diet_total_kcal').textContent = actualKcal.toLocaleString();
-  document.getElementById('diet_deficit_text').textContent = `赤字 -${dailyDeficit.toLocaleString()} kcal · 已摄入 ${actualKcal.toLocaleString()} kcal`;
+  // 「赤字」本身是正的缺口，前面再挂负号会变成「赤字 -1,239」这种读不通的表述。
+  document.getElementById('diet_deficit_text').textContent = `计划赤字 ${dailyDeficit.toLocaleString()} kcal · 今日已摄入 ${actualKcal.toLocaleString()} kcal`;
 
   document.getElementById('macro_protein_g').textContent = `${actualProtein}g / ${proteinTargetG}g`;
   document.getElementById('macro_protein_kcal').textContent = `= ${Math.round(actualProtein * 4)} kcal`;
@@ -1524,6 +1748,9 @@ function syncProfileForm() {
   document.getElementById('p_dietary').value = state.dietaryPreferences || '';
   document.getElementById('p_fav_foods').value = state.favoriteFoods || '';
   document.getElementById('p_food_dislikes').value = state.foodDislikes || '';
+  // 目标体重输入框已经写进 state.goalWeight，滑块和下面那行提示必须跟着走，
+  // 否则档案里明明是 79.2 kg，页面还写着「目标体重：待填写」。
+  if (typeof syncPGoalSlider === 'function') syncPGoalSlider();
   setCheckedValuesInProfileGroup('运动喜好', state.exercisePreferences);
   setCheckedValuesInProfileGroup('代餐/食品喜好', state.productPreferences);
   autoSuggestProfileGoal();
@@ -1754,6 +1981,14 @@ function skipOnboarding() {
   onboardingResetOnFinish = false;
   onboardingDraftSnapshot = null;
   suppressOnboardingPersist = false;
+  // 没有任何身体数据时直接进仪表盘会是一屏「—」。这里用 Demo1 顶上，
+  // 并明确标成演示身份——右上角会显示「注销」，用户随时能退回欢迎页。
+  const hasBody = Number.isFinite(Number(state.weight)) && Number(state.weight) > 0;
+  if (!hasBody && weightLog.length === 0) {
+    applyDataSnapshot(getDemoScenarioData(), { syncBackend: false, resetReport: false, persist: false });
+    setDemoFlag('demo1');
+    try { renderAuthUI(); } catch (e) {}
+  }
   persistData();
 }
 
@@ -2083,6 +2318,8 @@ function refreshSleepView() {
 function initSleepStageChart() {
   const canvas = document.getElementById('sleepStageChart');
   if (!canvas || !window.Chart) return;
+  // 同一 canvas 重复 new Chart 会抛 "Canvas is already in use"，先销毁旧实例
+  if (window.sleepStageChartInst) { try { window.sleepStageChartInst.destroy(); } catch (e) {} }
   const ctx = canvas.getContext('2d');
 
   // Generate fake sleep stages data (22:00 - 07:00, every 15 min)
@@ -2105,7 +2342,7 @@ function initSleepStageChart() {
     colors.push(['#fbbf24','#a5b4fc','#60a5fa','#2563eb'][s]);
   });
 
-  new Chart(ctx, {
+  window.sleepStageChartInst = new Chart(ctx, {
     type: 'bar',
     data: {
       labels: labels.slice(0, data.length),
@@ -2186,7 +2423,7 @@ function initSleepTrendChart() {
 }
 
 /* ─── TOAST ─── */
-let toastTimer = null;
+var toastTimer = null;
 function toast(msg) {
   const el = document.getElementById('toastEl');
   if (!el) return;
@@ -2282,8 +2519,15 @@ function renderEmptyHero() {
   document.getElementById('h_eta').textContent = '—';
   document.getElementById('heroDay').textContent = '—';
   document.getElementById('dash_bmi').textContent = '—';
-  document.getElementById('ms_cw').textContent = '—';
-  document.getElementById('ms_gw').textContent = '—';
+  // 空档案时五个里程碑一起清成「—」，不要漏掉某格留下 demo 数值。
+  ['ms_start','ms_q1','ms_q2','ms_q3','ms_gw'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '—';
+  });
+  ['ms_start','ms_q1','ms_q2','ms_q3','ms_gw'].forEach(function (id) {
+    const dot = document.getElementById(`${id}_dot`);
+    if (dot) { dot.className = 'm-dot future'; dot.textContent = '○'; }
+  });
   document.getElementById('navAvatar').textContent = 'ST';
   document.getElementById('reportAvatar').textContent = 'ST';
   document.getElementById('reportName').textContent = '你的健康报告';
@@ -2314,12 +2558,17 @@ function updateHeroFromState() {
   const weeksLeft = Math.max(0, left) / weeklyLoss;
   const eta = new Date(); eta.setDate(eta.getDate() + weeksLeft*7);
   const etaYear = eta.getFullYear();
-  const etaStr = etaYear === new Date().getFullYear()
-    ? `${eta.getMonth()+1}/${eta.getDate()}`
-    : `${etaYear}/${eta.getMonth()+1}/${eta.getDate()}`;
+  // 没有任何体重记录时不该给出达标日期：那只是拿「目标 ÷ 默认速度」硬推出来的，
+  // 会把 110→79.2 算成 2029 年达标，看着像系统坏了。
+  const etaStr = weightLog.length === 0
+    ? '—'
+    : (etaYear === new Date().getFullYear()
+        ? `${eta.getMonth()+1}/${eta.getDate()}`
+        : `${etaYear}/${eta.getMonth()+1}/${eta.getDate()}`);
 
+  // 有档案就算已经开始，哪怕还没称过体重也应该是第 1 天，不能显示「第 — 天」。
   const firstDate = weightLog[0] && weightLog[0].date;
-  let dayCount = '—';
+  let dayCount = 1;
   if (firstDate) {
     const start = new Date(`${firstDate}T00:00:00`);
     const today = new Date(`${getTodayLocalDate()}T00:00:00`);
@@ -2336,13 +2585,22 @@ function updateHeroFromState() {
   document.getElementById('h_bmi').textContent = bmi;
   document.getElementById('h_eta').textContent = etaStr;
   document.getElementById('dash_bmi').textContent = bmi;
-  document.getElementById('ms_cw').textContent = currentWeight.toFixed(1);
   document.getElementById('ms_gw').textContent = state.goalWeight.toFixed(1);
 
   const span = Math.max(0.1, startWeight - state.goalWeight);
   const q1 = startWeight - span * 0.25;
+  const q2 = startWeight - span * 0.5;
   const q3 = startWeight - span * 0.75;
-  const setMilestone = (id, value, reached) => {
+  // 里程碑按 0/25/50/75/100 排，是否到达用圆点状态表示；
+  // 之前把「当前」单独塞成一格，进度 0% 时它反而排在 25% 之后，读起来像已经超额。
+  const marks = [
+    ['start', startWeight, true],
+    ['q1', q1, currentWeight <= q1],
+    ['q2', q2, currentWeight <= q2],
+    ['q3', q3, currentWeight <= q3],
+    ['gw', state.goalWeight, currentWeight <= state.goalWeight]
+  ];
+  marks.forEach(([id, value, reached]) => {
     const weightEl = document.getElementById(`ms_${id}`);
     const dotEl = document.getElementById(`ms_${id}_dot`);
     if (weightEl) weightEl.textContent = value.toFixed(1);
@@ -2350,11 +2608,13 @@ function updateHeroFromState() {
       dotEl.className = `m-dot ${reached ? 'done' : 'future'}`;
       dotEl.textContent = reached ? '✓' : '○';
     }
-  };
-  setMilestone('start', startWeight, true);
-  setMilestone('q1', q1, currentWeight <= q1);
-  setMilestone('q3', q3, currentWeight <= q3);
-  setMilestone('gw', state.goalWeight, currentWeight <= state.goalWeight);
+  });
+  // 第一个还没到达的节点就是「当前所处阶段」，只标这一个，避免多点抢焦点。
+  const nextMark = marks.find(([, , reached]) => !reached);
+  if (nextMark) {
+    const dotEl = document.getElementById(`ms_${nextMark[0]}_dot`);
+    if (dotEl) { dotEl.className = 'm-dot now'; dotEl.textContent = '●'; }
+  }
   document.getElementById('navAvatar').textContent = state.name.slice(0,2).toUpperCase();
   document.getElementById('reportAvatar').textContent = state.name.slice(0,2).toUpperCase();
   document.getElementById('reportName').textContent = state.name + ' 的健康报告';
@@ -2576,6 +2836,7 @@ function rebuildPredChart() {
 /* ─── LOG CHART ─── */
 let logChartInst = null;
 function initLogChart() {
+  if (logChartInst) { try { logChartInst.destroy(); } catch (e) {} }
   const logScale = getWeightChartScale(weightLog.map(r => r.w));
   logChartInst = new Chart(document.getElementById('logChart'), {
     type:'line',
@@ -2613,7 +2874,8 @@ function updateLogChart() {
 function initMacroChart() {
   const macroChartEl = document.getElementById('macroChart');
   if (!macroChartEl) return;
-  new Chart(macroChartEl, {
+  if (window.macroChartInst) { try { window.macroChartInst.destroy(); } catch (e) {} }
+  window.macroChartInst = new Chart(macroChartEl, {
     type:'doughnut',
     data:{ labels:['蛋白质 30%','碳水 40%','脂肪 30%'], datasets:[{ data:[30,40,30], backgroundColor:['#3B82F6','#F59E0B','#38BDF8'], borderWidth:0, hoverOffset:6 }] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, cutout:'68%' }
@@ -2622,7 +2884,8 @@ function initMacroChart() {
 
 /* ─── EXERCISE CHART ─── */
 function initExChart() {
-  new Chart(document.getElementById('exChart'), {
+  if (window.exChartInst) { try { window.exChartInst.destroy(); } catch (e) {} }
+  window.exChartInst = new Chart(document.getElementById('exChart'), {
     type:'bar',
     data:{
       labels:['周一','周二','周三','周四','周五','周六','周日'],
@@ -3468,20 +3731,26 @@ function renderBaseReport(options = {}) {
       reportPeriodEl.textContent = '—';
     }
   }
-  document.getElementById('reportName').textContent = state.name + ' 的健康报告';
-  document.getElementById('reportAvatar').textContent = state.name.slice(0,2).toUpperCase();
+  const displayName = state.name || '你';
+  document.getElementById('reportName').textContent = displayName + ' 的健康报告';
+  document.getElementById('reportAvatar').textContent = displayName.slice(0,2).toUpperCase();
 
-  const startW = getStartWeight();
-  const curW = getCurrentWeight();
-  const goalW = state.goalWeight;
-  const weeklyLoss = getWeeklyLossTarget();
+  // 空账号也会走到这里（刚注册、还没填身高体重）：所有体重一律按数字兜底。
+  // 否则 curW 是 null 时 curW.toFixed 会抛错，把整段报告渲染打断，
+  // 表现就是页面上弹「遇到一点问题」而看不出哪里坏了。
+  const toNum = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const startW = toNum(getStartWeight());
+  const curW = toNum(getCurrentWeight());
+  const goalW = toNum(state.goalWeight) || curW;
+  const weeklyLoss = getWeeklyLossTarget() || 0.5;
   const lost = +(startW - curW).toFixed(1);
   const remaining = +(curW - goalW).toFixed(1);
   const totalNeed = Math.max(0.1, startW - goalW);
   const pct = Math.max(0, Math.min(100, Math.round((lost / totalNeed) * 100)));
   const weeksLeft = Math.max(0, Math.ceil(Math.max(0, remaining) / Math.max(0.1, weeklyLoss)));
-  const bmi = +(curW / ((state.height/100)**2)).toFixed(1);
-  const bmiLabel = bmi < 18.5 ? '偏瘦' : bmi < 24 ? '正常' : bmi < 28 ? '轻度超重' : '肥胖';
+  const heightM = toNum(state.height) / 100;
+  const bmi = heightM > 0 ? +(curW / (heightM ** 2)).toFixed(1) : 0;
+  const bmiLabel = bmi === 0 ? '待填写' : bmi < 18.5 ? '偏瘦' : bmi < 24 ? '正常' : bmi < 28 ? '轻度超重' : '肥胖';
   const tdeeText = document.getElementById('tdee_val')?.textContent || '0 kcal';
   const intakeText = document.getElementById('intake_val')?.textContent || '0 kcal';
   const intake = parseInt(intakeText.replace(/[^\d]/g, ''), 10) || 0;
@@ -3504,8 +3773,13 @@ function renderBaseReport(options = {}) {
   document.getElementById('rpt_bmi').textContent = bmi;
   document.getElementById('rpt_bmi_sub').textContent = bmiLabel;
   document.getElementById('rpt_days').innerHTML = weightLog.length + '<span class="unit">次</span>';
-  document.getElementById('rpt_weeks').innerHTML = weeksLeft + '<span class="unit">周</span>';
-  document.getElementById('rpt_weeks_sub').textContent = `按${weeklyLoss}kg/周速度`;
+  // 没有体重记录时，「还需要 154 周」只是拿默认速度硬除出来的，说明不了任何事。
+  document.getElementById('rpt_weeks').innerHTML = weightLog.length === 0
+    ? '—<span class="unit">周</span>'
+    : weeksLeft + '<span class="unit">周</span>';
+  document.getElementById('rpt_weeks_sub').textContent = weightLog.length === 0
+    ? '记录体重后预估'
+    : `按${weeklyLoss}kg/周速度`;
   document.getElementById('rpt_start_w').textContent = startW;
   document.getElementById('rpt_cur_w').textContent = curW.toFixed(1);
   document.getElementById('rpt_goal_w').textContent = goalW;
@@ -3618,7 +3892,12 @@ function renderReportQueueStatus(queue = {}) {
   } else if (running > 0) {
     el.innerHTML = `<span class="queue-dot"></span>当前无积压，正在生成 <strong>${running}</strong> 份报告`;
   } else {
-    el.innerHTML = '<span class="queue-dot idle"></span>当前队列空闲，可直接生成';
+    // 队列空闲不等于现在就能生成：记录天数不够时按钮是禁用态，
+    // 这里再说「可直接生成」就和按钮自相矛盾了。
+    const readiness = (typeof getReportReadiness === 'function') ? getReportReadiness() : { ok: true };
+    el.innerHTML = readiness.ok
+      ? '<span class="queue-dot idle"></span>当前队列空闲，可直接生成'
+      : '<span class="queue-dot idle"></span>当前队列空闲；记录满 7 天后即可生成';
   }
 }
 
@@ -5100,17 +5379,30 @@ async function clearAllData() {
 /* ─── DOM READY INIT ─── */
 document.addEventListener('DOMContentLoaded', async function() {
   let hasSavedData = loadPersistedData();
+  let tokenRejected = false;
   if (authState.token) {
     const hydrated = await hydrateAccountData();
     if (hydrated) hasSavedData = true;
+    else if (!authState.token) tokenRejected = true; // hydrate 里判定 401 并清掉了 token
   }
+  if (tokenRejected || (!authState.token && !getDemoFlag())) {
+    // 只要没有有效登录态、也没有演示身份，就停在第一页（账号密码 + 两条演示）。
+    // 不能拿「本地有缓存」当进站理由：旧版共享 key 里可能留着别人的数据，
+    // 那种情况下继续初始化只会渲染出空壳，还会抛 null.toFixed 把整段打断。
+    showEntryPage();
+    document.documentElement.removeAttribute('data-init-page');
+    return;
+  }
+  // 没有任何数据：首页就是欢迎页，由用户自己选择「开始设置 / 载入 Demo / 登录」。
+  // 不再自动灌 Demo1 —— 自动灌会让人以为「这账号本来就有数据」，
+  // 也分不清自己到底是登录了还是只是在看演示。
   rebuildPredChart();
   syncProfileForm();
   syncOnboardingForm();
 
   const navAvatar = document.getElementById('navAvatar');
   if (navAvatar) {
-    navAvatar.addEventListener('click', () => openOnboarding(1));
+    navAvatar.addEventListener('click', () => { showPage('profile'); });
   }
 
   // Init meal plan (diet page)
@@ -5158,17 +5450,46 @@ document.addEventListener('DOMContentLoaded', async function() {
   // Safe derived-state update。不在此处重置报告视图：刷新后要保留当天已有报告。
   refreshAllDerivedUI({ persist: false, resetReport: false });
   document.getElementById('dateInput').value = getTodayLocalDate();
-  if (!hasSavedData || document.getElementById('onboarding').style.display !== 'none') {
+  // 入口页（#authModal）在 HTML 里默认显示，进站的人必须把它收起来。
+  const entryModal = document.getElementById('authModal');
+  const inSession = !!authState.token || !!getDemoFlag() || (hasSavedData && !tokenRejected);
+  if (entryModal && inSession) entryModal.style.display = 'none';
+
+  let justRegistered = false;
+  try {
+    justRegistered = sessionStorage.getItem('slimtrack.justRegistered') === '1';
+    if (justRegistered) sessionStorage.removeItem('slimtrack.justRegistered');
+  } catch (e) {}
+
+  if (justRegistered) {
+    // 刚注册：进第二页，也就是原来那个「你好，欢迎使用」引导。
+    suppressOnboardingPersist = false;
     showInitialOnboarding();
+  } else if (!inSession) {
+    // 纯访客：第一页，账号密码 + 两条演示。
+    showEntryPage();
+  } else if (!hasSavedData) {
+    // 已登录或演示身份，但手里没有数据。不退回入口页，也不退回引导页，
+    // 用 Demo1 样本撑住界面并说明这是样本。
+    suppressOnboardingPersist = false;
+    applyDataSnapshot(getDemoScenarioData(), { syncBackend: false, persist: false, resetReport: false });
+    if (typeof toast === 'function') {
+      toast('这个账号还没有数据，当前显示的是演示样本；到「档案」填写你自己的信息就会替换');
+    }
+    restoreReportView();
   } else {
     suppressOnboardingPersist = false;
     // 只读恢复当天已有 AI 报告；没有缓存则回到生成引导页，不自动 POST。
     restoreReportView();
   }
-  persistData();
+  // token 过期时不写回去：此时 getApiUserId() 已经回落成 default，
+  // 一写就把上一位用户的旧副本塞进访客默认槽里。
+  if (!tokenRejected) persistData();
   // Restore the tab the user was on before refresh. Do this after data/profile
   // hydration so page init (charts, sleep/diet/exercise panels) sees real data.
   // 恢复路径不播进入动画；首帧 CSS 定位已完成，释放 data-init-page。
   showPage(savedCurrentPage(), false, false);
   document.documentElement.removeAttribute('data-init-page');
+  // 恢复上次的主题 / 语言，并把开关按钮和登录按钮的文案对齐到当前状态。
+  applyLang(currentLang(), { silent: true });
 });

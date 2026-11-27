@@ -137,7 +137,7 @@ orphans_plain=347  orphans_non_whitelist=343
 | demo_xiaohong | 小红 | female | 162 | 58.0 | 52.0 |
 | demo_xiaowang | 小王 | male | 178 | 84.2 | 75.0 |
 
-三个 demo 档案与 `demo_users.json` 种子标量一致，未被改动。
+三个 demo 档案与 `scripts/fixtures/demo_users.json` 种子标量一致，未被改动。
 
 ### 4.3 演示端点
 

@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-label="SlimTrack system architecture">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8FAFC"/>
+      <stop offset="0.55" stop-color="#F3F7FF"/>
+      <stop offset="1" stop-color="#ECFDF5"/>
+    </linearGradient>
+    <linearGradient id="appGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EFF6FF"/>
+      <stop offset="1" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="dataGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F0FDFA"/>
+      <stop offset="1" stop-color="#CCFBF1"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#94A3B8"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" fill="url(#bg)"/>
+  <g opacity="0.35" stroke="#CBD5E1" stroke-width="1">
+    <path d="M0 120H1200M0 640H1200M120 0V760M1080 0V760"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="42" y="30" width="760" height="58" rx="18" fill="#FFFFFF" opacity="0.92"/>
+  </g>
+  <rect x="42" y="30" width="52" height="52" rx="15" fill="#2563EB" transform="translate(0 3)"/>
+  <path d="M55 65c3-14 12-22 26-22 7 0 12 3 16 7" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M55 65c6 5 14 7 22 5" fill="none" stroke="#BFDBFE" stroke-width="4" stroke-linecap="round"/>
+  <text x="112" y="58" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#0F172A">SlimTrack</text>
+  <text x="112" y="78" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" fill="#64748B">Self-hosted health management platform</text>
+
+  <g font-family="Segoe UI, Inter, Arial, sans-serif">
+    <!-- Client -->
+    <g filter="url(#shadow)">
+      <rect x="42" y="250" width="210" height="150" rx="20" fill="#FFFFFF"/>
+    </g>
+    <rect x="42" y="250" width="210" height="6" rx="3" fill="#60A5FA"/>
+    <text x="64" y="288" font-size="16" font-weight="700" fill="#0F172A">Web Client</text>
+    <text x="64" y="316" font-size="12" fill="#475569">Single-page health workspace</text>
+    <text x="64" y="338" font-size="12" fill="#475569">Profile · logs · reports</text>
+    <text x="64" y="360" font-size="12" fill="#475569">Charts · AI assistant</text>
+    <rect x="64" y="376" width="86" height="8" rx="4" fill="#DBEAFE"/>
+
+    <!-- Edge -->
+    <g filter="url(#shadow)">
+      <rect x="302" y="250" width="210" height="150" rx="20" fill="#FFFFFF"/>
+    </g>
+    <rect x="302" y="250" width="210" height="6" rx="3" fill="#38BDF8"/>
+    <text x="324" y="288" font-size="16" font-weight="700" fill="#0F172A">Nginx Edge</text>
+    <text x="324" y="316" font-size="12" fill="#475569">Static assets + same-origin proxy</text>
+    <text x="324" y="338" font-size="12" fill="#475569">Request limits · security headers</text>
+    <text x="324" y="360" font-size="12" fill="#475569">Single public entry point</text>
+    <rect x="324" y="376" width="86" height="8" rx="4" fill="#CFFAFE"/>
+
+    <!-- Application -->
+    <g filter="url(#shadow)">
+      <rect x="562" y="196" width="276" height="252" rx="22" fill="url(#appGrad)" stroke="#BFDBFE" stroke-width="1.5"/>
+    </g>
+    <text x="586" y="232" font-size="17" font-weight="700" fill="#0F172A">FastAPI Application</text>
+    <text x="586" y="258" font-size="12" fill="#334155">JWT auth · tenant isolation · RLS context</text>
+    <line x1="586" y1="274" x2="814" y2="274" stroke="#BFDBFE"/>
+    <text x="586" y="298" font-size="12" fill="#334155">Profile and health-event APIs</text>
+    <text x="586" y="320" font-size="12" fill="#334155">Nutrition / sleep / exercise services</text>
+    <text x="586" y="342" font-size="12" fill="#334155">Health assistant and report jobs</text>
+    <text x="586" y="364" font-size="12" fill="#334155">MCP server · quota and audit middleware</text>
+    <text x="586" y="386" font-size="12" fill="#334155">Storage abstraction · cache orchestration</text>
+    <rect x="586" y="408" width="196" height="22" rx="8" fill="#2563EB"/>
+    <text x="600" y="423" font-size="11" font-weight="600" fill="#FFFFFF">One API service, explicit boundaries</text>
+
+    <!-- Data plane -->
+    <rect x="862" y="174" width="296" height="296" rx="24" fill="none" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="7 6" opacity="0.55"/>
+    <text x="882" y="203" font-size="11" font-weight="700" fill="#0F766E" letter-spacing="1.5">SHARED DATA PLANE (OPTIONAL)</text>
+    <g filter="url(#shadow)">
+      <rect x="882" y="218" width="256" height="110" rx="18" fill="url(#dataGrad)" stroke="#99F6E4"/>
+    </g>
+    <text x="902" y="250" font-size="15" font-weight="700" fill="#0F172A">PostgreSQL</text>
+    <text x="902" y="274" font-size="11.5" fill="#334155">profiles · events · conversations</text>
+    <text x="902" y="294" font-size="11.5" fill="#334155">Row-level security · migrations</text>
+    <text x="902" y="314" font-size="11.5" fill="#0F766E">db_p1 · app / owner roles</text>
+
+    <g filter="url(#shadow)">
+      <rect x="882" y="342" width="256" height="108" rx="18" fill="#FFF7ED" stroke="#FED7AA"/>
+    </g>
+    <text x="902" y="374" font-size="15" font-weight="700" fill="#0F172A">Redis</text>
+    <text x="902" y="398" font-size="11.5" fill="#334155">L1/L2 cache · singleflight · warmup</text>
+    <text x="902" y="418" font-size="11.5" fill="#334155">Sliding-window limits · token budget</text>
+    <text x="902" y="438" font-size="11.5" fill="#9A3412">JWT denylist · Redis DB 0</text>
+
+    <!-- AI -->
+    <g filter="url(#shadow)">
+      <rect x="562" y="476" width="276" height="108" rx="18" fill="#F5F3FF" stroke="#DDD6FE"/>
+    </g>
+    <text x="586" y="508" font-size="15" font-weight="700" fill="#0F172A">LLM Provider</text>
+    <text x="586" y="532" font-size="11.5" fill="#334155">OpenAI-compatible chat / report calls</text>
+    <text x="586" y="552" font-size="11.5" fill="#334155">Timeout · short retry · degradation</text>
+    <text x="586" y="572" font-size="11.5" fill="#6D28D9">Prompt budget · per-tenant token quota</text>
+
+    <!-- MCP clients -->
+    <g filter="url(#shadow)">
+      <rect x="882" y="476" width="256" height="108" rx="18" fill="#FFFFFF"/>
+    </g>
+    <text x="902" y="508" font-size="15" font-weight="700" fill="#0F172A">MCP Clients</text>
+    <text x="902" y="532" font-size="11.5" fill="#334155">Claude Desktop · Codex · IDE agents</text>
+    <text x="902" y="552" font-size="11.5" fill="#334155">stdio transport</text>
+    <text x="902" y="572" font-size="11.5" fill="#64748B">Reuses the same service layer</text>
+
+    <!-- Observability -->
+    <g filter="url(#shadow)">
+      <rect x="42" y="438" width="470" height="146" rx="20" fill="#FFFFFF"/>
+    </g>
+    <rect x="42" y="438" width="6" height="146" rx="3" fill="#F59E0B"/>
+    <text x="66" y="474" font-size="16" font-weight="700" fill="#0F172A">Observability</text>
+    <text x="66" y="500" font-size="12" fill="#475569">Health, readiness and metrics endpoints</text>
+    <text x="66" y="522" font-size="12" fill="#475569">Request IDs · structured audit log · cache stats</text>
+    <text x="66" y="544" font-size="12" fill="#475569">Read-only monitor container</text>
+    <rect x="66" y="560" width="218" height="8" rx="4" fill="#FEF3C7"/>
+    <rect x="292" y="560" width="120" height="8" rx="4" fill="#FDE68A"/>
+
+    <!-- Arrows -->
+    <line x1="252" y1="325" x2="302" y2="325" stroke="#94A3B8" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="258" y="316" font-size="10.5" fill="#64748B">HTTPS</text>
+
+    <line x1="512" y1="325" x2="562" y2="325" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arrowBlue)"/>
+    <text x="512" y="316" font-size="10.5" fill="#2563EB">proxy</text>
+
+    <line x1="838" y1="266" x2="882" y2="266" stroke="#0F766E" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+    <text x="840" y="258" font-size="10.5" fill="#0F766E">SQL / RLS</text>
+
+    <line x1="838" y1="352" x2="882" y2="380" stroke="#0F766E" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+    <text x="842" y="374" font-size="10.5" fill="#0F766E">cache / limits</text>
+
+    <line x1="700" y1="448" x2="700" y2="476" stroke="#7C3AED" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <text x="708" y="468" font-size="10.5" fill="#7C3AED">model calls</text>
+
+    <line x1="882" y1="530" x2="838" y2="530" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="840" y="522" font-size="10.5" fill="#64748B">tools</text>
+
+    <line x1="300" y1="438" x2="300" y2="400" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
+    <text x="308" y="424" font-size="10.5" fill="#B45309">probes</text>
+
+    <text x="42" y="690" font-size="12.5" fill="#475569">Request path: browser → edge → FastAPI → PostgreSQL / Redis. LLM calls sit behind explicit timeout, concurrency, rate-limit and token-budget gates.</text>
+    <text x="42" y="714" font-size="11" fill="#94A3B8">The shared data plane is optional: a single-host deployment may use its own PostgreSQL and Redis containers without changing the application code.</text>
+  </g>
+</svg>

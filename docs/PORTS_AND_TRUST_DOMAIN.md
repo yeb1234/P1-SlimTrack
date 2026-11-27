@@ -1,151 +1,129 @@
 # 端口与信任域说明（PORTS AND TRUST DOMAIN）
 
 > 本文是 SlimTrack（Compose 项目名 `p1d`）现行端口、容器名、网络分层与访问边界的唯一口径。
-> 拓扑已冻结，文档、排障命令、部署方案均以本文为准。
-> 本文只描述设计与验证方式；实际运行结果由运行验证环节产出，本文不预设"已验证通过"。
+> 默认部署面向单机或受控内网；不把数据库、缓存和监控端口直接暴露到公网。
 
-## 1. 五端口表（业务栈，demo 授权口径）
+## 1. 默认端口表
 
-> **demo 授权（局域网版本）**：五个 P1 端口全部发布到宿主 `0.0.0.0`，本机与局域网可达。
-> 本版本只面向局域网 demo，不做公网暴露；访问控制下沉到应用层与凭据层（见第 2 节）。
-> 这一放开**不等于网络隔离已实现**；生产 / 未来云版本口径见第 6 节。
-
-| 宿主端口 | 服务 | 容器名 | 容器内端口 | 绑定地址 | 暴露范围 | 用途 |
-|---|---|---|---|---|---|---|
-| 12301 | 前端 web（nginx 静态入口 + 同源转发） | `slimtrack-web` | 80 | `0.0.0.0` | edge 网络；本机/局域网唯一 UI 入口，用户直接用 `局域网IP:12301` 打开 | 提供静态页面与资源，并把前端同源相对路径请求转发到 API |
-| 12401 | API（FastAPI） | `slimtrack-mcp`（容器名保留） | 8001 | `0.0.0.0` | edge 网络；宿主可独立直连 | 鉴权与全部业务接口；直连也必须带凭据才能读写业务数据 |
-| 12501 | PostgreSQL | `slimtrack-pg` | 5432 | `0.0.0.0` | data 网络；宿主端口已发布，靠强口令做访问控制 | 业务主存储（画像 / 事件 / 账号 / 日志） |
-| 12601 | Redis | `slimtrack-redis` | 6379 | `0.0.0.0` | data 网络；宿主端口已发布，靠 requirepass 密码做访问控制 | L2 缓存 / 分布式限流 / Token 登出黑名单 |
-| 12701 | 监控只读探针 | `slimtrack-monitor` | 80 | `0.0.0.0` | edge 网络；宿主可达，只读 | 只暴露 `GET/HEAD` 的 `/health`、`/ready`、`/metrics`，不转发管理写接口 |
+| 宿主端口 | 服务 | 容器名 | 容器内端口 | 默认绑定 | 用途 |
+|---|---|---|---|---|---|
+| 12301 | Web 入口（Nginx） | `slimtrack-web` | 80 | `0.0.0.0` | 静态页面、同源转发 API；默认唯一对局域网开放的入口 |
+| 12401 | API（FastAPI） | `slimtrack-mcp` | 8001 | `127.0.0.1` | 鉴权与业务接口；供本机调试和同源反代 |
+| 12501 | PostgreSQL | `slimtrack-pg` | 5432 | `127.0.0.1` | 业务主存储；仅本机运维调试 |
+| 12601 | Redis | `slimtrack-redis` | 6379 | `127.0.0.1` | 缓存、限流、JWT 吊销；仅本机运维调试 |
+| 12701 | 监控只读探针 | `slimtrack-monitor` | 80 | `127.0.0.1` | 只读转发 `/health`、`/ready`、`/metrics` |
 
 补充口径：
 
-- **容器内端口不变**：API 进程容器内固定监听 `8001`，PG 容器内 `5432`，Redis 容器内 `6379`；这些是容器内端口，不随宿主机映射变化。
-- **测试栈（隔离，不占生产端口）**：按尾号 91 偏移，`12391`（测试 web）/ `12491`（测试应用）/ `12591`（测试 PG）/ `12691`（测试 Redis）。测试栈是用完即扔的隔离环境，与业务栈不共用卷、端口、网络别名。
-- **前端请求全是同源相对路径**：`SlimTrack.html` 与 `SlimTrack_files/app.js` 发出的请求为 `/api/v2/...` 及历史路径 `/chat`、`/profile`、`/sleep-log`、`/nutrition-log`、`/demos`、`/me/*`。用户始终只从 `12301` 打开 UI，由 web 容器同源转发到 API；页面不生跨域，不需要开 CORS。
+- **容器内端口不变**：API 固定 `8001`，PostgreSQL `5432`，Redis `6379`；宿主映射只影响本机访问。
+- **默认不开放数据端口**：API、PG、Redis 和监控均只绑回环地址。Web 通过容器内网访问 API，不依赖宿主端口。
+- **测试栈**：`12491`（测试应用）/ `12591`（测试 PG）/ `12691`（测试 Redis），与业务栈不共用卷、端口和网络别名。
+- **同源请求**：前端只从 `12301` 打开，页面请求 `/api/v2/...`、`/chat`、`/profile`、`/sleep-log`、`/nutrition-log` 等相对路径，由 Nginx 转发到 API。
 
 ## 2. 信任域分层
 
-### 2.1 容器网络分层
+容器内分两层网络：
 
-容器内仍分两层网络：`edge`（入口层）与 `data`（私有数据层）。
-
-本 demo 的 `data` 是隔离私有网桥，**没有设置 `internal: true`**。原因是当前 Docker Desktop
-对 `internal: true` 网络上的容器不发布宿主端口，而本 demo 需要 `12501` / `12601` 从本机
-和局域网可达。PG/Redis 不主动外连，访问控制由强口令、`requirepass` 与应用层鉴权承担；
-这是 Docker Desktop 下的 demo 折中，不等于网络隔离已实现。生产 / 未来云版本应恢复
-`internal: true`，并取消数据库、缓存和探针的宿主端口发布。
+- `edge`：`slimtrack-web`、`slimtrack-mcp`、`slimtrack-monitor`。
+- `data`：`slimtrack-mcp`、`slimtrack-pg`、`slimtrack-redis`。
 
 ```text
-                        本机 / 局域网（demo 有意开放宿主端口）
-                              │
-                              ▼
-┌──────────────────────────── edge 网络（入口层）──────────────────────────────────┐
-│                                                                                    │
-│  slimtrack-web (12301:80)                                                          │
-│    ├─ 静态资源：SlimTrack.html / SlimTrack_files/*                                 │
-│    └─ 同源转发：/api/v2/*、/chat、/profile、/sleep-log、/nutrition-log、            │
-│                 /demos、/me/* 等 ──────────────▶ slimtrack-mcp                     │
-│                                                          │                         │
-│  slimtrack-mcp (12401:8001) ◀── 应用层鉴权（JWT / admin token）与业务              │
-│                                                          │                         │
-│  slimtrack-monitor (12701:80)                                                      │
-│    └─ 只读探针：/health、/ready、/metrics；不转发任何管理写接口                    │
-└───────────────────────────────┼──────────────────────────────────────────────────┘
-                                │ 容器内网 data（私有网桥，非 internal）
+                         本机 / 受控局域网
+                                │
                                 ▼
-┌──────────────────────────── data 网络（数据层）───────────────────────────────────┐
-│  slimtrack-pg (5432)  强口令（superuser 与应用角色分别强口令）                      │
-│  slimtrack-redis (6379) requirepass 密码认证                                       │
-└──────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────── edge 网络（入口层）────────────────────────┐
+│  slimtrack-web (12301:80)                                           │
+│    ├─ 静态资源：SlimTrack.html / SlimTrack_files/*                  │
+│    └─ 同源转发：/api/v2/*、/chat、/profile、/sleep-log 等             │
+│                         │                                           │
+│                         ▼                                           │
+│  slimtrack-mcp (127.0.0.1:12401 → 容器 8001)                        │
+│    ├─ JWT / admin token 鉴权                                        │
+│    └─ 业务、报告、MCP 工具、审计与配额                              │
+│                                                                     │
+│  slimtrack-monitor (127.0.0.1:12701:80)                              │
+│    └─ 只读 /health、/ready、/metrics                                │
+└───────────────────────────────┼─────────────────────────────────────┘
+                                │ data 私有网桥
+                                ▼
+┌──────────────────────── data 网络（数据层）─────────────────────────┐
+│  slimtrack-pg (127.0.0.1:12501 → 5432)   强口令，应用角色最小权限    │
+│  slimtrack-redis (127.0.0.1:12601 → 6379)  requirepass               │
+└─────────────────────────────────────────────────────────────────────┘
 ```
 
-### 2.2 访问控制口径（demo 放开网络边界，控制下沉到应用层与凭据层）
+`data` 是隔离私有网桥，但不设置 `internal: true`，因为 Docker Desktop 对 internal 网络上的容器不发布宿主端口，而本机排障仍需要 `12501` / `12601` 回环映射。生产环境应恢复 `internal: true` 并取消这些宿主端口。
 
-> 注意：demo 把五个端口都发布到宿主，**网络边界是放开的**。下列措施是这一前提下的访问控制，不要对外表述为"网络隔离已实现"。
+## 3. 访问控制
 
-| 层 | 组件 | 访问控制措施 | 不做什么 |
-|---|---|---|---|
-| edge · 入口 | `slimtrack-web` | 静态页面/资源入口；同源转发前端相对路径请求到 API | 不持有业务鉴权逻辑，不直连 PG/Redis，不暴露源码与环境文件 |
-| edge · 业务 | `slimtrack-mcp` | 鉴权在应用层：JWT 派生租户身份，管理操作走 admin token；`12401` 直连也必须带凭据才能读写业务数据 | 不把业务数据的保护寄托在"端口不对外"上 |
-| edge · 探针 | `slimtrack-monitor` | 只读探活与指标：`/health`、`/ready`、`/metrics`，仅 `GET/HEAD` | 不转发 `/api/v2/admin/*` 等管理写接口；不接受写方法 |
-| data · 存储 | `slimtrack-pg` | 强口令认证：superuser 与应用角色分别使用强口令；无口令连接不可用 | 不承担对外鉴权；角色仍按最小权限授予（RLS 兜底） |
-| data · 缓存 | `slimtrack-redis` | 已启用 `requirepass` 密码认证；无密码访问被 `NOAUTH` 拒绝 | 不把缓存数据暴露给无凭据调用方 |
-
-### 2.3 谁能访问谁
-
-- `web` → `mcp`：仅 edge 内网，按同源转发规则访问 API。
-- `mcp` → `pg` / `redis`：仅 data 内网，用容器别名连接（`postgres:5432`、`redis:6379`），带各自凭据。
-- `monitor` → `mcp`：只读拉取探活/指标；不回写业务数据。
-- 局域网主机：demo 口径下可连通已发布的五个宿主端口；能否真正读到数据取决于凭据与应用层鉴权，而不是端口不可达。本版本不向公网开放。
-
-## 3. 越权 / 误访问的预期结果
-
-以下是设计上应出现的结果；实际命中情况以运行验证环节的实测为准。`<IP>` 为本机或宿主局域网地址，本机调试可替换为 `127.0.0.1`。
-
-| 尝试访问 | 预期结果 | 原因 |
+| 层 | 组件 | 控制措施 |
 |---|---|---|
-| `GET http://<IP>:12301/.env` | `404` / `403` | 前端镜像不含源码与密钥；web 只发布静态目录与转发规则，环境文件不在静态入口范围内 |
-| `redis-cli -h <IP> -p 12601 ping`（不带密码） | `NOAUTH` 拒绝 | Redis 启用 `requirepass`；带 `-a <password>` 后才返回 `PONG` |
-| `psql -h <IP> -p 12501`（不带口令） | 认证失败 | PG 使用强口令；带正确用户名/口令后才允许连接 |
-| 对 `12701` 发 `POST/PUT/DELETE`，或访问 `/api/v2/admin/*` | `405` / `403` | 探针只读，不转发管理写接口 |
-| 直连 `12401` 访问 v2 接口但不带 Bearer token | `401` | 鉴权在 API 应用层，身份只从 JWT 派生 |
-| 从局域网连通 `12301` / `12401` | 可达（demo 有意开放） | 这是局域网演示授权的放开项；**不属于"安全隔离已实现"**，生产 / 未来云版本须收回（见第 6 节） |
+| 入口 | `slimtrack-web` | 只提供静态页面和同源转发；不挂载仓库根目录，不暴露 `.env`、日志或备份 |
+| 业务 | `slimtrack-mcp` | JWT 派生租户身份；管理接口走独立 token；直连 API 也必须带凭据 |
+| 探针 | `slimtrack-monitor` | 只允许 `GET/HEAD` 的 `/health`、`/ready`、`/metrics`，不转发管理写接口 |
+| 存储 | `slimtrack-pg` | superuser 与应用角色分离，强口令；应用角色非超级用户，RLS 生效 |
+| 缓存 | `slimtrack-redis` | `requirepass` 认证；无密码访问返回 `NOAUTH` |
 
-## 4. 五端口最小验证命令
+局域网内的其他主机默认只能访问 `12301`。若要访问 `12401`、`12501`、`12601` 或 `12701`，必须显式修改 compose 绑定并自行承担暴露风险；更推荐 SSH 隧道或容器内 `docker exec`。
 
-> 以下命令是验证方式，不是已跑出的结果。在业务栈 `docker compose up -d --build` 之后逐条执行。`<IP>` 可换 `127.0.0.1`；`<pg-password>`、`<redis-password>` 取自环境配置。
+## 4. 预期验证结果
+
+以下命令在本机执行；`<IP>` 可替换为 `127.0.0.1`。
 
 ```bash
-# 1) 前端 web 入口：首页应返回 200；.env 必须 404/403
-curl -I http://<IP>:12301/
-curl -s -o /dev/null -w "%{http_code}\n" http://<IP>:12301/.env
+# 1) Web 入口：首页 200，.env 必须 404/403
+curl -I http://127.0.0.1:12301/
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:12301/.env
 
-# 2) API 直连（容器内 8001，宿主 12401）；未带凭据访问 v2 应 401
-curl -s http://<IP>:12401/health
-curl -s http://<IP>:12401/ready
+# 2) API：健康检查与就绪检查
+curl -s http://127.0.0.1:12401/health
+curl -s http://127.0.0.1:12401/ready
 
-# 3) PostgreSQL：无口令应认证失败；带强口令才连接成功
+# 3) PostgreSQL：容器内可连；无口令的本机连接应失败
 docker exec slimtrack-pg pg_isready -U slimtrack -d slimtrack
-psql -h <IP> -p 12501 -U <pg-user> -d slimtrack -c "select 1"
+psql -h 127.0.0.1 -p 12501 -U <pg-user> -d slimtrack -c "select 1"
 
-# 4) Redis：无密码应 NOAUTH；带密码返回 PONG
+# 4) Redis：无密码 NOAUTH，带密码 PONG
 docker exec slimtrack-redis redis-cli ping
-redis-cli -h <IP> -p 12601 -a <redis-password> ping
+redis-cli -h 127.0.0.1 -p 12601 -a <redis-password> ping
 
-# 5) 监控只读探针：三个只读端点；写方法/管理接口应被拒
-curl -s http://<IP>:12701/health
-curl -s http://<IP>:12701/ready
-curl -s http://<IP>:12701/metrics
-curl -s -o /dev/null -w "%{http_code}\n" -X POST http://<IP>:12701/api/v2/admin/health
+# 5) 监控：只读端点可用，写方法/管理接口被拒
+curl -s http://127.0.0.1:12701/health
+curl -s http://127.0.0.1:12701/ready
+curl -s http://127.0.0.1:12701/metrics
+curl -s -o /dev/null -w "%{http_code}\n" -X POST http://127.0.0.1:12701/api/v2/admin/health
 ```
 
-## 5. 旧端口退役与替代关系
+| 尝试 | 预期 |
+|---|---|
+| 局域网访问 `http://<host>:12301/` | 可达 |
+| 局域网访问 `12401` / `12501` / `12601` / `12701` | 默认不可达（仅回环绑定） |
+| `GET / .env` 经 Web 入口 | `404` / `403` |
+| 直连 `12401` 访问 v2 但无 Bearer token | `401` |
+| Redis 无密码连接 | `NOAUTH` |
+| PostgreSQL 无口令连接 | 认证失败 |
+| 对监控探针发 `POST/PUT/DELETE` | `405` |
 
-旧的单端口合体方案已作废，不再作为现行操作口径：
+## 5. 旧端口退役
 
 | 旧宿主端口 | 旧角色 | 现行替代 |
 |---|---|---|
-| `11111` | 前端 + API 合体单端口（后端同时托管页面与 API） | UI 入口 `12301`（`slimtrack-web`）；API 直连 `12401`（`slimtrack-mcp`，容器内 `8001`） |
-| `11131` | PostgreSQL | `12501`（`slimtrack-pg`，容器内 `5432`） |
-| `11141` | Redis | `12601`（`slimtrack-redis`，容器内 `6379`） |
-| `11121` | 测试应用 | `12491`（隔离测试栈） |
-| `11171` | 测试 PostgreSQL | `12591`（隔离测试栈） |
-| `11181` | 测试 Redis | `12691`（隔离测试栈） |
-| `11101` / `11151` | prod overlay 网关 HTTP / HTTPS | 并入 web 容器 `12301`；TLS 终止与域名接入留待未来云版本方案处理 |
+| `11111` | 前端 + API 合体单端口 | Web `12301`；API 直连 `12401` |
+| `11131` | PostgreSQL | `12501` |
+| `11141` | Redis | `12601` |
+| `11121` | 测试应用 | `12491` |
+| `11171` | 测试 PostgreSQL | `12591` |
+| `11181` | 测试 Redis | `12691` |
+| `11101` / `11151` | prod overlay 网关 HTTP / HTTPS | 并入 Web `12301`；TLS 终止留待云方案 |
 
-历史文档中出现的 `11111` / `11131` / `11141` 属于旧时代记录，照本文第 1 节的现行端口操作即可。
+## 6. 生产边界
 
-## 6. Demo 边界与生产口径
+生产或未来云版本必须：
 
-**本文第 1–4 节的五端口全开放仅用于本机 / 局域网 demo 与演示，不要用于生产。** demo 阶段把数据端口也发布到宿主，是为了本机与现场调试方便；其安全性完全依赖凭据与应用层访问控制，不能直接暴露到公网。
+- 数据层恢复 `internal: true`，不发布 PG、Redis 和探针的宿主端口。
+- 安全组只放 Web 入口 `12301`；API 如无独立域名需求，不直接暴露 `12401`。
+- PostgreSQL / Redis 只走内网或 SSH 隧道。
+- `JWT_SECRET`、LLM key、数据库口令放入部署平台 secret，不进入 Git。
+- 探针仅由内网监控系统拉取，不转发任何管理写接口。
 
-生产 / 未来云版本必须恢复为网络隔离口径（尚未执行，仅为方案）：
-
-- 数据层回到私有网络（internal），**不发布** PG `12501`、Redis `12601`、探针 `12701` 的宿主端口；
-- 安全组只放前端入口 `12301`（必要时按需单独开放 `12401`），数据端口与探针不对外；
-- PG / Redis 通过内网或 SSH 隧道访问，不在公网暴露数据库端口；
-- 凭据轮换为生产强口令，`JWT_SECRET`、LLM key 等走密钥管理，不入 git；
-- 探针 `/health`、`/ready`、`/metrics` 仅本机或内网监控系统拉取，不暴露管理写接口。
-
-未来云版本的网络、安全组与备份设想见 [DEPLOY_TENCENT_CLOUD.md](DEPLOY_TENCENT_CLOUD.md)（**尚未执行**，当前未对云端做任何变更）。
+云上网络与安全组设想见 [DEPLOY_TENCENT_CLOUD.md](DEPLOY_TENCENT_CLOUD.md)，当前未对云端做变更。

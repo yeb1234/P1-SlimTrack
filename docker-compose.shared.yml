@@ -1,0 +1,95 @@
+# P1 接共享数据底座的启动文件：不再起本项目的 PostgreSQL / Redis。
+#
+# 适用场景：P1 与 P2 Lite 在同一台机器、同一个 p2-shared 网络里运行，
+# 共享 P2 仓库的 shared-postgres（db_p1 / u_p1）与 shared-redis（DB 0）。
+#
+# 与原 docker-compose.yml 的差异：
+#   - 去掉 postgres / redis 两个服务；
+#   - slimtrack-mcp 通过 shared-postgres / shared-redis 服务名连接；
+#   - 原文件保留不动，方便回滚到 P1 自带库。
+#
+# 用法（在 P1 仓库根目录）：
+#   cp .env.shared.example .env.shared   # 填 3 个共享口令
+#   docker compose --env-file .env.shared -f docker-compose.shared.yml up -d
+#
+# 首次切换前，P2 仓库的 infra/shared/init-shared-databases.sh 必须已经
+# 建好 db_p1 / u_p1 / slimtrack_app，并授予 CRUD。
+
+name: p1d
+
+networks:
+  edge:
+  shared:
+    external: true
+    name: ${SHARED_NETWORK:-p2-shared}
+
+services:
+  slimtrack-mcp:
+    build: .
+    container_name: slimtrack-mcp
+    image: p1d-slimtrack-mcp:latest
+    ports:
+      # API 只绑回环，前端经 slimtrack-web 反代访问。
+      - "127.0.0.1:12401:8001"
+    env_file:
+      - .env
+    environment:
+      STORAGE_BACKEND: postgres
+      # 应用连接：RLS 用，必须不是 superuser
+      DATABASE_URL: postgresql://slimtrack_app:${P1_APP_PASSWORD:?set P1_APP_PASSWORD in .env.shared}@${SHARED_PG_HOST:-shared-postgres}:5432/${P1_DB_NAME:-db_p1}
+      # DDL / 迁移连接：db_p1 owner；不是 superuser，因此 P1 的角色初始化
+      # 只更新已存在的角色口令（角色由共享初始化脚本预建）
+      DATABASE_ADMIN_URL: postgresql://${P1_DB_OWNER:-u_p1}:${P1_DB_PASSWORD:?set P1_DB_PASSWORD in .env.shared}@${SHARED_PG_HOST:-shared-postgres}:5432/${P1_DB_NAME:-db_p1}
+      APP_DB_ROLE: slimtrack_app
+      APP_DB_PASSWORD: ${P1_APP_PASSWORD:?set P1_APP_PASSWORD in .env.shared}
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://:${SHARED_REDIS_PASSWORD:?set SHARED_REDIS_PASSWORD in .env.shared}@${SHARED_REDIS_HOST:-shared-redis}:6379/0
+      SLIMTRACK_API_BASE: http://127.0.0.1:8001
+    volumes:
+      - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
+      - slimtrack_mcp_sleep:/app/backend/sleep_logs
+      - ./logs:/app/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      edge:
+        aliases:
+          - app
+      shared:
+    restart: unless-stopped
+
+  slimtrack-web:
+    image: docker.m.daocloud.io/library/nginx:alpine
+    container_name: slimtrack-web
+    depends_on:
+      - slimtrack-mcp
+    ports:
+      - "12301:80"
+    volumes:
+      - ./nginx/web.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./SlimTrack.html:/usr/share/nginx/html/SlimTrack.html:ro
+      - ./SlimTrack_files:/usr/share/nginx/html/SlimTrack_files:ro
+    networks:
+      - edge
+    restart: unless-stopped
+
+  slimtrack-monitor:
+    image: docker.m.daocloud.io/library/nginx:alpine
+    container_name: slimtrack-monitor
+    depends_on:
+      - slimtrack-mcp
+    ports:
+      # 监控面只绑回环。
+      - "127.0.0.1:12701:80"
+    volumes:
+      - ./nginx/monitor.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - edge
+    restart: unless-stopped
+
+volumes:
+  slimtrack_mcp_nutrition:
+  slimtrack_mcp_sleep:

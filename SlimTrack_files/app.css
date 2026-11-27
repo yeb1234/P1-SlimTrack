@@ -53,6 +53,13 @@ body {
   background: var(--bg);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
+  overflow-y: auto;
+}
+/* 欢迎页是整屏遮罩，会盖住顶部导航。这里单独浮一组开关，
+   保证进站第一屏就能切深色和中英。 */
+.ob-top-toggles {
+  position: fixed; top: 18px; right: 22px; z-index: 1011;
+  display: flex; gap: 8px;
 }
 .ob-card {
   background: white; border-radius: var(--radius-xl);
@@ -1044,4 +1051,196 @@ html[data-init-page="report"] #report { display: block; }
     min-width: 0 !important;
     min-height: 360px !important;
   }
+}
+
+/* ═══════════════ 主题 / 语言开关 ═══════════════ */
+/* 暂未调好，先整体隐藏。调好后删掉下面这一行即可恢复，
+   下面的样式和 JS 都保留着，不用重写。 */
+.nav-toggle,
+.ob-top-toggles { display: none !important; }
+
+.nav-toggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--surface2); color: var(--text2);
+  border: 1px solid var(--border2); border-radius: 8px;
+  padding: 6px 10px; font-size: 12.5px; font-weight: 500;
+  cursor: pointer; font-family: inherit; margin-right: 8px;
+  transition: background .15s, color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.nav-toggle:hover { background: var(--surface3); color: var(--text); border-color: var(--blue-mid); }
+.nav-toggle .tg-ico { font-size: 13px; line-height: 1; }
+
+/* 演示账号说明块：欢迎页 + 登录弹窗共用 */
+.ob-account-box,
+.auth-demo-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f7fb;
+  border: 1px solid #e2e8f2;
+  font-size: 12px;
+  line-height: 1.75;
+  color: #5b6577;
+}
+.ob-account-box { margin: 0 0 10px; }
+.auth-demo-box { margin: 0 0 10px; font-size: 12px; }
+.ob-account-box b, .auth-demo-box b { color: #1f2733; }
+.ob-account-box code, .auth-demo-box code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: #1f2733;
+}
+
+/* ── 深色主题 ── */
+[data-theme="dark"] {
+  --blue: #5b9bff;
+  --blue-dark: #8fc0ff;
+  --blue-mid: #7fb0ff;
+  --blue-light: #1a2b46;
+  --blue-xlight: #152238;
+  --sky: #4cc3f5;
+  --sky-light: #123049;
+  --accent: #9a9bff;
+  --accent-light: #1b1e38;
+  --teal: #2dd4bf;
+  --red: #f87171;
+  --amber: #fbbf24;
+  --green: #2dd4bf;
+  --bg: #0b121d;
+  --surface: #121b28;
+  --surface2: #172233;
+  --surface3: #1d2a3f;
+  --text: #e6effa;
+  --text2: #a8bcd4;
+  --text3: #7a8ea6;
+  --border: rgba(120, 160, 220, 0.13);
+  --border2: rgba(120, 160, 220, 0.24);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --paper: #121b28;
+}
+
+[data-theme="dark"] body {
+  background:
+    radial-gradient(1100px 520px at 8% -8%, #14243c 0%, rgba(20, 36, 60, 0) 62%),
+    radial-gradient(900px 480px at 100% 0%, #0f2233 0%, rgba(15, 34, 51, 0) 55%),
+    linear-gradient(180deg, #0a111c 0%, #0c1420 42%, #0d1624 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] .nav { background: rgba(16, 24, 36, 0.92); }
+[data-theme="dark"] .ob-card,
+[data-theme="dark"] .auth-card,
+[data-theme="dark"] .report-md-metric,
+[data-theme="dark"] .ob-demo,
+[data-theme="dark"] .demo-entry,
+[data-theme="dark"] .m-dot.now { background: var(--surface) !important; }
+[data-theme="dark"] .demo-entry-card { background: linear-gradient(180deg, #16233a, #121b28) !important; }
+[data-theme="dark"] .auth-title,
+[data-theme="dark"] .scenario-name,
+[data-theme="dark"] .de-name,
+[data-theme="dark"] .ob-demo-name { color: var(--text) !important; }
+[data-theme="dark"] .auth-sub,
+[data-theme="dark"] .scenario-line,
+[data-theme="dark"] .de-desc,
+[data-theme="dark"] .ob-demo-desc,
+[data-theme="dark"] .ob-demo-label { color: var(--text2) !important; }
+[data-theme="dark"] .auth-input,
+[data-theme="dark"] .auth-ghost,
+[data-theme="dark"] .ob-btn.secondary {
+  background: var(--surface2) !important; color: var(--text) !important;
+  border-color: var(--border2) !important;
+}
+[data-theme="dark"] .auth-ghost:hover,
+[data-theme="dark"] .ob-btn.secondary:hover { background: var(--surface3) !important; }
+[data-theme="dark"] .ob-btn.danger,
+[data-theme="dark"] .ob-reset-note { background: #3a1c1f !important; color: #fca5a5 !important; }
+[data-theme="dark"] .ob-btn.danger:hover { background: #47232a !important; }
+[data-theme="dark"] .scenario-item { border-color: var(--border2); }
+[data-theme="dark"] .scenario-item:hover { background: var(--surface2); border-color: var(--blue); }
+[data-theme="dark"] .scenario-tags span { background: var(--surface3); color: var(--text2); }
+[data-theme="dark"] .app-disclaimer { border-top-color: var(--border); color: var(--text3); }
+[data-theme="dark"] .ob-demo-block { border-top-color: var(--border); }
+[data-theme="dark"] .ob-demo:hover { background: var(--surface3) !important; }
+[data-theme="dark"] .nav-auth-btn { background: var(--surface2) !important; color: var(--text2) !important; }
+[data-theme="dark"] .nav-auth-btn:hover { background: var(--surface3) !important; color: var(--text) !important; }
+/* 开关在深色底上要能看清，别做成禁用态 */
+[data-theme="dark"] .nav-toggle {
+  background: #1d2a3f;
+  border-color: rgba(120, 160, 220, 0.34);
+  color: #c7d7ea;
+}
+[data-theme="dark"] .nav-toggle:hover { background: #24344d; color: #eaf2fc; border-color: var(--blue-mid); }
+/* 演示入口的边框和序号块在深色下要压暗，否则浅色描边看起来像灰胶囊 */
+[data-theme="dark"] .ob-demo,
+[data-theme="dark"] .demo-entry { border-color: var(--border2) !important; }
+[data-theme="dark"] .ob-demo-no,
+[data-theme="dark"] .de-no {
+  background: rgba(91, 155, 255, 0.16);
+  color: #8fc0ff;
+}
+[data-theme="dark"] .ob-demo-label { color: var(--text3); }
+[data-theme="dark"] .de-go { color: #8fc0ff; }
+/* 按钮提亮一档，和卡片拉开层级（否则同色只剩描边） */
+[data-theme="dark"] .ob-demo,
+[data-theme="dark"] .demo-entry { background: var(--surface2) !important; }
+[data-theme="dark"] .ob-demo:hover,
+[data-theme="dark"] .demo-entry:hover { background: var(--surface3) !important; }
+[data-theme="dark"] .ob-account-box,
+[data-theme="dark"] .auth-demo-box {
+  background: var(--surface2) !important;
+  border-color: var(--border2) !important;
+  color: var(--text2) !important;
+}
+[data-theme="dark"] .ob-account-box b,
+[data-theme="dark"] .auth-demo-box b,
+[data-theme="dark"] .ob-account-box code,
+[data-theme="dark"] .auth-demo-box code { color: var(--text) !important; }
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: var(--surface2); color: var(--text); border-color: var(--border2);
+}
+
+/* ═══════════════ 入口页：账号密码 + 两条演示 ═══════════════ */
+.auth-card-entry { max-width: 460px; padding: 34px 34px 26px; }
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.auth-brand-mark {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+}
+.auth-brand-name { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+
+.auth-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 20px 0 14px; color: var(--text3); font-size: 12px;
+}
+.auth-divider::before,
+.auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.auth-demo-entry {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 12px 14px; margin-bottom: 8px;
+  border: 1px solid var(--border2); border-radius: 12px;
+  background: var(--surface2); cursor: pointer; font-family: inherit;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.auth-demo-entry:hover { border-color: var(--blue); background: var(--surface3); transform: translateY(-1px); }
+.auth-demo-entry:active { transform: translateY(0); }
+.ade-no {
+  flex: none; width: 30px; height: 30px; border-radius: 8px;
+  background: var(--blue-xlight); color: var(--blue);
+  font-size: 12.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.ade-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ade-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.ade-desc { font-size: 11.5px; color: var(--text3); line-height: 1.45; }
+.ade-go { flex: none; font-size: 12px; font-weight: 600; color: var(--blue); }
+
+.auth-demo-note { margin-top: 10px; font-size: 11.5px; color: var(--text3); line-height: 1.6; }
+.auth-demo-note code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: var(--text2);
 }

@@ -23,7 +23,7 @@
 | 2 | `api_v2.register` 复制 demo 档案（`save_profile(user_id, get_profile("default"))`） | 改为发放 `blank_profile()` | 数据治理 |
 | 3 | 两套默认档案不一致：`defaults.py` 23 键 / goal 72.0，PG `default` 行 25 键 / goal 68.1 | 定一个权威来源，三处对齐；加断言防漂移 | 数据治理 |
 | 4 | 应用容器无 HEALTHCHECK（`docker inspect` = NONE） | Dockerfile 加 HEALTHCHECK，重建后 healthy | 可观测性 |
-| 5 | `docs/IMPROVEMENTS_AND_LEARNING.md` 已知局限过期（吊销/Redis 限流/审计持久化已实现） | 按实测重写 | 文档一致性 |
+| 5 | `docs/ENGINEERING_NOTES.md` 已知局限过期（吊销/Redis 限流/审计持久化已实现） | 按实测重写 | 文档一致性 |
 | 6 | MCP 零日志：28 个 `@mcp.tool`，目录内 0 次 logger 调用 | 每次调用一行 `mcp_tool=` | 可观测性 |
 | 7 | LLM 调用无日志（只有失败 exception 与 httpx 原始行） | `llm_call` 一行：model / tokens / 耗时 / 状态 | 可观测性 |
 | 8 | 多 worker 下 RotatingFileHandler 非进程安全 | 进程安全轮转，WEB_CONCURRENCY=3 并发验证 | 可观测性 |
@@ -33,9 +33,9 @@
 
 ## 2. 演示数据保留清单（清理时不可误删）
 
-- `user_profiles` 保留：`default`、`demo_xiaoming`、`demo_xiaohong`、`demo_xiaowang` 四行，外加面试演示脚本用的 `demo_a` / `demo_b` 两个账号及其档案（按 username 解析进清理白名单，不写死 `u_` 开头的随机 id）。
+- `user_profiles` 保留：`default`、`demo_xiaoming`、`demo_xiaohong`、`demo_xiaowang` 四行，外加演示脚本用的 `demo_a` / `demo_b` 两个账号及其档案（按 username 解析进清理白名单，不写死 `u_` 开头的随机 id）。
 - 场景库来自 `backend/demo_scenarios.py`，`GET /api/v1/demos` 返回 `glp1`、`cgm`、`recomp`、`sleep_stress` 四个场景。
-- `demo_users.json` 是三个 demo 档案的种子数据。
+- `scripts/fixtures/demo_users.json` 是三个 demo 档案的种子数据。
 - 清理前必须有可读备份：`backups/pre_cleanup_2026-11-16.sql`（`backups/` 已 gitignore）。
 
 ## 3. 验收判定（每条都要能贴出命令与输出）
@@ -57,5 +57,5 @@
 | 测试隔离 | `tests/**`、`run_tests.py`、`docker-compose.test.yml` | `docs/release/2026-11-16-test-isolation.md` |
 | 数据治理 | `backend/api_v2.py`、`backend/storage/defaults.py`、`backend/profiles/default.json`、`tests/test_registration_blank.py`、`.gitignore`、`backups/` | `docs/release/2026-11-16-data-and-registration.md` |
 | 可观测性 | `Dockerfile`、`docker-compose.yml`、`backend/logging_setup.py`、`backend/request_log.py`、`backend/agent.py`、`backend/mcp_server/**`、`tests/test_mcp_tool_logging.py` | `docs/release/2026-11-16-observability.md` |
-| 文档一致性 | `docs/LOGGING.md`、`docs/IMPROVEMENTS_AND_LEARNING.md`、`docs/README.md`、`README.md` 等 | 正文即证据 |
+| 文档一致性 | `docs/LOGGING.md`、`docs/ENGINEERING_NOTES.md`、`docs/README.md`、`README.md` 等 | 正文即证据 |
 | 终局验收 | 只读 + 报告 | 本页第 3 节，逐条命令与输出 |
