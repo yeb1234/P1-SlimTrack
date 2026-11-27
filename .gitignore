@@ -1,5 +1,42 @@
+# Private interview, portfolio and record-keeping material. Kept locally for
+# preparation, but not part of the published product repository.
+interview/
+archive/
+
 # Database dumps / pre-cleanup backups (large binary-ish SQL, never commit)
 backups/
+
+# Local databases and vector stores. Application data is rebuilt by seeders or
+# lives in PostgreSQL; never commit a local snapshot or embedding index.
+*.sqlite
+*.sqlite3
+*.db
+*.duckdb
+*.mdb
+*.dump
+*.sql.gz
+*.db.gz
+*.faiss
+*.index
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.parquet
+*.h5
+*.hdf5
+*.vec
+chroma/
+chroma_db/
+vector_store/
+vector_db/
+vector_index/
+faiss_index/
+qdrant_storage/
+milvus/
+weaviate/
+pgdata/
+redisdata/
 
 # Runtime data (rebuild via seed_demo.py / frontend actions)
 backend/profiles/*.json
@@ -13,9 +50,11 @@ logs/
 
 # Secrets and local environment
 .env
+.env.shared
 backend/.env
 *.env
 !backend/.env.example
+!.env.shared.example
 
 # Local MCP / IDE configs with absolute paths
 .mcp.json

@@ -5,7 +5,7 @@
 
 保留白名单：
     档案 user_id — default、demo_xiaoming、demo_xiaohong、demo_xiaowang
-    账号 username — demo_a、demo_b（面试演示脚本里的双租户账号，运行时解析成
+    账号 username — demo_a、demo_b（双租户验收脚本里的演示账号，运行时解析成
     实际的 u_ 开头 user_id 并入白名单）
 
 安全约定

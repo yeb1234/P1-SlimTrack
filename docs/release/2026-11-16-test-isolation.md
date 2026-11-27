@@ -196,7 +196,7 @@ run5 总览行原文：
 
 ### 4.4 播种来源改为仓库内权威数据后的全量复跑（run6，干净重建）
 
-播种来源从本机 `backend/profiles/*.json` 切换为仓库内可追踪来源（`DEFAULT_PROFILE` 常量 + 根目录 `demo_users.json`，见 §6.1）；移除测试栈对 `backend/profiles` 的只读挂载，使测试栈形态与真实部署一致。干净重建 → 播种 → 全量复跑。
+播种来源从本机 `backend/profiles/*.json` 切换为仓库内可追踪来源（`DEFAULT_PROFILE` 常量 + 仓库内 `scripts/fixtures/demo_users.json`，见 §6.1）；移除测试栈对 `backend/profiles` 的只读挂载，使测试栈形态与真实部署一致。干净重建 → 播种 → 全量复跑。
 
 run6 总览行原文：
 
@@ -238,13 +238,13 @@ AssertionError: PG default row missing
 | 播种行 | 权威来源（仓库内） | 可选本机覆盖（gitignored，缺失不报错） |
 |---|---|---|
 | `default` | 代码常量 `backend/storage/defaults.py::DEFAULT_PROFILE` | `backend/profiles/default.json`（存在则覆盖，不存在回落常量） |
-| `demo_xiaoming` | 仓库根 `demo_users.json` → `users[].profile` | `backend/profiles/demo_xiaoming.json` |
-| `demo_xiaohong` | 仓库根 `demo_users.json` → `users[].profile` | `backend/profiles/demo_xiaohong.json` |
-| `demo_xiaowang` | 仓库根 `demo_users.json` → `users[].profile` | `backend/profiles/demo_xiaowang.json` |
+| `demo_xiaoming` | 仓库内 `scripts/fixtures/demo_users.json` → `users[].profile` | `backend/profiles/demo_xiaoming.json` |
+| `demo_xiaohong` | 仓库内 `scripts/fixtures/demo_users.json` → `users[].profile` | `backend/profiles/demo_xiaohong.json` |
+| `demo_xiaowang` | 仓库内 `scripts/fixtures/demo_users.json` → `users[].profile` | `backend/profiles/demo_xiaowang.json` |
 | 其余 4 个演示 persona（cgm/glp1/recomp/sleep_stress） | `tests/fixtures/demo_fixture.json` 快照 | — |
 
-> `backend/profiles/*.json` 同时被 `.gitignore` 与 `.dockerignore` 排除，是本机运行时产物，不在仓库里；因此播种**不把它当权威来源**。`demo_users.json` 已用 `git ls-files` 确认被跟踪。
-> 内容核对：三个 demo 的个人字段（姓名/性别/身高/体重/目标体重等）在 `demo_users.json` 与本机 profiles JSON 间一致；差异仅为本机快照补全的空列表与 `created_at/updated_at/max_history` 等元数据键。**以仓库内 `demo_users.json` 为准**。
+> `backend/profiles/*.json` 同时被 `.gitignore` 与 `.dockerignore` 排除，是本机运行时产物，不在仓库里；因此播种**不把它当权威来源**。`scripts/fixtures/demo_users.json` 已用 `git ls-files` 确认被跟踪。
+> 内容核对：三个 demo 的个人字段（姓名/性别/身高/体重/目标体重等）在 `scripts/fixtures/demo_users.json` 与本机 profiles JSON 间一致；差异仅为本机快照补全的空列表与 `created_at/updated_at/max_history` 等元数据键。**以仓库内 `scripts/fixtures/demo_users.json` 为准**。
 
 **两条路径实测**（同一测试栈）：
 
@@ -305,7 +305,7 @@ docker compose -f docker-compose.test.yml exec test-app python run_tests.py
 - `C:\ProjectYeb\P1D\docker-compose.test.yml`（三服务隔离栈；日志挂载 `./logs/test:/app/logs`；不挂载本机 profiles 目录）
 - `C:\ProjectYeb\P1D\tests\fixtures\demo_fixture.json`（快照数据 + `date_basis` 基准说明；绝对日期不供运行时依赖）
 - `C:\ProjectYeb\P1D\tests\fixtures\export_demo.sql`（只读导出辅助查询）
-- `C:\ProjectYeb\P1D\scripts\seed_test_demo.py`（幂等播种；`_rebase_events` 按播种当天回溯重排事件日期；`default` 取自 `DEFAULT_PROFILE` 常量，三个 demo 取自 `demo_users.json`，本机 profiles JSON 仅作可选覆盖）
+- `C:\ProjectYeb\P1D\scripts\seed_test_demo.py`（幂等播种；`_rebase_events` 按播种当天回溯重排事件日期；`default` 取自 `DEFAULT_PROFILE` 常量，三个 demo 取自 `scripts/fixtures/demo_users.json`，本机 profiles JSON 仅作可选覆盖）
 - `C:\ProjectYeb\P1D\docs\release\2026-11-16-test-isolation.md`
 
 修改：

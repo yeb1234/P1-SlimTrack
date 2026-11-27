@@ -14,7 +14,9 @@ from backend.data_store import append_event, write_events, EVENTS_DIR, event_pat
 
 # --- Demo user definitions (loaded from JSON to avoid Windows encoding issues) ---
 
-DEMO_USERS_JSON = os.path.join(os.path.dirname(__file__), "demo_users.json")
+DEMO_USERS_JSON = os.path.join(
+    os.path.dirname(__file__), "scripts", "fixtures", "demo_users.json"
+)
 
 
 def days_ago(n: int) -> str:

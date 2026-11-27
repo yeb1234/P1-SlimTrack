@@ -9,7 +9,7 @@ Profile source convention: the isolated test DB and the business DB share the
 same profile baseline. Authoritative sources are tracked in the repo:
 
 * ``default`` — code constant ``backend.storage.defaults.DEFAULT_PROFILE``.
-* ``demo_xiaoming / demo_xiaohong / demo_xiaowang`` — root ``demo_users.json``.
+* ``demo_xiaoming / demo_xiaohong / demo_xiaowang`` — ``scripts/fixtures/demo_users.json``.
 
 ``backend/profiles/*.json`` is a gitignored local runtime artifact; if present
 it acts only as an optional override. A missing local JSON must fall back to
@@ -30,11 +30,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "demo_fixture.json")
-DEMO_USERS_JSON = os.path.join(ROOT, "demo_users.json")
+DEMO_USERS_JSON = os.path.join(ROOT, "scripts", "fixtures", "demo_users.json")
 PROFILES_DIR = os.path.join(ROOT, "backend", "profiles")
 BUSINESS_TZ = timezone(timedelta(hours=8))
 
-# Demo user ids whose baseline comes from the tracked demo_users.json seed.
+# Demo user ids whose baseline comes from the tracked demo fixture seed.
 DEMO_IDS = ("demo_xiaoming", "demo_xiaohong", "demo_xiaowang")
 
 
