@@ -207,6 +207,8 @@ body {
 .bn-item .bn-icon svg { width: 22px; height: 22px; }
 .bn-item.active { color: var(--blue); background: var(--blue-xlight); }
 .bn-item.active .bn-icon { filter: drop-shadow(0 3px 6px rgba(37,99,235,0.28)); }
+/* 8 个入口在 390 / 320 宽下平均分，不靠横向滚动。 */
+.bottom-nav .bn-item { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; }
 
 /* ═══════════════ LAYOUT ═══════════════ */
 .main { max-width: 1180px; margin: 0 auto; padding: 30px 24px 88px; }
@@ -1237,6 +1239,131 @@ html[data-init-page="report"] #report { display: block; }
 .ade-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ade-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .ade-desc { font-size: 11.5px; color: var(--text3); line-height: 1.45; }
+
+/* ═══════════════ POLISH PASS · 2026-11-30 ═══════════════ */
+
+/* 首屏标题拉开断崖；正文仍保持 14–15px，不做整页放大。 */
+.hero { padding: 34px 36px; }
+.hero-title {
+  font-size: 36px; line-height: 1.14; letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* 深色模式：hero 原来写死浅色渐变，白字落在白底上会不可读。 */
+[data-theme="dark"] .hero {
+  background: linear-gradient(135deg, #152941 0%, #101d2e 55%, #0d1725 100%);
+  border-color: rgba(120, 160, 220, 0.24);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .hero::before {
+  background: radial-gradient(circle at 35% 35%, rgba(91, 155, 255, 0.26), rgba(91, 155, 255, 0) 68%);
+}
+[data-theme="dark"] .hero::after { background: rgba(76, 195, 245, 0.09); }
+[data-theme="dark"] .hero-title { color: var(--text); }
+[data-theme="dark"] .hero-sub { color: var(--text2); }
+[data-theme="dark"] .hero-stat .n { color: #8fc0ff; }
+
+/* 旧页面里还有一批写死的浅色内联背景；深色主题统一收口到 token。 */
+[data-theme="dark"] [style*="background:#eaf3ff"],
+[data-theme="dark"] [style*="background:#eef5ff"],
+[data-theme="dark"] [style*="background:#e9f3ff"],
+[data-theme="dark"] [style*="background:#f2f7ff"],
+[data-theme="dark"] [style*="background:#eef4ff"] {
+  background: var(--blue-xlight) !important;
+}
+[data-theme="dark"] [style*="background:#f8fbff"],
+[data-theme="dark"] [style*="background:#f4f7fb"],
+[data-theme="dark"] [style*="background:#f7fbff"],
+[data-theme="dark"] [style*="background:white"],
+[data-theme="dark"] [style*="background:#fff;"],
+[data-theme="dark"] [style*="background:#ffffff"] {
+  background: var(--surface2) !important;
+}
+[data-theme="dark"] [style*="background:#fff1f1"],
+[data-theme="dark"] [style*="background:#fef2f2"] {
+  background: rgba(248, 113, 113, 0.10) !important;
+}
+[data-theme="dark"] [style*="background:#dbeafe"],
+[data-theme="dark"] [style*="background:#bfdbfe" i] {
+  background: var(--blue-light) !important;
+}
+[data-theme="dark"] [style*="#EEF2FF" i] {
+  background: linear-gradient(135deg, var(--blue-xlight), var(--surface2)) !important;
+}
+[data-theme="dark"] [style*="color:#6e6a86"],
+[data-theme="dark"] [style*="color:#5a7a72"] { color: var(--text3) !important; }
+
+/* 产品分区头原来也是写死浅蓝。 */
+[data-theme="dark"] .section-header.cn,
+[data-theme="dark"] .section-header.au,
+[data-theme="dark"] .section-header.atomy {
+  background: var(--surface2) !important;
+  border-color: var(--border);
+}
+[data-theme="dark"] .bottom-nav {
+  background: rgba(11, 18, 29, 0.94);
+  border-top-color: var(--border);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* 登录/欢迎页的整屏浅色底，在深色偏好下也要跟着暗下来。 */
+[data-theme="dark"] .auth-modal {
+  background:
+    radial-gradient(900px 480px at 12% -10%, #14243c 0%, rgba(20, 36, 60, 0) 60%),
+    linear-gradient(180deg, #0a111c 0%, #0c1420 100%) !important;
+}
+
+/* 横滑区在手机上给一条可发现性提示，避免只看到半张卡。 */
+.scroll-hint { display: none; }
+@media (max-width: 768px) {
+  .hero { padding: 24px 20px; }
+  .hero-title { font-size: 24px; line-height: 1.2; }
+  .score-desc p {
+    display: block; -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+  .scroll-hint {
+    display: block; margin: -2px 2px 8px;
+    font-size: 11px; line-height: 1.4; color: var(--text3);
+    text-align: right; letter-spacing: 0.02em;
+  }
+  .scroll-hint::after { content: " →"; color: var(--blue); }
+}
+
+/* 体重录入：390px 下原来会拆成三行，改成 2×2。 */
+@media (max-width: 480px) {
+  .add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .add-row .form-input { width: 100%; max-width: none !important; }
+  .add-row .btn { width: 100%; }
+}
+
+/* 报告空态补一条“会得到什么”，避免大面积空白只剩两个按钮。 */
+.report-empty-features {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px; max-width: 580px; margin: 30px auto 0;
+  padding-top: 24px; border-top: 1px solid var(--border);
+  text-align: left;
+}
+.report-empty-features b {
+  display: block; margin-bottom: 4px;
+  font-size: 12px; font-weight: 600; color: var(--text2);
+}
+.report-empty-features span { display: block; font-size: 11.5px; line-height: 1.5; color: var(--text3); }
+@media (max-width: 560px) {
+  .report-empty-features { grid-template-columns: 1fr; gap: 9px; margin-top: 24px; padding-top: 20px; }
+  .report-empty-features b { display: inline; margin-right: 6px; }
+  .report-empty-features span { display: inline; }
+  .report-score {
+    flex-direction: column; align-items: flex-start;
+    gap: 14px; padding: 22px 20px;
+  }
+  .score-ring { width: auto; display: flex; align-items: baseline; gap: 10px; text-align: left; }
+  .score-num { font-size: 44px; }
+  .score-label { margin-top: 0; font-size: 12px; }
+  .score-desc { width: 100%; max-width: none; }
+  .score-desc h3 { font-size: 18px; }
+  .score-desc p { font-size: 13px; line-height: 1.6; }
+}
 .ade-go { flex: none; font-size: 12px; font-weight: 600; color: var(--blue); }
 
 .auth-demo-note { margin-top: 10px; font-size: 11.5px; color: var(--text3); line-height: 1.6; }

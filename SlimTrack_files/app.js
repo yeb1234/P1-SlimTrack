@@ -2200,7 +2200,7 @@ function showPage(id, persist = true, animate = null) {
     el.classList.toggle('anim-in', animate && p === id);
   });
   document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active', pages[i] === id));
-  document.querySelectorAll('.bn-item').forEach((b,i) => b.classList.toggle('active', ['dashboard','log','sleep','diet','exercise','profile','report'][i] === id));
+  document.querySelectorAll('.bn-item').forEach((b,i) => b.classList.toggle('active', ['dashboard','log','sleep','diet','exercise','products','profile','report'][i] === id));
   if (id === 'log' && !window.logInited) { initLogChart(); window.logInited = true; }
   if (id === 'sleep' && !window.sleepInited) { initSleepPage(); window.sleepInited = true; }
   if (id === 'diet' && !window.dietInited) { initMacroChart(); window.dietInited = true; }
@@ -3667,7 +3667,11 @@ function applyEnhancedReportToBase(text) {
 
 function revealReportContent() {
   const contentEl = document.getElementById('reportContent');
+  const genArea = document.getElementById('reportGenArea');
   if (contentEl) contentEl.style.display = 'block';
+  // 报告已经出来后，顶部那张“生成报告”空态卡就不再占一整屏；
+  // 需要重新生成时走报告底部的“重新生成报告”。
+  if (genArea) genArea.style.display = 'none';
   requestAnimationFrame(() => {
     if (reportChartInst && typeof reportChartInst.resize === 'function') {
       reportChartInst.resize();
@@ -4100,12 +4104,12 @@ async function generateReport(mode = 'llm') {
 
 /* ─── EXERCISE DETAIL DATA ─── */
 const exDetails = {
-  mon: { title:'周一 · 快走/慢跑有氧', color:'var(--blue)', desc:'适合上班族起步的中等强度有氧，快走、坡走、通勤骑车或轻慢跑都可以，重点是稳定完成。', steps:['热身：快走 5 分钟 + 髋膝踝动态活动','主训练：快走或慢跑 35 分钟，能说话但略喘','可选：跑步机坡走、公园快走、通勤骑车、椭圆机','冷静：慢走 5 分钟 + 小腿和大腿拉伸'], kcal:330, duration:'45 min', hr:'125–140 bpm' },
-  tue: { title:'周二 · 全身力量', color:'var(--accent)', desc:'力量训练不是只为增肌，而是帮助减脂期保住肌肉和基础代谢。健身房和居家弹力带都可执行。', steps:['热身：肩颈、髋部、膝踝激活 5 分钟','深蹲 4×12（居家可做椅子起立）','髋铰链/硬拉 3×10（哑铃、壶铃或弹力带）','跪姿俯卧撑或卧推 4×10','弹力带划船或器械划船 3×12','平板支撑 3×40 秒','组间休息 60–90 秒'], kcal:260, duration:'45 min', hr:'115–135 bpm' },
-  wed: { title:'周三 · 低冲击间歇', color:'var(--amber)', desc:'用低冲击间歇替代硬核跳跃版 HIIT，更适合体重较大或久坐用户。心率上来即可，不追求动作炫。', steps:['热身：原地踏步 + 动态拉伸 5 分钟','第1轮：低冲击开合步 20s × 8组','第2轮：原地高抬腿走 20s × 8组','第3轮：深蹲推举或靠墙登山 20s × 8组','每轮间休息 1 分钟，膝踝不适立刻降级','结束：拉伸 5–8 分钟'], kcal:320, duration:'30 min', hr:'145–165 bpm' },
-  thu: { title:'周四 · 有氧恢复', color:'var(--blue)', desc:'恢复日继续保持活动量，优先选择关节友好的项目，减少“练一天躺两天”的断档。', steps:['方案A：骑行 40 分钟（室内/户外，心率 120–135 bpm）','方案B：游泳 35 分钟（全身性，关节压力小）','方案C：椭圆机或爬楼 30–40 分钟','饭后散步 10–15 分钟也可计入活动量'], kcal:320, duration:'40 min', hr:'120–135 bpm' },
-  fri: { title:'周五 · 上半身力量', color:'var(--accent)', desc:'本周第二次力量训练，重点放在胸背肩和核心，改善体态，也让减重后的线条更好看。', steps:['热身：弹力带肩部热身 5 分钟','哑铃推举/卧推 4×10','高位下拉或弹力带下拉 3×12','坐姿划船或弹力带划船 3×12','侧平举 3×12','二头弯举 + 三头下压 各3×12','卷腹 3×15 + 侧平板支撑 2×30s'], kcal:260, duration:'45 min', hr:'110–135 bpm' },
-  sat: { title:'周六 · 拉伸 + 长步行', color:'var(--sky)', desc:'周末不一定要去健身房，长步行、逛公园、爬缓坡都很适合中国城市生活场景。', steps:['轻松步行 40–60 分钟，累计 6000–9000 步','猫牛式 × 10组（脊柱激活）','下犬式或靠墙小腿拉伸 60 秒','髋部拉伸 60 秒/侧','胸椎旋转 60 秒/侧','睡前可做泡沫轴放松 10 分钟'], kcal:180, duration:'60 min', hr:'90–120 bpm' },
+  mon: { title:'周一 · 快走/慢跑有氧', color:'var(--blue)', desc:'适合上班族起步的中等强度有氧，快走、坡走、通勤骑车或轻慢跑都可以，重点是稳定完成。', steps:['热身：快走 5 分钟 + 髋膝踝动态活动','主训练：快走或慢跑 35 分钟，能说话但略喘','可选：跑步机坡走、公园快走、通勤骑车、椭圆机','冷静：慢走 5 分钟 + 小腿和大腿拉伸'], kcal:350, duration:'45 min', hr:'125–140 bpm' },
+  tue: { title:'周二 · 全身力量', color:'var(--accent)', desc:'力量训练不是只为增肌，而是帮助减脂期保住肌肉和基础代谢。健身房和居家弹力带都可执行。', steps:['热身：肩颈、髋部、膝踝激活 5 分钟','深蹲 4×12（居家可做椅子起立）','髋铰链/硬拉 3×10（哑铃、壶铃或弹力带）','跪姿俯卧撑或卧推 4×10','弹力带划船或器械划船 3×12','平板支撑 3×40 秒','组间休息 60–90 秒'], kcal:280, duration:'45 min', hr:'115–135 bpm' },
+  wed: { title:'周三 · 低冲击间歇', color:'var(--amber)', desc:'用低冲击间歇替代硬核跳跃版 HIIT，更适合体重较大或久坐用户。心率上来即可，不追求动作炫。', steps:['热身：原地踏步 + 动态拉伸 5 分钟','第1轮：低冲击开合步 20s × 8组','第2轮：原地高抬腿走 20s × 8组','第3轮：深蹲推举或靠墙登山 20s × 8组','每轮间休息 1 分钟，膝踝不适立刻降级','结束：拉伸 5–8 分钟'], kcal:400, duration:'30 min', hr:'145–165 bpm' },
+  thu: { title:'周四 · 有氧恢复', color:'var(--blue)', desc:'恢复日继续保持活动量，优先选择关节友好的项目，减少“练一天躺两天”的断档。', steps:['方案A：骑行 40 分钟（室内/户外，心率 120–135 bpm）','方案B：游泳 35 分钟（全身性，关节压力小）','方案C：椭圆机或爬楼 30–40 分钟','饭后散步 10–15 分钟也可计入活动量'], kcal:350, duration:'40 min', hr:'120–135 bpm' },
+  fri: { title:'周五 · 上半身力量', color:'var(--accent)', desc:'本周第二次力量训练，重点放在胸背肩和核心，改善体态，也让减重后的线条更好看。', steps:['热身：弹力带肩部热身 5 分钟','哑铃推举/卧推 4×10','高位下拉或弹力带下拉 3×12','坐姿划船或弹力带划船 3×12','侧平举 3×12','二头弯举 + 三头下压 各3×12','卷腹 3×15 + 侧平板支撑 2×30s'], kcal:280, duration:'45 min', hr:'110–135 bpm' },
+  sat: { title:'周六 · 拉伸 + 长步行', color:'var(--sky)', desc:'周末不一定要去健身房，长步行、逛公园、爬缓坡都很适合中国城市生活场景。', steps:['轻松步行 40–60 分钟，累计 6000–9000 步','猫牛式 × 10组（脊柱激活）','下犬式或靠墙小腿拉伸 60 秒','髋部拉伸 60 秒/侧','胸椎旋转 60 秒/侧','睡前可做泡沫轴放松 10 分钟'], kcal:120, duration:'60 min', hr:'90–120 bpm' },
   sun: { title:'周日 · 休息日', color:'var(--text3)', desc:'休息日的目标是恢复和准备，而不是完全不动。轻松散步、补水和睡眠会影响下一周执行质量。', steps:['保证 7–8 小时睡眠，尽量固定入睡时间','轻松散步 20–30 分钟','按口渴和运动量补水，基础 1500–1700ml，运动日可更高','整理下周食材：鸡蛋、豆腐、鸡胸、蔬菜、粗粮','可做简单拉伸或泡沫轴 10 分钟'], kcal:80, duration:'散步', hr:'自然' },
 };
 function showExDetail(day, el) {

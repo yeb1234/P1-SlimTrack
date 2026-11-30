@@ -35,7 +35,7 @@
 <!-- 本地 Chart.js：之前先拉 CDN 再 document.write 兜底，国内网络下 CDN 不通会
      把首屏卡到超时，而本地副本一直就在仓库里。defer 同时解决解析阻塞。 -->
 <script src="./SlimTrack_files/chart.umd.js" defer></script>
-<link rel="stylesheet" href="./SlimTrack_files/app.css?v=507b8ffe">
+<link rel="stylesheet" href="./SlimTrack_files/app.css?v=polish6">
 <style>
   .nav-auth-btn{background:#eff4fb;color:#1f2937;border:none;border-radius:8px;
     padding:7px 14px;font-size:13px;font-weight:500;cursor:pointer;margin-right:10px;
@@ -394,6 +394,7 @@
   <button class="bn-item" onclick="showPage(&#39;sleep&#39;)"><span class="bn-icon"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg></span>睡眠</button>
   <button class="bn-item" onclick="showPage(&#39;diet&#39;)"><span class="bn-icon"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,104h-8.37a88,88,0,0,0-175.26,0H32a8,8,0,0,0-8,8,104.35,104.35,0,0,0,56,92.28V208a16,16,0,0,0,16,16h64a16,16,0,0,0,16-16v-3.72A104.35,104.35,0,0,0,232,112,8,8,0,0,0-8-8Zm-24.46,0H148.12a71.84,71.84,0,0,1,41.27-29.57A71.45,71.45,0,0,1,199.54,104ZM173.48,56.23q2.75,2.25,5.27,4.75a87.92,87.92,0,0,0-49.15,43H100.1A72.26,72.26,0,0,1,168,56C169.83,56,171.66,56.09,173.48,56.23ZM128,40a71.87,71.87,0,0,1,19,2.57A88.36,88.36,0,0,0,83.33,104H56.46A72.08,72.08,0,0,1,128,40Zm36.66,152A8,8,0,0,0,160,199.3V208H96v-8.7A8,8,0,0,0,91.34,192a88.29,88.29,0,0,1-51-72H215.63A88.29,88.29,0,0,1,164.66,192Z"/></svg></span>饮食</button>
   <button class="bn-item" onclick="showPage(&#39;exercise&#39;)"><span class="bn-icon"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M152,88a32,32,0,1,0-32-32A32,32,0,0,0,152,88Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,152,40Zm67.31,100.68c-.61.28-7.49,3.28-19.67,3.28-13.85,0-34.55-3.88-60.69-20a169.31,169.31,0,0,1-15.41,32.34,104.29,104.29,0,0,1,31.31,15.81C173.92,186.65,184,207.35,184,232a8,8,0,0,1-16,0c0-41.7-34.69-56.71-54.14-61.85-.55.7-1.12,1.41-1.69,2.1-19.64,23.8-44.25,36.18-71.63,36.18A92.29,92.29,0,0,1,31.2,208,8,8,0,0,1,32.8,192c25.92,2.58,48.47-7.49,67-30,12.49-15.14,21-33.61,25.25-47C86.13,92.35,61.27,111.63,61,111.84A8,8,0,1,1,51,99.36c1.5-1.2,37.22-29,89.51,6.57,45.47,30.91,71.93,20.31,72.18,20.19a8,8,0,1,1,6.63,14.56Z"/></svg></span>运动</button>
+  <button class="bn-item" onclick="showPage(&#39;products&#39;)"><span class="bn-icon"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM176,88a48,48,0,0,1-96,0,8,8,0,0,1,16,0,32,32,0,0,0,64,0,8,8,0,0,1,16,0Z"/></svg></span>产品</button>
   <button class="bn-item" onclick="showPage(&#39;profile&#39;)"><span class="bn-icon"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg></span>档案</button>
   <button class="bn-item" onclick="showPage(&#39;report&#39;)"><span class="bn-icon"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg></span>报告</button>
 </div>
@@ -403,7 +404,7 @@
 (function () {
   var page = document.documentElement.getAttribute('data-init-page') || 'dashboard';
   var navPages = ['dashboard','profile','log','sleep','diet','exercise','products','report'];
-  var bnPages = ['dashboard','log','sleep','diet','exercise','profile','report'];
+  var bnPages = ['dashboard','log','sleep','diet','exercise','products','profile','report'];
   document.querySelectorAll('.nav-btn').forEach(function (b, i) {
     b.classList.toggle('active', navPages[i] === page);
   });
@@ -878,6 +879,7 @@
       <button class="day-tab" onclick="switchDay(5,this)" style="color:var(--amber);">周六</button>
       <button class="day-tab" onclick="switchDay(6,this)">周日</button>
     </div>
+    <div class="scroll-hint">左右滑动查看 7 天</div>
     <div id="mealPlanContainer">
     <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;">周一 · 中式高蛋白启动日</div>
     <div class="meal-plan-grid">
@@ -888,15 +890,15 @@
     <div style="font-size:12px;color:var(--text2);line-height:2;">• 无糖豆浆 300ml<br>• 水煮蛋 2个（蛋白质约13g）<br>• 玉米/红薯 150g（二选一）<br>• 无糖酸奶 100g<br>• 黄瓜或小番茄 1份</div>
   </div>
       <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);">
-    <div style="font-size:11px;font-weight:600;color:#6e6a86;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">☀️ 午餐</div>
+    <div style="font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">☀️ 午餐</div>
     <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px;">食堂鸡腿杂粮定食</div>
-    <div style="font-size:12px;color:#6e6a86;font-weight:600;margin-bottom:10px;">590 kcal</div>
+    <div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:10px;">590 kcal</div>
     <div style="font-size:12px;color:var(--text2);line-height:2;">• 杂粮饭/半份米饭 120g<br>• 去皮鸡腿或鸡胸 150g<br>• 清炒绿叶菜 250g（少油）<br>• 番茄蛋花汤 1碗<br>• 酱汁另放，少喝汤底</div>
   </div>
       <div style="padding:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);">
-    <div style="font-size:11px;font-weight:600;color:#5a7a72;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">🌙 晚餐</div>
+    <div style="font-size:11px;font-weight:600;color:var(--teal);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">🌙 晚餐</div>
     <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px;">清蒸鱼豆腐晚餐</div>
-    <div style="font-size:12px;color:#5a7a72;font-weight:600;margin-bottom:10px;">450 kcal</div>
+    <div style="font-size:12px;color:var(--teal);font-weight:600;margin-bottom:10px;">450 kcal</div>
     <div style="font-size:12px;color:var(--text2);line-height:2;">• 清蒸鱼 150g（少酱油）<br>• 嫩豆腐 150g<br>• 蒜蓉娃娃菜/菠菜 250g<br>• 紫薯 80g 或玉米半根<br>• 晚餐建议 17:00-19:00 完成</div>
   </div>
     </div>
@@ -1058,12 +1060,13 @@
         <div class="day-cal-kcal">-80</div>
       </div>
     </div>
+    <div class="scroll-hint">左右滑动查看 7 天</div>
     <!-- Detail panel -->
     <div id="exDetailPanel" style="margin-top:12px;padding:16px;background:var(--surface2);border-radius:var(--radius);">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
         <div style="font-size:15px;font-weight:600;color:var(--blue);">周一 · 快走/慢跑有氧</div>
         <span style="padding:3px 10px;border-radius:3px;font-size:11px;font-weight:600;background:var(--blue)18;color:var(--blue);">45 min</span>
-        <span style="padding:3px 10px;border-radius:3px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--text2);">约 330 kcal</span>
+        <span style="padding:3px 10px;border-radius:3px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--text2);">约 350 kcal</span>
         <span style="padding:3px 10px;border-radius:3px;font-size:11px;background:var(--surface2);color:var(--text2);">心率 125–140 bpm</span>
       </div>
       <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:12px;">适合上班族起步的中等强度有氧，快走、坡走、通勤骑车或轻慢跑都可以，重点是稳定完成。</div>
@@ -1574,6 +1577,11 @@
     </div>
     <div id="reportGenStatus" style="font-size:12px;color:var(--text3);margin-top:14px;">当前展示专属报告</div>
     <div id="reportQueueStatus" class="report-queue-line" aria-live="polite">正在读取报告队列…</div>
+    <div class="report-empty-features">
+      <div><b>趋势</b><span>体重与 BMI 变化</span></div>
+      <div><b>营养</b><span>热量与宏量结构</span></div>
+      <div><b>行动</b><span>下月可执行建议</span></div>
+    </div>
   </div>
 
   <div id="reportContent" style="display:none;">
@@ -1857,5 +1865,5 @@
 
 <div class="toast" id="toastEl"></div>
 
-<script src="./SlimTrack_files/app.js?v=report3" defer></script>
+<script src="./SlimTrack_files/app.js?v=polish5" defer></script>
 </body></html>
