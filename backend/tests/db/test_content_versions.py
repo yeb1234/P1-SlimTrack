@@ -31,8 +31,8 @@ ADMIN_DSN = os.getenv("DATABASE_ADMIN_URL", "")
 APP_DSN = os.getenv("DATABASE_URL", "")
 
 
-def check(name, condition):
-    print(("PASS " if condition else "FAIL ") + name)
+def check(name, condition, extra=""):
+    print(("PASS " if condition else "FAIL ") + name + (f" {extra}" if not condition and extra else ""))
     if not condition:
         raise AssertionError(name)
 
