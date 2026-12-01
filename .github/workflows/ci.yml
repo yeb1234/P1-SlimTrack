@@ -37,6 +37,7 @@ jobs:
       DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/slimtrack
       DATABASE_URL: postgresql://slimtrack_app:slimtrack_app_pw@localhost:5432/slimtrack
       REDIS_URL: redis://localhost:6379/0
+      SLIMTRACK_BASE_URL: http://127.0.0.1:8001
       JWT_SECRET: ci-only-secret-not-for-production
       # LLM key intentionally absent: the LLM suites are skipped in CI.
       LLM_API_KEY: ""
