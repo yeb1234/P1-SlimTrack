@@ -11,9 +11,9 @@
 ### 1.1 备份落盘
 
 - 方式：容器内 `pg_dump -U slimtrack -d slimtrack --format=plain` 导出到容器 `/tmp`，再 `docker cp` 到宿主机；未使用 PowerShell `>` 管道重定向。
-- 路径：`C:\ProjectYeb\P1D\backups\pre_cleanup_2026-11-16.sql`
+- 路径：`C:\FinalProjectYeb\P1FSlimTrack\archive\backups\pre_cleanup_2026-11-16.sql`
 - 大小：**6,735,514 字节（≈6.42 MiB）**，12,222 行，UTF-8 无 BOM。
-- `backups/` 已加入 `.gitignore`，大备份不进 git。
+- `archive/backups/` 已加入 `.gitignore`，大备份不进 git。
 
 ### 1.2 可读性验证（文件内 grep 计数）
 
@@ -275,8 +275,8 @@ save_profile(user_id, blank_profile())
 | `backend/profiles/default.json` | 按常量重新生成（gitignored 运行时产物） |
 | `scripts/cleanup_test_data_2026-11-16.py` | 白名单 / dry-run / 事务 / 幂等清理脚本（新增） |
 | `tests/test_registration_blank.py` | 注册空白档案 + 默认档案防漂移测试（新增） |
-| `.gitignore` | 新增 `backups/` |
-| `backups/pre_cleanup_2026-11-16.sql` | 清理前备份（gitignored） |
+| `.gitignore` | 新增 `archive/backups/` |
+| `archive/backups/pre_cleanup_2026-11-16.sql` | 清理前备份（gitignored） |
 | `docs/release/2026-11-16-data-and-registration.md` | 本文档 |
 
 ## 9. 待验收复核点 / 遗留
@@ -285,5 +285,6 @@ save_profile(user_id, blank_profile())
 2. **匿名视图空态**：PG `default` 行的旧演示对话历史在对齐时清空；v1 匿名视图在显式加载 demo 场景前显示骨架空态，符合「重置即空白、演示靠场景加载」的口径。
 3. **Redis 缓存未主动清**：已删租户的缓存键未刷库，按 TTL 自然失效；未动 Redis 容器。
 4. **测试栈首跑**：隔离栈（5434 / 6382 / 8002）就绪后随 `run_tests.py` 复跑本测试；「空库插入基准行」的播种分支尚未在空库上实跑过一次，首跑时留意断言 B。
-5. **备份含测试期个人化数据**：`backups/` 已入 gitignore，勿提交；如需长期留存请另行加密归档。
+5. **备份含测试期个人化数据**：`archive/backups/` 已入 gitignore，勿提交；如需长期留存请另行加密归档。
 6. 未触碰并行分线文件；工作区中不属于本线的改动（Dockerfile、`backend/agent.py`、日志、`mcp_server/*`、`run_tests.py`、其它 `tests/`、`docker-compose.test.yml` 等）保持原样，未回滚、未 checkout。
+

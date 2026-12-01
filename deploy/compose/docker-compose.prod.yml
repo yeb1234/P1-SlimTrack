@@ -14,8 +14,8 @@ services:
       - "11101:80"
       - "11151:443"
     volumes:
-      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      # - ./gateway/certs:/etc/nginx/certs:ro   # TLS certs when terminating at Nginx
+      - ./nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      # - ./nginx/certs:/etc/nginx/certs:ro   # TLS certs when terminating at Nginx
     depends_on:
       - slimtrack-mcp
     restart: unless-stopped

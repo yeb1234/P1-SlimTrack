@@ -46,7 +46,7 @@ demo 为调试方便曾把数据端口也发布到宿主；当前默认已收回
 
 ### 2.5 数据卷、备份与连接串
 
-- **现状（compose 本地卷）**：PG 数据卷 `slimtrack_mcp_pgdata`；营养 / 睡眠附件卷 `slimtrack_mcp_nutrition`、`slimtrack_mcp_sleep`；日志挂载 `./logs`；手工 SQL 备份落在 `backups/`（已 gitignore）。
+- **现状（compose 本地卷）**：PG 数据卷 `slimtrack_mcp_pgdata`；营养 / 睡眠附件卷 `slimtrack_mcp_nutrition`、`slimtrack_mcp_sleep`；日志挂载 `./logs`；手工 SQL 备份落在 `archive/backups/`（已 gitignore）。
 - **未来云版本设想**：PG / Redis 切云托管实例，附件上传 COS，库做主从 / 只读副本与 PITR 备份；连接串通过环境变量或凭据管理注入，不写进代码：
 
   ```bash
@@ -84,3 +84,4 @@ demo 为调试方便曾把数据端口也发布到宿主；当前默认已收回
 - 未创建或修改任何安全组、CLB、监听器、DNS 解析、证书或云数据库 / Redis 实例。
 - 未申请或配置任何云凭据、API 密钥到云端。
 - 未对现有腾讯云（或其它云）资源做读以外的操作；本文所有云产品描述均为未来方案设想。
+

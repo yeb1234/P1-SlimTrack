@@ -36,7 +36,7 @@
 - `user_profiles` 保留：`default`、`demo_xiaoming`、`demo_xiaohong`、`demo_xiaowang` 四行，外加演示脚本用的 `demo_a` / `demo_b` 两个账号及其档案（按 username 解析进清理白名单，不写死 `u_` 开头的随机 id）。
 - 场景库来自 `backend/demo_scenarios.py`，`GET /api/v1/demos` 返回 `glp1`、`cgm`、`recomp`、`sleep_stress` 四个场景。
 - `scripts/fixtures/demo_users.json` 是三个 demo 档案的种子数据。
-- 清理前必须有可读备份：`backups/pre_cleanup_2026-11-16.sql`（`backups/` 已 gitignore）。
+- 清理前必须有可读备份：`archive/backups/pre_cleanup_2026-11-16.sql`（`archive/backups/` 已 gitignore）。
 
 ## 3. 验收判定（每条都要能贴出命令与输出）
 
@@ -55,7 +55,8 @@
 | 分线 | 文件域 | 证据文档 |
 |---|---|---|
 | 测试隔离 | `tests/**`、`run_tests.py`、`docker-compose.test.yml` | `docs/release/2026-11-16-test-isolation.md` |
-| 数据治理 | `backend/api_v2.py`、`backend/storage/defaults.py`、`backend/profiles/default.json`、`tests/test_registration_blank.py`、`.gitignore`、`backups/` | `docs/release/2026-11-16-data-and-registration.md` |
+| 数据治理 | `backend/api_v2.py`、`backend/storage/defaults.py`、`backend/profiles/default.json`、`tests/test_registration_blank.py`、`.gitignore`、`archive/backups/` | `docs/release/2026-11-16-data-and-registration.md` |
 | 可观测性 | `Dockerfile`、`docker-compose.yml`、`backend/logging_setup.py`、`backend/request_log.py`、`backend/agent.py`、`backend/mcp_server/**`、`tests/test_mcp_tool_logging.py` | `docs/release/2026-11-16-observability.md` |
 | 文档一致性 | `docs/LOGGING.md`、`docs/ENGINEERING_NOTES.md`、`docs/README.md`、`README.md` 等 | 正文即证据 |
 | 终局验收 | 只读 + 报告 | 本页第 3 节，逐条命令与输出 |
+
