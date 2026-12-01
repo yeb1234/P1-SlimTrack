@@ -49,42 +49,13 @@ from .config import (
     REPORT_RETRY_MAX_SECONDS,
     REPORT_SYNC_WAIT_SECONDS,
 )
+from .content_store import get_prompt
 from .disclaimer import append_report_disclaimer
 from .logging_setup import request_id_var
 from .quotas import llm_quota
 
 logger = logging.getLogger("slimtrack.report")
 
-
-# ── Prompts (kept here so the v1 and v2 endpoints share one implementation) ──
-REPORT_PROMPT = """请基于下面的真实数据，写一份可以直接给用户看的中文健康评估。
-
-写作要求（按重要性排序）：
-1. 开头一句话说清"当前最主要的问题是什么"，不要铺垫，不要寒暄。
-2. 每个判断都要带数字。不要写"蛋白质偏低"，要写"蛋白质 62g，目标 122g，只有一半"。
-3. 区分"数据显示"与"我的推断"，推断要写明依据。
-4. 动作要具体到量、频次、时间点，不要写"注意饮食""适当运动"。
-5. 某项数据不足时直接说明，并给出"先记录 N 天"的建议，不要编造。
-6. 禁止这些过时或有害建议：少食多餐、只做有氧、断碳水、每天称重、空腹有氧、
-   用代餐替代所有正餐、靠出汗降体重。
-7. 出现用药、摄入低于 1200kcal、胸闷气短晕厥等情况时，明确建议就医。
-
-结构（严格使用这些二级标题，不要加表格，不要分隔线）：
-## 一句话结论
-## 数据质量
-## 主要发现
-## 下一步（3 个动作）
-## 需要留意
-"""
-
-REPORT_PROMPT_BRIEF = """基于下面的真实数据，用中文写一份简短健康评估（不超过 200 字）。
-
-要求：先一句话结论；再列 2 条带数字的发现；最后 2 条可执行动作（含具体量）。
-结构用这些二级标题：
-## 一句话结论
-## 主要发现
-## 下一步（2 个动作）
-"""
 
 MAX_CONTEXT_CHARS = 12000
 MAX_BASE_REPORT_CHARS = 12000
@@ -624,7 +595,9 @@ def generate_report(
             f"[服务端数据]\n{server_context}"
         )
 
-    task = REPORT_PROMPT if detailed else REPORT_PROMPT_BRIEF
+    task = get_prompt("report.detailed" if detailed else "report.brief")
+    if not task:
+        raise ReportError("报告提示词未配置，请先同步 content/prompts")
     prompt = f"[用户当前数据]\n{context_block}\n\n[报告任务]\n{task}"
     if base_report:
         prompt = f"{prompt}\n\n[普通报告基底]\n{base_report[:MAX_BASE_REPORT_CHARS]}"

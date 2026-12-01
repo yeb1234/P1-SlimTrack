@@ -173,6 +173,7 @@ docker compose -f docker-compose.test.yml down -v
 ```text
 SlimTrack.html             单页前端入口
 SlimTrack_files/           前端样式、脚本与本地 Chart.js
+content/                   可版本化提示词、对话话术与固定文案
 backend/
   main.py                  FastAPI 入口与路由注册
   agent.py                 健康助手与报告逻辑

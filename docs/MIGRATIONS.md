@@ -27,6 +27,7 @@ backend/
     versions/
       0001_baseline.py     # 引入前的 schema，原样冻结
       0002_audit_action.py # 第一个真实变更
+      0003_content_versions.py # 提示词/话术版本表
   migrations.py            # 启动时执行入口（advisory lock + 重试）
 ```
 
@@ -78,6 +79,18 @@ docker exec slimtrack-mcp alembic -c backend/alembic.ini history
 ```bash
 docker exec slimtrack-mcp alembic -c backend/alembic.ini downgrade -1
 ```
+
+## 提示词/话术版本
+
+`0003_content_versions` 建了全局的 `content_versions` 表。提示词不再只存在于
+Python 字符串里，文件在 `content/prompts/`，数据库保存每个版本的不可变副本：
+
+- `kind + content_key + version` 唯一；
+- 同一 key 只能有一个 `active`（部分唯一索引）；
+- 应用只读 active，发布/回滚用 `python scripts/contentctl.py`；
+- 文件是审阅源，数据库是运行时源；数据库不可用时回退到文件。
+
+完整操作见 `content/README.md`。
 
 ## 编码：ini 必须是纯 ASCII
 

@@ -44,6 +44,7 @@ SUITES = [
     ("多租户隔离与配额", "tests/test_multi_tenant.py", True, False, 300),
     ("管理端租户操作", "tests/test_admin.py", True, False, 300),
     ("数据库迁移状态", "tests/test_migrations.py", False, False, 120),
+    ("提示词版本管理", "tests/test_content_versions.py", False, False, 120),
     ("请求日志", "tests/test_logging.py", False, False, 180),
     ("Langfuse 追踪契约", "tests/test_tracing.py", False, False, 180),
     ("v2 鉴权隔离", "tests/test_v2_auth.py", False, False, 120),

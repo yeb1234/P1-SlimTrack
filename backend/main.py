@@ -70,6 +70,11 @@ async def lifespan(_app):
     try:
         from backend.storage import get_storage
         get_storage()
+        # First boot after the content_versions migration: seed the reviewed
+        # files as v1 so the database and repository agree. Never overwrites an
+        # already active prompt.
+        from backend.content_store import bootstrap
+        bootstrap()
     except Exception as exc:          # never block startup on this
         print(f"[startup] storage warmup failed: {exc}")
 
@@ -544,7 +549,11 @@ def exercise_advice(req: ExerciseRequest):
     require_llm_quota(req.user_id)
     agent = get_agent(req.user_id)
     
-    prompt = "请按我的身体数据和运动喜好，排一份这周能照着做的运动计划。写清楚每天做什么、做多久、强度大概多少，以及哪些情况要先停。别写泛泛的“适量运动”。"
+    from backend.content_store import get_prompt
+
+    prompt = get_prompt("exercise.advice")
+    if not prompt:
+        raise HTTPException(status_code=503, detail="运动提示词未配置")
 
     result = agent.chat(prompt, detailed=True, trace_route="exercise-advice")
     reply = (result.get("reply") or "").strip()

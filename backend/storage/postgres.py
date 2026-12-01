@@ -46,6 +46,9 @@ GRANT USAGE ON SCHEMA public TO {role};
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     user_profiles, health_events, app_users, nutrition_logs, sleep_logs,
     conversation_messages, tenant_audit TO {role};
+-- Prompts/copy are global configuration: the app only reads the active row;
+-- contentctl (admin DSN) owns inserts, publishing and rollbacks.
+GRANT SELECT ON content_versions TO {role};
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {role};
 -- tenant_audit.id is BIGSERIAL: the app role needs the sequence or inserts fail
 GRANT USAGE, SELECT ON SEQUENCE tenant_audit_id_seq TO {role};

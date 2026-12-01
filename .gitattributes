@@ -1,0 +1,3 @@
+# Content files are checksummed and stored verbatim in PostgreSQL. Force LF so
+# a Windows checkout does not produce a different checksum than the container.
+content/** text eol=lf
