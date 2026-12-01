@@ -10,6 +10,7 @@ cannot silently undo it:
 import os
 import statistics
 import time
+import urllib.error
 import urllib.request
 
 BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
@@ -26,10 +27,15 @@ def check(name, cond, extra=""):
 
 def fetch(path, method="GET", headers=None):
     req = urllib.request.Request(BASE + path, method=method, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        # Return the HTTPMessage itself, not dict(...): a plain dict is
-        # case-sensitive and "Content-Encoding" would never match "content-encoding".
-        return r.status, r.headers, (r.read() if method != "HEAD" else b"")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            # Return the HTTPMessage itself, not dict(...): a plain dict is
+            # case-sensitive and "Content-Encoding" would never match "content-encoding".
+            return r.status, r.headers, (r.read() if method != "HEAD" else b"")
+    except urllib.error.HTTPError as exc:
+        # 404 is a valid answer for optional pages such as /interview; return
+        # the status instead of turning it into an uncaught exception.
+        return exc.code, exc.headers, (exc.read() if method != "HEAD" else b"")
 
 
 def test_compression():
