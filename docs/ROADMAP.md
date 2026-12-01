@@ -50,7 +50,7 @@ SlimTrack 1.3.0 已经具备“单健康助手 + 结构化健康数据底座”�
 后端结构化数据模块已上线：
 
 ```text
-backend/data_store.py
+backend/db/data_store.py
 ```
 
 API 前缀：

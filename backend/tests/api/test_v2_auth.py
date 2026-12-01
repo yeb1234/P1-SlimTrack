@@ -1,7 +1,7 @@
 """End-to-end tests for v2 multi-tenant auth & isolation.
 
-Run: python -m pytest tests/test_v2_auth.py -q
-Or:  python tests/test_v2_auth.py
+Run: python -m pytest backend/tests/api/test_v2_auth.py -q
+Or:  python backend/tests/api/test_v2_auth.py
 """
 
 import os

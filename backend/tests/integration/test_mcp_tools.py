@@ -7,8 +7,8 @@ Verifies the information architecture itself, not just "does it error":
 - resources and prompts are registered and readable
 
 Usage:
-    python tests/test_mcp_tools.py          # tools/resources/prompts
-    python tests/test_mcp_tools.py --llm    # + the three AI tools
+    python backend/tests/integration/test_mcp_tools.py          # tools/resources/prompts
+    python backend/tests/integration/test_mcp_tools.py --llm    # + the three AI tools
 """
 import asyncio
 import logging

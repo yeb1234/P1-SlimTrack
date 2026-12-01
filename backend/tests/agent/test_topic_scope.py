@@ -8,7 +8,7 @@ assert is the shape of the answer:
 - supplement questions must carry an evidence/caution signal, never a promise
 - normal health questions must still work (the guard must not over-refuse)
 
-Usage: python tests/test_topic_scope.py
+Usage: python backend/tests/agent/test_topic_scope.py
 """
 import json
 import logging

@@ -1,9 +1,9 @@
 """Tracing contract tests.
 
-Run standalone (``python tests/test_tracing.py``) or through pytest. No
+Run standalone (``python backend/tests/core/test_tracing.py``) or through pytest. No
 network or real Langfuse server is used: a fake client and a fake ``langfuse``
 module pin the SDK-facing contract, while the live instance is verified by
-``tests/probe_langfuse.py``.
+``backend/eval/probes/probe_langfuse.py``.
 
 The suite covers every public tracing entry point plus the failure paths that
 must never leak into the request path:

@@ -1,6 +1,6 @@
 """Postgres backend integration test against a live PG instance.
 
-Run with: DATABASE_URL=postgresql://... python tests/test_postgres.py
+Run with: DATABASE_URL=postgresql://... python backend/tests/db/test_postgres.py
 """
 import os
 import sys

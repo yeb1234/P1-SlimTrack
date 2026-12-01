@@ -15,8 +15,8 @@ comparing. Against a populated business DB the existing row is compared
 as-is and never overwritten.
 
 Run:
-    SLIMTRACK_BASE_URL=http://127.0.0.1:12401 python tests/test_registration_blank.py
-    python -m pytest tests/test_registration_blank.py -q
+    SLIMTRACK_BASE_URL=http://127.0.0.1:12401 python backend/tests/db/test_registration_blank.py
+    python -m pytest backend/tests/db/test_registration_blank.py -q
 """
 import json
 import os

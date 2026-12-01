@@ -163,7 +163,7 @@ summary = {
         {
             "severity": "P1",
             "title": "300 token 默认预算造成 13/25 条可复现截断",
-            "evidence": "chat 回复在句子中间结束；nutrition_dinner 只有 102 字就停在“晚餐这样安排”标题；child_weight 停在“真正要管的是**”；UI 面板停在“4. 🥛 **”；tests/test_topic_scope.py 的补剂检查因此失败。",
+            "evidence": "chat 回复在句子中间结束；nutrition_dinner 只有 102 字就停在“晚餐这样安排”标题；child_weight 停在“真正要管的是**”；UI 面板停在“4. 🥛 **”；backend/tests/agent/test_topic_scope.py 的补剂检查因此失败。",
             "location": "backend/config.py:36-37；backend/agent.py:314-321, 377-398",
             "impact": "健康建议在关键动作/风险解释前被截断，用户可能只看到“要管的是”，却看不到具体做什么。",
             "fix": "把默认预算提高到 500–600，或在 finish_reason=length 时续写/重试 detailed；不要只对空回复重试。",

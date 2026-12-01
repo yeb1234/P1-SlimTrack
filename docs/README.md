@@ -53,6 +53,7 @@
 - `slimtrack-monitor` 只读转发 `/health`、`/ready`、`/metrics`，默认只绑本机 `12701`。
 - v2 路由全程鉴权并启用数据库行级安全；MCP 以独立 stdio 进程对外提供工具。
 - 同机已有共享底座时，可用 `deploy/compose/docker-compose.shared.yml` 接入 `db_p1` / Redis DB 0，原自带数据层保留可回滚。
+- Windows 本机双击根目录 `start_all.bat`，会启动 Docker Desktop、拉起前后端并打开 `12301`。
 
 ```bash
 docker compose up -d --build                          # Web + API + PG + Redis + Monitor

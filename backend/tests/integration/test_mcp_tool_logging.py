@@ -15,8 +15,8 @@ empty lines there are reported as SKIP, not FAIL, because this process only
 captures its own in-process records.
 
 Usage:
-    python tests/test_mcp_tool_logging.py
-    SLIMTRACK_BASE_URL=http://127.0.0.1:12401 python tests/test_mcp_tool_logging.py
+    python backend/tests/integration/test_mcp_tool_logging.py
+    SLIMTRACK_BASE_URL=http://127.0.0.1:12401 python backend/tests/integration/test_mcp_tool_logging.py
 """
 
 import asyncio
