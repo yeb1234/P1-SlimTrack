@@ -61,7 +61,7 @@ def generate_health_report(detailed: bool = True, days: int = 7,
     if base_report:
         payload["base_report"] = base_report
 
-    data = service.client().post("/ai-health-report", payload, timeout=AI_TIMEOUT)
+    data = service.client(uid).post("/ai-health-report", payload, timeout=AI_TIMEOUT)
     report = (data.get("report") or "").strip()
     if not data.get("success") or not report:
         raise RuntimeError("报告生成失败：模型返回为空，请稍后重试")
@@ -87,7 +87,7 @@ def get_exercise_plan(user_id: str = "") -> AIResult:
         user_id: 租户 ID
     """
     uid = resolve_user_id(user_id)
-    data = service.client().post("/exercise-advice", {"user_id": uid}, timeout=AI_TIMEOUT)
+    data = service.client(uid).post("/exercise-advice", {"user_id": uid}, timeout=AI_TIMEOUT)
     plan = (data.get("advice") or "").strip()
     if not plan:
         raise RuntimeError("运动方案生成失败：模型返回为空，请稍后重试")
@@ -112,7 +112,7 @@ def ask_assistant(message: str, user_id: str = "") -> AIResult:
     if not message.strip():
         raise ValueError("message 不能为空")
 
-    data = service.client().post("/chat", {
+    data = service.client(uid).post("/chat", {
         "user_id": uid,
         "message": message,
         "user_context": _context_block(uid, 7),

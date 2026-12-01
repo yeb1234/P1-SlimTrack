@@ -26,10 +26,16 @@ _client = BackendClient(
     # inside the app container compose pins this to the internal 8001.
     os.getenv("SLIMTRACK_API_BASE", "http://127.0.0.1:12401")
 )
+_user_clients: dict[str, BackendClient] = {}
 
 
-def client() -> BackendClient:
-    return _client
+def client(user_id: Optional[str] = None) -> BackendClient:
+    """Return the anonymous client or a tenant-scoped internal MCP client."""
+    if not user_id:
+        return _client
+    if user_id not in _user_clients:
+        _user_clients[user_id] = BackendClient(_client.base_url, user_id=user_id)
+    return _user_clients[user_id]
 
 
 def num(value) -> Optional[float]:
@@ -52,11 +58,11 @@ def hour_now() -> int:
 # ---------- building blocks ----------
 
 def profile_brief(user_id: str) -> dict:
-    return client().get(f"/profile/{user_id}").get("profile", {}) or {}
+    return client(user_id).get(f"/profile/{user_id}").get("profile", {}) or {}
 
 
 def nutrition_state(user_id: str, date: str) -> NutritionState:
-    data = client().get("/nutrition-summary", {"user_id": user_id, "date": date})
+    data = client(user_id).get("/nutrition-summary", {"user_id": user_id, "date": date})
     s = data.get("daily_summary", {}) or {}
     return NutritionState(
         date=date,
@@ -70,7 +76,7 @@ def nutrition_state(user_id: str, date: str) -> NutritionState:
 
 
 def sleep_state(user_id: str, date: str) -> SleepState:
-    data = client().get("/sleep-summary", {"user_id": user_id, "date": date})
+    data = client(user_id).get("/sleep-summary", {"user_id": user_id, "date": date})
     s = data.get("sleep_summary", {}) or {}
     return SleepState(
         date=date,
@@ -83,7 +89,7 @@ def sleep_state(user_id: str, date: str) -> SleepState:
 
 
 def weight_events(user_id: str, limit: int = 200) -> list[dict]:
-    data = client().get(
+    data = client(user_id).get(
         f"/api/v1/users/{user_id}/events",
         {"event_type": "weight_recorded", "limit": limit},
     )
@@ -92,7 +98,7 @@ def weight_events(user_id: str, limit: int = 200) -> list[dict]:
 
 def events_of_type(user_id: str, event_type: str, days: int = 30) -> list[dict]:
     """Domain events within the window (glucose / training / hrv / medication)."""
-    data = client().get(
+    data = client(user_id).get(
         f"/api/v1/users/{user_id}/events",
         {"event_type": event_type, "limit": 500},
     )
@@ -306,7 +312,7 @@ def build_sleep_pattern(user_id: str, days: int) -> SleepPattern:
 
 
 def build_dietary_constraints(user_id: str) -> DietaryConstraints:
-    data = client().get(f"/api/v1/users/{user_id}/dietary-preferences")
+    data = client(user_id).get(f"/api/v1/users/{user_id}/dietary-preferences")
     dislikes = [d for d in (data.get("food_dislikes") or []) if d]
     dislikes = [{"food": d} if isinstance(d, str) else d for d in dislikes]
     likes = [l for l in (data.get("food_likes") or []) if l]
@@ -388,7 +394,7 @@ def build_glucose_context(user_id: str, days: int) -> "GlucoseContext":
 def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution":
     from .schemas import ProteinDistribution
 
-    raw = client().get("/nutrition-summary", {"user_id": user_id, "date": date})
+    raw = client(user_id).get("/nutrition-summary", {"user_id": user_id, "date": date})
     entries = raw.get("entries", []) or []
     by_meal: dict[str, float] = {}
     for entry in entries:
@@ -521,7 +527,7 @@ def build_outdoor_conditions(user_id: str, city: str = "", date: str = "") -> "O
         params["city"] = city
     if date:
         params["date"] = date
-    data = client().get("/api/v1/weather", params)
+    data = client(user_id).get("/api/v1/weather", params)
     return OutdoorConditions(
         city=data.get("city", ""),
         date=data.get("date", ""),

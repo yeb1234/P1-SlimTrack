@@ -130,7 +130,10 @@ def v1_token_user(authorization: Optional[str] = Header(default=None)) -> Option
     user_id = claims["sub"]
     if _revoked(token):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token revoked")
-    if not _tenant_exists(user_id, allow_demo=True):
+    # MCP is an internal, server-signed caller: it may read fixture/scenario
+    # tenants that have data but no app_users row. External JWTs never carry
+    # this scope.
+    if claims.get("scope") != "mcp" and not _tenant_exists(user_id, allow_demo=True):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists")
     _touch_seen(user_id)
     return user_id

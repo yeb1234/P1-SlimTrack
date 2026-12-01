@@ -69,7 +69,7 @@ def weight_trend(user_id: str, days: str) -> str:
 def nutrition_day(user_id: str, date: str) -> str:
     uid, day = resolve_user_id(user_id), resolve_date(date)
     state = service.nutrition_state(uid, day)
-    raw = service.client().get("/nutrition-summary", {"user_id": uid, "date": day})
+    raw = service.client(uid).get("/nutrition-summary", {"user_id": uid, "date": day})
     return _dump({
         "date": day,
         "summary": state.model_dump(),
@@ -82,5 +82,5 @@ def nutrition_day(user_id: str, date: str) -> str:
 def sleep_day(user_id: str, date: str) -> str:
     uid, day = resolve_user_id(user_id), resolve_date(date)
     state = service.sleep_state(uid, day)
-    raw = service.client().get("/sleep-summary", {"user_id": uid, "date": day})
+    raw = service.client(uid).get("/sleep-summary", {"user_id": uid, "date": day})
     return _dump({"summary": state.model_dump(), "entries": raw.get("entries", [])})

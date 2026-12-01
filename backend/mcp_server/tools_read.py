@@ -121,7 +121,7 @@ def get_recent_events(event_type: str = "", limit: int = 20, user_id: str = "") 
     params = {"limit": max(1, min(int(limit), 100))}
     if event_type:
         params["event_type"] = event_type
-    data = service.client().get(f"/api/v1/users/{uid}/events", params)
+    data = service.client(uid).get(f"/api/v1/users/{uid}/events", params)
     events = data.get("events", []) or []
     return EventList(
         user_id=uid,

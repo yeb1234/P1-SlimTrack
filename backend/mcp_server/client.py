@@ -12,6 +12,8 @@ from typing import Any, Optional
 
 import httpx
 
+from backend.core.auth import issue_token
+
 DEFAULT_TIMEOUT = 30.0
 AI_TIMEOUT = 150.0
 
@@ -38,9 +40,13 @@ def _extract_detail(resp: httpx.Response) -> str:
 
 
 class BackendClient:
-    def __init__(self, base_url: str, retries: int = 2):
+    def __init__(self, base_url: str, retries: int = 2, user_id: Optional[str] = None):
         self.base_url = base_url.rstrip("/")
         self.retries = retries
+        # The MCP server is an internal caller. It mints a short-lived JWT for
+        # the tenant it is acting for; the backend then applies the same bearer
+        # rules as any other v1 caller instead of trusting a query/body user_id.
+        self.user_id = user_id
         self._client = httpx.Client(
             base_url=self.base_url,
             timeout=DEFAULT_TIMEOUT,
@@ -50,6 +56,12 @@ class BackendClient:
 
     def _request(self, method: str, path: str, *, timeout: Optional[float] = None,
                  **kwargs) -> Any:
+        if self.user_id:
+            headers = dict(kwargs.pop("headers", {}) or {})
+            headers["Authorization"] = "Bearer " + issue_token(
+                self.user_id, ttl=300, scope="mcp"
+            )
+            kwargs["headers"] = headers
         last_error: Optional[Exception] = None
         for attempt in range(self.retries + 1):
             try:

@@ -41,6 +41,7 @@ def create_event(body: EventIn, user_id: str = Depends(current_user_id)):
 - 路径里写了别人的 ID：返回 403，而不是静默替换。
 - 没有 token：账号级请求返回 401；`/api/v1/demos` 列表和天气等公开端点除外。
 - 匿名演示：前端先调 `POST /api/v2/auth/demo` 换一枚 `scope=demo` 的短期 JWT。它只能落在 `default` 演示租户，调 v2 账号面会被拒绝；生产可用 `DEMO_LOGIN_ENABLED=false` 关闭。
+- MCP 内部调用：MCP 服务端按工具参数里的租户即时签发 300 秒 `scope=mcp` JWT，`sub` 就是该租户；后端仍走同一 Bearer 校验。这个 scope 只能由持有 `JWT_SECRET` 的服务端产生，外部客户端拿不到，也不能伪造 `user_id`。
 - 测试栈的 `V1_AUTH_MODE=legacy` 只是旧夹具兼容开关，生产默认 `jwt`。
 
 ### 删除账号时的 token 问题

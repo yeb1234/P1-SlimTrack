@@ -45,6 +45,10 @@ jobs:
       # must share the same token.
       ADMIN_TOKEN: dev-admin-token
       JWT_SECRET: ci-only-secret-not-for-production
+      # Legacy fixture suites still address v1 by user_id. Strict bearer-mode
+      # coverage lives in test_v2_auth.py, which flips the mode for its own
+      # process; production compose defaults to jwt.
+      V1_AUTH_MODE: legacy
       # LLM key intentionally absent: the LLM suites are skipped in CI.
       LLM_API_KEY: ""
 

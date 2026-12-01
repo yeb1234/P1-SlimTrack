@@ -54,7 +54,7 @@ def log_weight(weight: float, date: str = "", note: str = "",
             summary=f"{day} 已记录过 {weight}kg，未重复写入",
         )
 
-    service.client().post("/api/v1/users/events", {
+    service.client(uid).post("/api/v1/users/events", {
         "user_id": uid,
         "event_type": "weight_recorded",
         "event_time": f"{day}T12:00:00+08:00",
@@ -96,7 +96,7 @@ def log_meal(
     if water_ml < 0:
         raise ValueError("water_ml 不能为负")
 
-    data = service.client().post("/nutrition-log", {
+    data = service.client(uid).post("/nutrition-log", {
         "user_id": uid, "date": day, "meal_type": meal,
         "foods": foods or [], "water_ml": int(water_ml), "notes": notes,
     })
@@ -121,7 +121,7 @@ def log_water(water_ml: int, date: str = "", user_id: str = "") -> WriteResult:
     if not 1 <= int(water_ml) <= 3000:
         raise ValueError("water_ml 需在 1-3000 之间")
 
-    data = service.client().post("/nutrition-log", {
+    data = service.client(uid).post("/nutrition-log", {
         "user_id": uid, "date": day, "meal_type": "snack",
         "foods": [], "water_ml": int(water_ml),
     })
@@ -167,7 +167,7 @@ def log_sleep(
             summary=f"{day} 已记录过 {sleep_hours}h 睡眠，未重复写入",
         )
 
-    data = service.client().post("/sleep-log", {
+    data = service.client(uid).post("/sleep-log", {
         "user_id": uid, "date": day, "sleep_hours": float(sleep_hours),
         "quality": quality, "bed_time": bed_time, "wake_time": wake_time, "notes": notes,
     })
@@ -218,7 +218,7 @@ def update_dietary_constraints(
         payload["dietary_preferences"] = preferences_text
 
     if len(payload) > 1:
-        service.client().put("/api/v1/users/dietary-preferences", payload)
+        service.client(uid).put("/api/v1/users/dietary-preferences", payload)
     return service.build_dietary_constraints(uid)
 
 
@@ -251,7 +251,7 @@ def update_goals(
         data["activity_level"] = activity_level
 
     if data:
-        service.client().post("/sync-metrics", {"user_id": uid, "data": data})
+        service.client(uid).post("/sync-metrics", {"user_id": uid, "data": data})
 
     p = service.profile_brief(uid)
     return ProfileBrief(
