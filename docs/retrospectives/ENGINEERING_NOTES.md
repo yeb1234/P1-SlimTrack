@@ -83,7 +83,7 @@
 
 相关文档：
 
-- [架构说明](ARCHITECTURE.md)
-- [数据库与缓存](DATABASE_AND_CACHE.md)
-- [路线图](ROADMAP.md)
-- [共享数据层切换](SHARED_DB_CUTOVER.md)
+- [架构说明](../engineering/ARCHITECTURE.md)
+- [数据库与缓存](../engineering/DATABASE_AND_CACHE.md)
+- [路线图](../engineering/ROADMAP.md)
+- [共享数据层切换](../engineering/SHARED_DB_CUTOVER.md)

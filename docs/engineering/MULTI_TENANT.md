@@ -208,7 +208,7 @@ DDL 的权威来源是 `backend/db/alembic/versions/`（Alembic），不再写�
 
 实测：317 个存量账号自动获得 `status='active'`，无回填脚本；全新空库跑完 `0001`–`0003` 迁移得到 9 张业务表（含 `content_versions`）+ `alembic_version`，5 条 RLS policy；`kanban_state` 由看板 API 首次访问时懒建。
 
-新增变更请走 `docs/MIGRATIONS.md` 的流程，不要再往 SCHEMA 字符串里加。
+新增变更请走 `docs/engineering/MIGRATIONS.md` 的流程，不要再往 SCHEMA 字符串里加。
 
 ### 两阶段删除
 

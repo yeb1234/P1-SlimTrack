@@ -1,6 +1,6 @@
 # Changelog
 
-产品版本遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)；版本规则见 [docs/VERSIONING.md](docs/VERSIONING.md)。API 路径版本（`/api/v1`、`/api/v2`）、Alembic 迁移号和内容版本号各自独立。
+产品版本遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/)；版本规则见 [docs/engineering/VERSIONING.md](docs/engineering/VERSIONING.md)。API 路径版本（`/api/v1`、`/api/v2`）、Alembic 迁移号和内容版本号各自独立。
 
 ## 1.3.0 - 2026-12-01
 

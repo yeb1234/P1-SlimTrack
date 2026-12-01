@@ -1,6 +1,6 @@
 # SlimTrack 架构说明
 
-![系统架构](assets/architecture.svg)
+![系统架构](../assets/architecture.svg)
 
 ## 1. 设计目标
 
@@ -117,7 +117,7 @@ P1 SlimTrack      ─┐
 | 自带数据层 | `docker-compose.yml` | 单机完整演示，启动自己的 PostgreSQL / Redis |
 | 共享数据层 | `deploy/compose/docker-compose.shared.yml` | 同机已有共享底座，P1 只启动应用与入口 |
 | 隔离测试 | `deploy/compose/docker-compose.test.yml` | 不触碰业务库的回归测试，使用 91 尾号端口 |
-| 未来云部署 | `docs/DEPLOY_TENCENT_CLOUD.md` | 方案参考，当前未对云端做变更 |
+| 未来云部署 | `docs/engineering/DEPLOY_TENCENT_CLOUD.md` | 方案参考，当前未对云端做变更 |
 
 生产部署应恢复私有数据网络、移除数据库/缓存的宿主端口发布、启用 TLS，并把密钥放入部署平台的 secret 管理，而不是提交到仓库。
 

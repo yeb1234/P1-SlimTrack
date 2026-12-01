@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">中文主页</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/README.md">Documentation</a>
+  <a href="README.md">中文主页</a> · <a href="docs/engineering/ARCHITECTURE.md">Architecture</a> · <a href="docs/README.md">Documentation</a>
 </p>
 
 ![SlimTrack architecture](docs/assets/architecture.svg)
@@ -62,7 +62,7 @@ The browser talks only to the Nginx entry point. Static assets and API calls sha
 | External | LLM provider | Chat, exercise advice and health reports |
 | Operations | `slimtrack-monitor` | Read-only `/health`, `/ready` and `/metrics` |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request flows, data model and design trade-offs.
+See [docs/engineering/ARCHITECTURE.md](docs/engineering/ARCHITECTURE.md) for request flows, data model and design trade-offs.
 
 ## Stack
 
@@ -125,7 +125,7 @@ cp .env.shared.example .env.shared
 docker compose --project-directory . --env-file .env.shared -f deploy/compose/docker-compose.shared.yml up -d --build
 ```
 
-In shared mode, P1 uses `db_p1` on `shared-postgres` and Redis DB 0. The original compose file remains available for rollback. See [docs/SHARED_DB_CUTOVER.md](docs/SHARED_DB_CUTOVER.md).
+In shared mode, P1 uses `db_p1` on `shared-postgres` and Redis DB 0. The original compose file remains available for rollback. See [docs/engineering/SHARED_DB_CUTOVER.md](docs/engineering/SHARED_DB_CUTOVER.md).
 
 ## Data and storage
 
@@ -135,7 +135,7 @@ In shared mode, P1 uses `db_p1` on `shared-postgres` and Redis DB 0. The origina
 - `/ready` reports the database role, RLS state and Redis L2 status.
 - Local databases, SQLite files, vector indexes, model snapshots and backups are not committed. Only migrations, seed data and reproducible configuration live in Git.
 
-See [docs/DATABASE_AND_CACHE.md](docs/DATABASE_AND_CACHE.md) for the design decisions and migration notes.
+See [docs/engineering/DATABASE_AND_CACHE.md](docs/engineering/DATABASE_AND_CACHE.md) for the design decisions and migration notes.
 
 ## Tests
 
@@ -170,8 +170,12 @@ content/                   versioned prompts, copy and fixed messages
 deploy/nginx/              web and monitor configuration
 deploy/compose/            test/shared/prod compose variants
 scripts/                   migration, benchmark and demo-data utilities
-docs/                      architecture, deployment, MCP, performance and operations
+docs/engineering/          architecture, API, data, deployment and operations
+docs/qa/                   performance and acceptance records
+docs/releases/             version notes and delivery history
+docs/retrospectives/       pitfalls, incidents and engineering retrospectives
 docs/assets/               README diagrams, brand mark and screenshots
+docs/deploy/               deployment guide and desktop/mobile previews
 docker-compose.yml         default full stack (web, API, PG, Redis, monitor)
 start_all.bat              one-click frontend + backend startup
 start_mcp.bat              MCP stdio entry
@@ -183,21 +187,21 @@ Only product source, public documentation, configuration templates and test asse
 
 Core routes include `/health`, `/ready`, `/version`, `/chat`, `/ai-health-report`, `/exercise-advice`, `/nutrition-log`, `/sleep-log`, `/api/v1/users/{user_id}/snapshot`, `/api/v2/profile` and `/api/v2/events`.
 
-See [docs/mcp-tools.md](docs/mcp-tools.md), [docs/DEVICE_API.md](docs/DEVICE_API.md) and [docs/MULTI_TENANT.md](docs/MULTI_TENANT.md) for details.
+See [docs/engineering/mcp-tools.md](docs/engineering/mcp-tools.md), [docs/engineering/DEVICE_API.md](docs/engineering/DEVICE_API.md) and [docs/engineering/MULTI_TENANT.md](docs/engineering/MULTI_TENANT.md) for details.
 
 ## Documentation
 
-Architecture · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)  
+Architecture · [docs/engineering/ARCHITECTURE.md](docs/engineering/ARCHITECTURE.md)<br>
 Doc map · [docs/README.md](docs/README.md)<br>
-Pitfalls · [docs/PITFALLS.md](docs/PITFALLS.md)<br>
-Database and cache · [docs/DATABASE_AND_CACHE.md](docs/DATABASE_AND_CACHE.md)  
-Performance · [docs/PERFORMANCE.md](docs/PERFORMANCE.md)  
-Logging · [docs/LOGGING.md](docs/LOGGING.md)  
-Migrations · [docs/MIGRATIONS.md](docs/MIGRATIONS.md)  
-Ports and trust boundaries · [docs/PORTS_AND_TRUST_DOMAIN.md](docs/PORTS_AND_TRUST_DOMAIN.md)  
-Shared data plane · [docs/SHARED_DB_CUTOVER.md](docs/SHARED_DB_CUTOVER.md)  
-Releases · [docs/releases/](docs/releases/)  
-Roadmap · [docs/ROADMAP.md](docs/ROADMAP.md)
+Pitfalls · [docs/retrospectives/PITFALLS.md](docs/retrospectives/PITFALLS.md)<br>
+Database and cache · [docs/engineering/DATABASE_AND_CACHE.md](docs/engineering/DATABASE_AND_CACHE.md)<br>
+Performance · [docs/qa/PERFORMANCE.md](docs/qa/PERFORMANCE.md)<br>
+Logging · [docs/engineering/LOGGING.md](docs/engineering/LOGGING.md)<br>
+Migrations · [docs/engineering/MIGRATIONS.md](docs/engineering/MIGRATIONS.md)<br>
+Ports and trust boundaries · [docs/engineering/PORTS_AND_TRUST_DOMAIN.md](docs/engineering/PORTS_AND_TRUST_DOMAIN.md)<br>
+Shared data plane · [docs/engineering/SHARED_DB_CUTOVER.md](docs/engineering/SHARED_DB_CUTOVER.md)<br>
+Releases · [docs/releases/](docs/releases/)<br>
+Roadmap · [docs/engineering/ROADMAP.md](docs/engineering/ROADMAP.md)
 
 ## Note
 

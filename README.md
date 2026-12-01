@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  中文 · <a href="README_EN.md">English</a> · <a href="docs/ARCHITECTURE.md">架构说明</a> · <a href="docs/README.md">文档地图</a>
+  中文 · <a href="README_EN.md">English</a> · <a href="docs/engineering/ARCHITECTURE.md">架构说明</a> · <a href="docs/README.md">文档地图</a>
 </p>
 
 ![SlimTrack 系统架构](docs/assets/architecture.svg)
@@ -19,7 +19,7 @@
 
 SlimTrack 是一套可本地或私有环境部署的健康管理系统。它把体重、饮食、饮水、睡眠、运动等日常记录集中到一个工作台，并通过健康助手生成建议和报告。项目把健康数据、身份边界、缓存、限流和部署链路放在同一个可复用底座里，前端只是其中一个入口。
 
-当前版本为 **1.3.0**，采用单体仓库组织：静态单页前端、FastAPI 后端、PostgreSQL + Redis 数据层，以及独立的 MCP 服务入口。默认使用 Docker Compose 一键启动；也支持在同一台机器上与其他服务共用一套 PostgreSQL / Redis 实例。版本号规则见 [docs/VERSIONING.md](docs/VERSIONING.md)。
+当前版本为 **1.3.0**，采用单体仓库组织：静态单页前端、FastAPI 后端、PostgreSQL + Redis 数据层，以及独立的 MCP 服务入口。默认使用 Docker Compose 一键启动；也支持在同一台机器上与其他服务共用一套 PostgreSQL / Redis 实例。版本号规则见 [docs/engineering/VERSIONING.md](docs/engineering/VERSIONING.md)。
 
 ## 主要能力
 
@@ -64,7 +64,7 @@ SlimTrack 按“入口层 / 应用层 / 数据层”拆分，浏览器只访问 
 | 可观测 | Langfuse v4（OTel） | 请求 trace、LLM generation、token 用量、错误与租户会话 |
 | 运维层 | `slimtrack-monitor` | 只读转发 `/health`、`/ready`、`/metrics` |
 
-更完整的请求链路、数据模型和设计取舍见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+更完整的请求链路、数据模型和设计取舍见 [docs/engineering/ARCHITECTURE.md](docs/engineering/ARCHITECTURE.md)。
 
 ## 技术栈
 
@@ -137,7 +137,7 @@ docker compose --project-directory . --env-file .env.shared -f deploy/compose/do
 - SlimTrack 使用 `shared-redis` 的 DB 0。
 - 原 `docker-compose.yml` 保留，可随时回滚到自带数据层。
 
-口令对齐、数据迁移和回滚步骤见 [docs/SHARED_DB_CUTOVER.md](docs/SHARED_DB_CUTOVER.md)。
+口令对齐、数据迁移和回滚步骤见 [docs/engineering/SHARED_DB_CUTOVER.md](docs/engineering/SHARED_DB_CUTOVER.md)。
 
 ## 数据与存储
 
@@ -147,7 +147,7 @@ docker compose --project-directory . --env-file .env.shared -f deploy/compose/do
 - `/ready` 会报告数据库用户、RLS 状态和 Redis L2 连接状态。
 - 本地数据库、SQLite 文件、向量索引、模型快照和备份文件不进入版本控制；仓库只保留迁移、种子数据和可重建配置。
 
-数据库与缓存的设计取舍、并发问题和迁移过程见 [docs/DATABASE_AND_CACHE.md](docs/DATABASE_AND_CACHE.md)。
+数据库与缓存的设计取舍、并发问题和迁移过程见 [docs/engineering/DATABASE_AND_CACHE.md](docs/engineering/DATABASE_AND_CACHE.md)。
 
 ## 测试
 
@@ -191,8 +191,12 @@ logs/                       运行时日志
 deploy/nginx/               Web 入口与只读监控配置
 deploy/compose/             测试、共享与生产 overlay 的 compose 变体
 scripts/                    迁移、基准、演示数据脚本
-docs/                       架构、部署、MCP、性能与运维文档
+docs/engineering/           架构、接口、数据、部署与运维
+docs/qa/                    性能与验收记录
+docs/releases/              版本说明与交付历史
+docs/retrospectives/        坑点、事故与工程复盘
 docs/assets/                README 架构图、Logo 与界面截图
+docs/deploy/                部署教程与桌面/移动端预览图
 docker-compose.yml          自带 PG / Redis 的完整栈
 start_all.bat              一键启动前端、后端与依赖
 start_mcp.bat              MCP stdio 启动入口
@@ -220,31 +224,31 @@ GET  /api/v2/profile
 POST /api/v2/events
 ```
 
-MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)。设备接入契约见 [docs/DEVICE_API.md](docs/DEVICE_API.md)，多租户与 RLS 细节见 [docs/MULTI_TENANT.md](docs/MULTI_TENANT.md)。
+MCP 工具、资源和提示词说明见 [docs/engineering/mcp-tools.md](docs/engineering/mcp-tools.md)。设备接入契约见 [docs/engineering/DEVICE_API.md](docs/engineering/DEVICE_API.md)，多租户与 RLS 细节见 [docs/engineering/MULTI_TENANT.md](docs/engineering/MULTI_TENANT.md)。
 
 账号级接口统一使用 `Authorization: Bearer <JWT>`：v1 和 v2 都从 token 派生身份，客户端传入的 `user_id` 不参与授权。无账号演示先调 `POST /api/v2/auth/demo` 换 `scope=demo` 的短期 token，它只能访问 `default` 演示租户。
 
-聊天接口在敏感健康问题上会先反问并返回 `awaiting_reply=true`，等用户补充后再继续；范围、状态存储和接口字段见 [docs/HITL.md](docs/HITL.md)。
+聊天接口在敏感健康问题上会先反问并返回 `awaiting_reply=true`，等用户补充后再继续；范围、状态存储和接口字段见 [docs/engineering/HITL.md](docs/engineering/HITL.md)。
 
 ## 文档
 
-- [架构说明](docs/ARCHITECTURE.md)
+- [架构说明](docs/engineering/ARCHITECTURE.md)
 - [文档地图](docs/README.md)
-- [坑点集合](docs/PITFALLS.md)
-- [版本与发布规则](docs/VERSIONING.md)
-- [数据库与缓存](docs/DATABASE_AND_CACHE.md)
-- [MCP 工具](docs/mcp-tools.md)
-- [设备接入](docs/DEVICE_API.md)
-- [多租户与权限](docs/MULTI_TENANT.md)
-- [性能与容量](docs/PERFORMANCE.md)
-- [日志与排障](docs/LOGGING.md)
-- [Langfuse 可观测](docs/OBSERVABILITY.md)
-- [敏感问题 HITL](docs/HITL.md)
-- [数据库迁移](docs/MIGRATIONS.md)
-- [端口与信任域](docs/PORTS_AND_TRUST_DOMAIN.md)
-- [共享 PG / Redis 切换](docs/SHARED_DB_CUTOVER.md)
+- [坑点集合](docs/retrospectives/PITFALLS.md)
+- [版本与发布规则](docs/engineering/VERSIONING.md)
+- [数据库与缓存](docs/engineering/DATABASE_AND_CACHE.md)
+- [MCP 工具](docs/engineering/mcp-tools.md)
+- [设备接入](docs/engineering/DEVICE_API.md)
+- [多租户与权限](docs/engineering/MULTI_TENANT.md)
+- [性能与容量](docs/qa/PERFORMANCE.md)
+- [日志与排障](docs/engineering/LOGGING.md)
+- [Langfuse 可观测](docs/engineering/OBSERVABILITY.md)
+- [敏感问题 HITL](docs/engineering/HITL.md)
+- [数据库迁移](docs/engineering/MIGRATIONS.md)
+- [端口与信任域](docs/engineering/PORTS_AND_TRUST_DOMAIN.md)
+- [共享 PG / Redis 切换](docs/engineering/SHARED_DB_CUTOVER.md)
 - [版本记录](docs/releases/)
-- [路线图](docs/ROADMAP.md)
+- [路线图](docs/engineering/ROADMAP.md)
 
 ## 说明
 

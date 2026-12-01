@@ -10,10 +10,10 @@
 | Git 分支 | `refactor/backend-layout` |
 | 基线提交 | `d8f06db`（目录收紧完成）；后续 `b72f188`（ignore 规则） |
 | 状态 | **ACTIVE**：唯一开发与交付目录 |
-| 当前在办 | 文档按用途收敛：功能与实现 / 测试与评估 / 长周期记录 / 坑点与复盘；新增 `docs/PITFALLS.md` 与文档地图；功能基线为 v1 JWT 统一 + MCP 内部 JWT |
+| 当前在办 | 文档按用途分目录：`docs/engineering/` / `docs/qa/` / `docs/releases/` / `docs/retrospectives/`；原 `docs/release/` 已并入 `docs/releases/2026-11-16/`；功能基线为 v1 JWT 统一 + MCP 内部 JWT |
 | 演示页 | `demo/demo.html`（构建脚本 `demo/_src/build_demo.py`；服务入口 `/demo.html`） |
 | 目录布局 | 源码在 `backend/`、`SlimTrack_files/`、`content/`；部署在 `deploy/`（含 `deploy/nginx/`）；本地材料在 `archive/`、`demo/`、`interview/`；根目录只留入口与配置 |
-| 最近验证 | 2026-12-01：测试栈 27/27，30.5s；生产 `/demo.html`、`/demo/demo.html`、`/interview`、`/version`、`/ready` 均 200；`docs/` 路径与损坏词扫描通过；面试页重建后浏览器复核通过（0 pageerror）；文档地图覆盖全部 Markdown，相对链接与坑点锚点检查通过 |
+| 最近验证 | 2026-12-01：测试栈 27/27，30.5s；生产 `/demo.html`、`/demo/demo.html`、`/interview`、`/version`、`/ready` 均 200；`docs/` 路径与损坏词扫描通过；面试页重建后浏览器复核通过（0 pageerror）；文档地图覆盖全部 Markdown，分目录后相对链接与坑点锚点检查通过 |
 
 ## 版本与路径规则
 

@@ -157,14 +157,14 @@ services:
     volumes:
       - slimtrack_mcp_nutrition:/app/backend/nutrition_logs
       - slimtrack_mcp_sleep:/app/backend/sleep_logs
-      # 日志按宿主机可见的路径落盘：docs/LOGGING.md 的 `tail -f logs/app.log`
+      # 日志按宿主机可见的路径落盘：docs/engineering/LOGGING.md 的 `tail -f logs/app.log`
       # 依赖这一行；没有它 app.log 只存在于容器可写层，重启即丢。
       - ./logs:/app/logs
     # Docker Desktop already resolves host.docker.internal; the explicit entry
     # keeps the same compose file working on Linux hosts.
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    # Docker 驱动层轮转，口径与 docs/LOGGING.md 一致：json-file 10MB × 3。
+    # Docker 驱动层轮转，口径与 docs/engineering/LOGGING.md 一致：json-file 10MB × 3。
     logging:
       driver: json-file
       options:
