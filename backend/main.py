@@ -839,14 +839,22 @@ def serve_index():
 
 @app.api_route("/interview", methods=["GET", "HEAD"])
 def serve_interview_showcase():
-    """Serve the interview showcase page."""
-    # The page lives under interview/ in the source tree; older deployments
-    # also copied it to the project root. Prefer the root copy, then fall back
-    # so a fresh checkout still serves the route instead of raising 500.
-    root_copy = os.path.join(PROJECT_ROOT, "interview_showcase.html")
-    nested_copy = os.path.join(PROJECT_ROOT, "interview", "interview_showcase.html")
-    path = root_copy if os.path.exists(root_copy) else nested_copy
-    return FileResponse(path, media_type="text/html")
+    """Serve the interview showcase page when it is shipped with this build.
+
+    The page is review material and is intentionally git-ignored, so a fresh
+    checkout / CI runner does not contain it. Return 404 in that case instead of
+    letting ``FileResponse`` raise a 500; local and demo builds that do carry
+    the page keep serving it.
+    """
+    candidates = (
+        os.path.join(PROJECT_ROOT, "interview", "index.html"),
+        os.path.join(PROJECT_ROOT, "interview", "interview_showcase.html"),
+        os.path.join(PROJECT_ROOT, "interview_showcase.html"),
+    )
+    for path in candidates:
+        if os.path.exists(path):
+            return FileResponse(path, media_type="text/html")
+    raise HTTPException(status_code=404, detail="面试页未随当前发布包提供")
 
 
 @app.get("/favicon.ico")

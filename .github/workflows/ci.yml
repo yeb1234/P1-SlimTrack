@@ -79,6 +79,9 @@ jobs:
           if [ $code -ne 0 ]; then
             summary=$(grep -E 'FAIL|TIMEOUT|ERROR|结果：' /tmp/tests.log | tail -8 | tr '\n' ' ')
             echo "::error title=Test failure::${summary}"
+            grep -E '^FAIL |FAILED:|Traceback|AssertionError' /tmp/tests.log | tail -40 | while IFS= read -r line; do
+              echo "::error title=Test detail::${line}"
+            done
             echo "## Test failure" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             grep -E 'FAIL|TIMEOUT|ERROR|结果：' /tmp/tests.log | tail -20 >> "$GITHUB_STEP_SUMMARY"
