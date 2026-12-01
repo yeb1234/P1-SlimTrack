@@ -143,6 +143,8 @@ class ChatOut(BaseModel):
     action: Optional[dict] = None
     sources: list[dict] = Field(default_factory=list)
     user_id: str
+    awaiting_reply: bool = False
+    hitl_category: Optional[str] = None
 
 
 class ProfileOut(BaseModel):
@@ -282,6 +284,8 @@ def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
         action=result.get("action"),
         sources=result.get("sources", []),
         user_id=user_id,
+        awaiting_reply=bool(result.get("awaiting_reply")),
+        hitl_category=result.get("hitl_category"),
     )
 
 

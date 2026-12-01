@@ -177,6 +177,10 @@ class ChatResponse(BaseModel):
     # Still a 200 so the UI shows the sentence; this field is what lets
     # callers and monitoring tell the two apart.
     degraded: bool = False
+    # HITL: the bot asked a clarifying question and is waiting for the next
+    # user message. The frontend only needs this to adjust the input hint.
+    awaiting_reply: bool = False
+    hitl_category: Optional[str] = None
 
 
 class ProfileRequest(BaseModel):
@@ -577,7 +581,9 @@ def chat(req: ChatRequest):
     reply = result["reply"]
     return ChatResponse(reply=reply, action=result.get("action"),
                         sources=result.get("sources", []),
-                        degraded=reply.startswith(LLM_UNAVAILABLE))
+                        degraded=reply.startswith(LLM_UNAVAILABLE),
+                        awaiting_reply=bool(result.get("awaiting_reply")),
+                        hitl_category=result.get("hitl_category"))
 
 
 @app.get("/profile/{user_id}", response_model=ProfileResponse)

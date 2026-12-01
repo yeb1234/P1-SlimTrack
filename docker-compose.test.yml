@@ -69,6 +69,7 @@ services:
       APP_DB_PASSWORD: slimtrack_app_pw
       REDIS_ENABLED: "true"
       REDIS_URL: redis://test-redis:6379/0
+      HITL_PENDING_TTL_SECONDS: ${HITL_PENDING_TTL_SECONDS:-1800}
       # 测试容器内 app 监听 8001；MCP 工具在进程内回连这个地址。
       SLIMTRACK_API_BASE: http://127.0.0.1:8001
       # 容器内自测基准地址；宿主直跑测试时用 SLIMTRACK_BASE_URL 覆盖到 12491/12401。

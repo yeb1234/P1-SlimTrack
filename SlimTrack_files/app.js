@@ -5314,6 +5314,11 @@ async function sendChat() {
     if (!reply) throw new Error('Empty response from backend');
     addChatMsg(reply.replace(/\n/g, '<br>'), 'bot', data.sources);
     applyBackendAction(data.action);
+    // HITL: the bot asked a safety/clarification question and expects the next
+    // message to be an answer. Keep it as a hint only; normal chat still works.
+    input.placeholder = data.awaiting_reply
+      ? '补充上面的信息，或回复“取消”'
+      : '问健康、记录，或让我联网查最新信息...';
 
   } catch (err) {
     hideTyping();

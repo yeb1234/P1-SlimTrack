@@ -27,6 +27,7 @@
 | 文档 | 内容 |
 |---|---|
 | [MCP Server 设计](mcp-tools.md) | 业务问题到数据映射、工具 / 资源 / Prompt 清单 |
+| [敏感问题 HITL](HITL.md) | 敏感健康问题的确定性反问、pending 状态与接口字段 |
 | [设备接入接口](DEVICE_API.md) | 电子秤、手环等设备上传契约、幂等与认证边界 |
 | [MCP 配置与测试记录](2026-06-03-mcp-codex-claude-setup.md) | Claude Desktop / Codex 的本地接入记录 |
 | [未来工具方向](FUTURE_TOOLS.md) | 尚未落地的工具与集成设想 |

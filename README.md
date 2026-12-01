@@ -26,6 +26,7 @@ SlimTrack 是一套可本地或私有环境部署的健康管理系统。它把�
 - **健康概览**：体重、目标体重、BMI、TDEE、建议摄入、体重预测和阶段性进度。
 - **日常记录**：体重、饮食、饮水、睡眠、运动、身体状态与偏好设置。
 - **健康助手**：围绕用户画像和历史数据回答问题，提供运动建议和个性化健康报告。
+- **敏感问题 HITL**：急症/自伤先给安全处置；用药、孕哺、极端节食等症状先反问关键信息，等用户补充后再回答。
 - **结构化 API**：用户快照、档案、身体状态、习惯、饮食偏好和健康事件流。
 - **多租户与权限**：JWT 鉴权、服务端派生身份、PostgreSQL 行级安全（RLS）和租户审计。
 - **MCP 集成**：向 Claude Desktop、Codex 等客户端暴露业务工具、资源和提示词。
@@ -177,6 +178,7 @@ content/                   可版本化提示词、对话话术与固定文案
 backend/
   main.py                  FastAPI 入口与路由注册
   agent.py                 健康助手与报告逻辑
+  hitl.py                  敏感问题反问与 pending 状态
   api_v2.py                多租户鉴权 API
   api_kanban.py            单用户看板同步接口（可选）
   auth.py                  JWT / PBKDF2 / 身份存储
@@ -218,6 +220,8 @@ POST /api/v2/events
 
 MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)。设备接入契约见 [docs/DEVICE_API.md](docs/DEVICE_API.md)，多租户与 RLS 细节见 [docs/MULTI_TENANT.md](docs/MULTI_TENANT.md)。
 
+聊天接口在敏感健康问题上会先反问并返回 `awaiting_reply=true`，等用户补充后再继续；范围、状态存储和接口字段见 [docs/HITL.md](docs/HITL.md)。
+
 ## 文档
 
 - [架构说明](docs/ARCHITECTURE.md)
@@ -229,6 +233,7 @@ MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)�
 - [性能与容量](docs/PERFORMANCE.md)
 - [日志与排障](docs/LOGGING.md)
 - [Langfuse 可观测](docs/OBSERVABILITY.md)
+- [敏感问题 HITL](docs/HITL.md)
 - [数据库迁移](docs/MIGRATIONS.md)
 - [端口与信任域](docs/PORTS_AND_TRUST_DOMAIN.md)
 - [共享 PG / Redis 切换](docs/SHARED_DB_CUTOVER.md)

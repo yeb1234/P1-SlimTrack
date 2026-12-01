@@ -27,7 +27,7 @@ from backend.web_search import (
     search_bailian,
     should_use_web_search,
 )
-from backend import tracing
+from backend import hitl, tracing
 from backend.content_store import get_prompt
 
 
@@ -325,13 +325,35 @@ class SlimTrackAgent:
             time.sleep(2.0)
             return self._invoke_llm(llm, messages, trace_name=trace_name)
 
+    def _remember(self, message: str, reply: str) -> None:
+        """Persist one user/assistant turn in DB and the in-process window."""
+        add_conversation_entry(self.user_id, "user", message)
+        if reply and not reply.startswith(LLM_UNAVAILABLE):
+            add_conversation_entry(self.user_id, "assistant", reply)
+        self.chat_history.append(HumanMessage(content=message))
+        self.chat_history.append(AIMessage(content=reply))
+        if len(self.chat_history) > 20:
+            self.chat_history = self.chat_history[-20:]
+
+    def _direct_reply(self, message: str, reply: str, *,
+                      category: Optional[str] = None,
+                      awaiting_reply: bool = False) -> dict:
+        """Return a deterministic safety/clarification reply without an LLM call."""
+        self._remember(message, reply)
+        return {
+            "reply": reply,
+            "sources": [],
+            "awaiting_reply": awaiting_reply,
+            "hitl_category": category,
+        }
+
     def chat(self, message: str, context: Optional[str] = None,
              detailed: bool = False, trace_route: str = "chat") -> dict:
-        """Trace one chat turn, then run the existing stateless-per-turn logic.
+        """Trace one chat turn, with a deterministic HITL gate before the LLM.
 
-        The root span lives here rather than in the FastAPI route so the web
-        search tool span and the LLM generation share one parent. `trace_route`
-        distinguishes /chat from /exercise-advice in Langfuse.
+        Sensitive questions get one focused follow-up before the model is
+        allowed to answer. This is intentionally in the shared `chat()` path so
+        both `/chat` and `/api/v2/chat` behave the same way.
         """
         wants_search = bool(message) and should_use_web_search(message)
         with tracing.trace(
@@ -352,7 +374,56 @@ class SlimTrackAgent:
             tags=["app:slimtrack"],
             route=trace_route,
         ) as span:
-            result = self._chat(message, context=context, detailed=detailed)
+            decision = hitl.decide(self.user_id, message)
+
+            if decision.action == "clarify":
+                reply = decision.question
+                span.update(
+                    output={"reply": tracing.truncate_text(reply, 2000),
+                            "hitl": "clarify", "category": decision.category},
+                    metadata={"hitl_category": decision.category,
+                              "awaiting_reply": True},
+                )
+                return self._direct_reply(message, reply,
+                                          category=decision.category,
+                                          awaiting_reply=True)
+
+            if decision.action == "urgent":
+                reply = hitl.question_for(decision.category or "urgent")
+                span.update(
+                    output={"reply": tracing.truncate_text(reply, 2000),
+                            "hitl": "urgent", "category": decision.category},
+                    metadata={"hitl_category": decision.category,
+                              "awaiting_reply": False},
+                    level="WARNING",
+                )
+                return self._direct_reply(message, reply,
+                                          category=decision.category)
+
+            if decision.action == "cancelled":
+                reply = "好，先不展开。想聊记录、饮食或运动，随时说。"
+                span.update(
+                    output={"reply": reply, "hitl": "cancelled"},
+                    metadata={"hitl_category": decision.category,
+                              "awaiting_reply": False},
+                )
+                return self._direct_reply(message, reply,
+                                          category=decision.category)
+
+            effective_message = message
+            hitl_context = None
+            if decision.action == "followup":
+                hitl_context = hitl.followup_context(decision, message)
+                effective_message = (
+                    f"{decision.original}\n\n[用户补充]\n{message}"
+                )
+                span.update(metadata={"hitl_category": decision.category,
+                                      "hitl_stage": "followup"})
+
+            result = self._chat(effective_message, context=context,
+                                detailed=detailed, hitl_context=hitl_context)
+            result["awaiting_reply"] = False
+            result["hitl_category"] = decision.category if decision.action == "followup" else None
             reply = str(result.get("reply") or "")
             degraded = reply.startswith(LLM_UNAVAILABLE)
             span.update(
@@ -361,6 +432,7 @@ class SlimTrackAgent:
                     "degraded": degraded,
                     "sources": len(result.get("sources") or []),
                     "action": bool(result.get("action")),
+                    "hitl_stage": "followup" if decision.action == "followup" else "none",
                 },
                 level="WARNING" if degraded else None,
                 status_message="LLM unavailable; fallback reply returned" if degraded else None,
@@ -368,7 +440,7 @@ class SlimTrackAgent:
             return result
 
     def _chat(self, message: str, context: Optional[str] = None,
-              detailed: bool = False) -> dict:
+              detailed: bool = False, hitl_context: Optional[str] = None) -> dict:
         """Process a user message and return AI reply + optional action.
 
         `context` (today's diet/water snapshot) is injected into the prompt for
@@ -409,6 +481,8 @@ class SlimTrackAgent:
 
         # Build messages
         system_prompt = build_system_prompt(self.profile)
+        if hitl_context:
+            system_prompt += "\n\n[HITL 补充信息]\n" + hitl_context
         if search_context:
             system_prompt += "\n\n" + search_context
 
@@ -446,16 +520,7 @@ class SlimTrackAgent:
             reply = "\n".join(clean_lines).strip()
 
         # Save to conversation history (skip empty or error replies)
-        add_conversation_entry(self.user_id, "user", message)
-        if reply and not reply.startswith(LLM_UNAVAILABLE):
-            add_conversation_entry(self.user_id, "assistant", reply)
-
-        # Update local memory
-        self.chat_history.append(HumanMessage(content=message))
-        self.chat_history.append(AIMessage(content=reply))
-        # Keep only last 10 turns (20 messages)
-        if len(self.chat_history) > 20:
-            self.chat_history = self.chat_history[-20:]
+        self._remember(message, reply)
 
         result = {
             "reply": reply,
