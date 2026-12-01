@@ -72,7 +72,20 @@ jobs:
           curl -sf http://127.0.0.1:8001/health || (cat /tmp/api.log && exit 1)
 
       - name: Run all suites (LLM skipped)
-        run: python run_tests.py
+        run: |
+          set +e
+          python run_tests.py --verbose > /tmp/tests.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            summary=$(grep -E 'FAIL|TIMEOUT|ERROR|结果：' /tmp/tests.log | tail -8 | tr '\n' ' ')
+            echo "::error title=Test failure::${summary}"
+            echo "## Test failure" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'FAIL|TIMEOUT|ERROR|结果：' /tmp/tests.log | tail -20 >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -120 /tmp/tests.log
+          fi
+          exit $code
 
       - name: Show API log on failure
         if: failure()
