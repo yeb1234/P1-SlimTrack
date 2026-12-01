@@ -17,15 +17,15 @@ a restart is acceptable; the user simply gets asked once more.
 
 from __future__ import annotations
 
-import os
 import re
 import time
 from dataclasses import dataclass, field
 
 from ..core import cache
+from ..core.config import HITL_PENDING_TTL_SECONDS
 from ..domain.content import get_copy_json, render_prompt
 
-PENDING_TTL_SECONDS = int(os.getenv("HITL_PENDING_TTL_SECONDS", "1800"))
+PENDING_TTL_SECONDS = HITL_PENDING_TTL_SECONDS
 _KEY_PREFIX = "slimtrack:hitl:"
 
 # Order matters: self-harm and emergency signals are checked before the more

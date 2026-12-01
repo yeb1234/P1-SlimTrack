@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, ".")
 
 from backend.agent import hitl  # noqa: E402
+from backend.core import config  # noqa: E402
 
 FAILED = []
 
@@ -20,6 +21,14 @@ def check(name, cond, extra=""):
     else:
         FAILED.append(name)
         print(f"FAIL {name} {extra}")
+
+
+def test_config_is_single_source():
+    check(
+        "HITL TTL 由 core.config 统一提供",
+        hitl.PENDING_TTL_SECONDS == config.HITL_PENDING_TTL_SECONDS,
+        f"hitl={hitl.PENDING_TTL_SECONDS} config={config.HITL_PENDING_TTL_SECONDS}",
+    )
 
 
 def test_classify():
@@ -91,6 +100,7 @@ def test_followup_prompt():
 
 
 if __name__ == "__main__":
+    test_config_is_single_source()
     test_classify()
     test_urgent_and_self_harm_do_not_wait()
     test_ask_then_followup()

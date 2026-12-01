@@ -75,6 +75,7 @@ TEMPERATURE = 0.7
 # these here instead of hard-coding a second value in either router.
 CHAT_MESSAGE_MAX_CHARS = int(os.getenv("CHAT_MESSAGE_MAX_CHARS", "2000"))
 CHAT_CONTEXT_MAX_CHARS = int(os.getenv("CHAT_CONTEXT_MAX_CHARS", "20000"))
+HITL_PENDING_TTL_SECONDS = int(os.getenv("HITL_PENDING_TTL_SECONDS", "1800"))
 LLM_REQUEST_TIMEOUT_SECONDS = float(os.getenv("LLM_REQUEST_TIMEOUT_SECONDS", "90"))
 # OpenAI-compatible clients retry timeouts by themselves. One report already
 # occupies a worker for up to 90s; two hidden retries would occupy it for 270s.
