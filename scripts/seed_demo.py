@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Seed demo data for SlimTrack - two sample users with realistic health records."""
+"""为 SlimTrack seed demo 数据——两个带真实感健康记录的用户。"""
 
 import json
 import os
@@ -13,7 +13,7 @@ from backend.db.profiles import save_profile
 from backend.db.data_store import write_events
 
 
-# --- Demo user definitions (loaded from JSON to avoid Windows encoding issues) ---
+# --- Demo 用户定义（从 JSON 加载，避免 Windows 编码问题） ---
 
 DEMO_USERS_JSON = os.path.join(ROOT, "scripts", "fixtures", "demo_users.json")
 
@@ -23,7 +23,7 @@ def days_ago(n: int) -> str:
 
 
 def seed_user(user_id: str, profile: dict, weight_trend: list, diet_logs: list, water_logs: list):
-    """Create profile and events for one demo user."""
+    """为一个 demo 用户创建档案和事件。"""
     save_profile(user_id, profile)
     print("  [OK] Profile saved: %s (%s)" % (profile["name"], user_id))
 

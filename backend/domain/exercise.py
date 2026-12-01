@@ -33,7 +33,7 @@ DEFAULT_MET = 5.0
 
 
 def match_kind(kind: str) -> tuple[str, float, str]:
-    """Return (canonical name, MET, label). Falls back to a moderate default."""
+    """返回 (规范名, MET, 标签)。匹配不到时回退到中等强度默认值。"""
     q = (kind or "").strip().lower()
     for name, meta in EXERCISES.items():
         if q == name.lower():

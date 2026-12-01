@@ -60,7 +60,7 @@ EXPECTED_DB = "slimtrack"
 
 
 def _effective_whitelist(conn) -> list[str]:
-    """Static demo profile ids plus the user_ids behind the demo usernames."""
+    """静态 demo 档案 id，以及 demo 用户名背后的 user_id。"""
     ids = list(DEMO_PROFILE_IDS)
     if DEMO_USERNAMES:
         rows = conn.execute(
@@ -72,7 +72,7 @@ def _effective_whitelist(conn) -> list[str]:
 
 
 def _counts(conn, whitelist: list[str]) -> list[dict]:
-    """Per-table baseline / retained / to-delete counts."""
+    """每张表的基线 / 保留 / 待删除计数。"""
     rows = []
     for table in TABLES:
         total, retained, to_delete = conn.execute(

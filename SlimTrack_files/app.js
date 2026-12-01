@@ -55,7 +55,7 @@ const state = {
   foodDislikes: '',
   cautionNotes: '',
   manualDailyIntake: null,
-  hasOldGoal: false, // tracks whether user changed goal weight
+  hasOldGoal: false, // 记录用户是否改过目标体重
   hasManualGoalOverride: false,
   waterGoal: 2000,
   isEmptyProfile: true,
@@ -130,9 +130,8 @@ function demoWeeklyWeights(values) {
   return values.map((w, i) => ({ date: getRelativeLocalDate(-(n - 1 - i) * 7), w }));
 }
 
-// Demo weight stories are the source of truth. Keeping the values here means
-// a demo reload and a page reload both rebuild the same shape instead of
-// inheriting whatever dates happened to be saved last week.
+// Demo 体重故事是事实源。把数值放在这里，意味着 demo 重载和页面刷新
+// 都会重建同一套形状，而不是继承上周碰巧存下来的日期。
 const DEMO_WEIGHT_SERIES = {
   demo1: [96.8, 96.1, 95.2, 94.4, 93.8, 93.0, 92.4, 91.2, 90.6, 89.4,
           88.6, 87.9, 86.8, 85.9, 84.7, 83.6, 82.1, 80.2, 79.1, 78.6],
@@ -151,10 +150,9 @@ function shiftLocalDate(dateStr, deltaDays) {
   return formatLocalDate(date);
 }
 
-// A demo is a rolling sample. If it was loaded days ago, its last weight is
-// also days ago, which leaves the actual line short of today while the
-// prediction line continues into the future. Rebase the saved demo history
-// whenever the demo is reopened so "nearby" weights are near today again.
+// demo 是滚动样本。如果它是几天前加载的，最后一条体重也停在几天前，
+// 实际线就短到今天之前，而预测线继续往未来延伸。每次重新打开 demo 时
+// 重定基保存的 demo 历史，让“近期”体重重新靠近今天。
 function shiftWeightLogToToday(log) {
   if (!Array.isArray(log) || !log.length) return false;
   const today = getTodayLocalDate();
@@ -375,8 +373,8 @@ function applyDataSnapshot(snapshot, options = {}) {
     weightLog.splice(0, weightLog.length, ...snapshot.weightLog);
   }
 
-  // Keep the full history. Demo data is generated relative to today, so there
-  // is no need to collapse every series onto a single date.
+  // 保留完整历史。Demo 数据是相对今天生成的，所以
+  // 不需要把所有序列压到同一天。
   const srcWater = snapshot.waterLog && typeof snapshot.waterLog === 'object' ? snapshot.waterLog : {};
   const srcDiet = snapshot.dietLog && typeof snapshot.dietLog === 'object' ? snapshot.dietLog : {};
   const srcSleep = snapshot.sleepLog && typeof snapshot.sleepLog === 'object' ? snapshot.sleepLog : {};
@@ -458,8 +456,8 @@ async function loadDemoScenario2(opts) {
 async function applyDemoScenarioToAccount(snapshot, demoId) {
   applyDataSnapshot(snapshot, { syncBackend: false, resetReport: true, persist: true });
   setDemoFlag(demoId);
-  // The snapshot is generated relative to today; this no-ops on the first
-  // click and repairs a stale local cache if one is still around.
+  // 快照是相对今天生成的；首次点击时这里是空操作，
+  // 同时会修复可能残留的过期本地缓存。
   refreshDemoWeightWindow(demoId);
 
   if (authState.token) {
@@ -885,8 +883,8 @@ function queueProfileSync(delay = 600) {
 ═══════════════════════════════════════ */
 const AUTH_KEY = 'slimtrack.auth';
 
-// Recover identity immediately, not on DOMContentLoaded: getApiUserId() is read
-// while choosing the local-cache key, which can happen before the DOM is ready.
+// 立刻恢复身份，不要等 DOMContentLoaded：getApiUserId() 在
+// 选择本地缓存 key 时就会被读，而那可能发生在 DOM 就绪之前。
 // 只解 payload 里的 exp，用来在本地判断登录态是否还活着。
 // 不校验签名 —— 真正的校验由后端做，这里只为了避免「显示已登录、接口全 401」。
 function decodeJwtExpMs(token) {
@@ -948,8 +946,8 @@ async function ensureDemoToken() {
   }
   return demoTokenPromise;
 }
-// Start the handshake now; the DOMContentLoaded bootstrap also awaits it before
-// issuing any v1 call, so a slow network cannot race the first read.
+// 现在就开始握手；DOMContentLoaded 引导也会等它完成再发
+// 任何 v1 调用，所以慢网络不会和第一次读取抢跑。
 if (!authState.token) ensureDemoToken();
 
 /* ═══════════════════════════════════════
@@ -1137,7 +1135,7 @@ function closeAuthDialog() {
 }
 
 function authHeaders() {
-  // Logged-in token wins; guest demo uses its own signed, demo-scoped token.
+  // 已登录 token 优先；访客 demo 用它自己的、demo 范围的签名 token。
   const token = authState.token || demoToken;
   return token ? { 'Authorization': 'Bearer ' + token } : {};
 }
@@ -1299,9 +1297,8 @@ async function hydrateAccountData() {
     }, { syncBackend: false, persist: true, resetReport: false });
     if (data.demoId) {
       setDemoFlag(data.demoId);
-      // A demo account can come back after days/weeks. Move its saved weight
-      // window forward before the chart is built, then persist the same shift
-      // to the tenant so another device sees recent weights too.
+      // demo 账号可能隔几天/几周再回来。建图之前把保存的体重窗口
+      // 往前平移，然后把同样的平移持久化到租户，让另一台设备也看到近期体重。
       if (refreshDemoWeightWindow(data.demoId)) {
         try {
           await restoreBackupToBackend({
@@ -1446,8 +1443,8 @@ async function loadScenario(demoId) {
 }
 
 async function bootstrapAuth() {
-  // Guest reads/writes are v1; make sure the demo JWT exists before the first
-  // call. Logged-in state already carries a real token.
+  // 访客读写走 v1；第一次调用前确保 demo JWT 已存在。
+  // 已登录状态本来就带真实 token。
   if (!authState.token) await ensureDemoToken();
   loadAuthState();
   replayPendingDemoChat();
@@ -1465,8 +1462,8 @@ function buildIsoFromLocalDate(dateStr) {
 
 let _lastSyncWarnAt = 0;
 function notifySyncFailure(label) {
-  // Local state is already saved, so this is a warning, not an error.
-  // Throttled: a flaky network shouldn't spam a toast per keystroke.
+  // 本地状态已经保存，所以这是警告，不是错误。
+  // 做了节流：网络抖动时不能每敲一个键就弹一次 toast。
   const now = Date.now();
   if (now - _lastSyncWarnAt < 8000) return;
   _lastSyncWarnAt = now;
@@ -1524,8 +1521,8 @@ async function syncSleepToBackend(date, hours, quality, bedTime, wakeTime) {
 
 async function syncFoodDislikesToBackend() {
   const raw = state.foodDislikes || '';
-  // Empty list MUST also be pushed: otherwise clearing a dislike never reaches
-  // the backend and the old entry keeps influencing AI advice.
+  // 空列表也必须推送：否则清空“不喜欢的食物”永远到不了后端，
+  // 旧条目会继续影响 AI 建议。
   const items = raw.split(/[,，、;；\n]+/).map(s => s.trim()).filter(Boolean);
   try {
     const useV2 = !!authState.token;
@@ -1738,7 +1735,7 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   const bmiMeta = getBmiMeta(bmiVal);
   const weeklyLoss = getWeeklyLossDisplay();
 
-  // --- Actual intake from today's logs ---
+  // --- 今日日志里的实际摄入 ---
   const todayTotals = getTodayNutritionTotals();
   const actualKcal = todayTotals.kcal;
   const actualProtein = todayTotals.protein;
@@ -1769,7 +1766,7 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('cal_target').textContent = intake.toLocaleString();
   document.getElementById('cal_deficit').textContent = remaining.toLocaleString();
 
-  // Progress bars - actual vs target
+  // 进度条——实际 vs 目标
   const pPct = proteinTargetG > 0 ? Math.min(100, Math.round(actualProtein / proteinTargetG * 100)) : 0;
   document.getElementById('prog_protein').style.width = `${pPct}%`;
   document.getElementById('prog_protein_pct').textContent = `${actualProtein}g / ${proteinTargetG}g`;
@@ -1786,7 +1783,7 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('prog_water').style.width = `${wPct}%`;
   document.getElementById('prog_water_pct').textContent = `${actualWater}ml / ${waterTarget}ml`;
 
-  // Diet page
+  // 饮食页
   document.getElementById('diet_breakfast_kcal').textContent = Math.round(actualKcal * 0.3).toLocaleString();
   document.getElementById('diet_lunch_kcal').textContent = Math.round(actualKcal * 0.4).toLocaleString();
   document.getElementById('diet_dinner_kcal').textContent = Math.round(actualKcal * 0.3).toLocaleString();
@@ -1806,7 +1803,7 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
   document.getElementById('macro_fat_kcal').textContent = `= ${Math.round(actualFat * 9)} kcal · 优先不饱和`;
   document.getElementById('macro_fat_fill').style.width = `${fPct}%`;
 
-  // Sleep card
+  // 睡眠卡片
   const today = getTodayLocalDate();
   const todaySleep = sleepLog[today] || {};
   const sleepHours = todaySleep.hours || 0;
@@ -2367,15 +2364,15 @@ function calcSleepHoursFromTimes() {
   const [bh, bm] = bed.split(':').map(Number);
   const [wh, wm] = wake.split(':').map(Number);
   let mins = (wh * 60 + wm) - (bh * 60 + bm);
-  if (mins <= 0) mins += 24 * 60; // crossed midnight
-  const hours = Math.round(mins / 60 * 2) / 2; // round to 0.5
+  if (mins <= 0) mins += 24 * 60; // 跨过午夜
+  const hours = Math.round(mins / 60 * 2) / 2; // 四舍五入到 0.5
   const slider = document.getElementById('sleep_hours_slider');
   slider.value = Math.max(3, Math.min(12, hours));
   updateSleepHoursLabel();
 }
 
 function initSleepPage() {
-  // Load today's data into form
+  // 把今天的数据载入表单
   const today = getTodayLocalDate();
   const todaySleep = sleepLog[today];
   if (todaySleep) {
@@ -2386,7 +2383,7 @@ function initSleepPage() {
   }
   updateSleepHoursLabel();
 
-  // Auto-calc hours when times change
+  // 时间变化时自动算小时数
   document.getElementById('sleep_bed_time').addEventListener('change', calcSleepHoursFromTimes);
   document.getElementById('sleep_wake_time').addEventListener('change', calcSleepHoursFromTimes);
 
@@ -2435,7 +2432,7 @@ function initSleepStageChart() {
   if (window.sleepStageChartInst) { try { window.sleepStageChartInst.destroy(); } catch (e) {} }
   const ctx = canvas.getContext('2d');
 
-  // Generate fake sleep stages data (22:00 - 07:00, every 15 min)
+  // 生成假的睡眠阶段数据（22:00 - 07:00，每 15 分钟）
   const labels = [];
   const data = [];
   const colors = [];
@@ -2483,7 +2480,7 @@ function initSleepTrendChart() {
   if (!canvas || !window.Chart) return;
   const ctx = canvas.getContext('2d');
 
-  // Get last 7 days
+  // 取最近 7 天
   const labels = [];
   const data = [];
   const targetLine = [];
@@ -2616,7 +2613,7 @@ function saveProfile() {
     state.weight = profileWeight;
   }
   refreshAllDerivedUI({ syncBackend: true });
-  // Sync food dislikes to structured backend API
+  // 把食物不喜欢项同步到结构化后端 API
   syncFoodDislikesToBackend();
   toast('档案已保存，预测曲线已更新 ✓');
 }
@@ -2732,7 +2729,7 @@ function updateHeroFromState() {
   document.getElementById('reportAvatar').textContent = state.name.slice(0,2).toUpperCase();
   document.getElementById('reportName').textContent = state.name + ' 的健康报告';
 
-  // BMI needle
+  // BMI 指针
   const bmiVal = parseFloat(bmi);
   const bmiMeta = getBmiMeta(bmiVal);
   const bmiPct = Math.min(95, Math.max(5, ((bmiVal - 14) / (40 - 14)) * 100));
@@ -2766,7 +2763,7 @@ function renderLog() {
     </div>`;
   }).join('');
 }
-// renderLog called in DOMContentLoaded
+// renderLog 在 DOMContentLoaded 里调用
 
 document.getElementById('dateInput').value = getTodayLocalDate();
 
@@ -2867,15 +2864,15 @@ function buildPredData() {
     const pval = Math.max(state.goalWeight, startW - i * (weeklyLoss * 3/7));
     predicted.push(+pval.toFixed(1));
 
-    // match actual log data. Compare calendar strings, not a noon timestamp:
-    // before noon, `d <= new Date()` would hide today's weigh-in.
+    // 对齐真实日志。比较日历字符串，而不是中午时间戳：
+    // 中午之前，`d <= new Date()` 会把今天的称重藏掉。
     const latest = weightLog.filter(r => r.date <= dateStr).pop();
     actual.push(latest && dateStr <= today ? latest.w : null);
   }
 
-  // The 3-day sampling grid can miss the newest weigh-in by a day or two.
-  // Insert it at its chronological slot so the actual line reaches today
-  // without moving the prediction horizon.
+  // 3 天采样网格可能漏掉最新一次称重，差一两天。
+  // 把它插到对应的时间槽，让实际线接到今天，
+  // 同时不移动预测起点。
   const latest = weightLog[weightLog.length - 1];
   if (latest && latest.date && latest.date <= today && !dates.includes(latest.date)) {
     let insertAt = dates.findIndex((day) => day > latest.date);
@@ -3045,7 +3042,7 @@ let reportChartInst = null;
 function addToCart(name) { toast('✓ 已加入购物车：' + name); }
 
 /* ─── INIT ─── */
-// moved to DOMContentLoaded
+// 已移到 DOMContentLoaded
 
 /* ─── PRODUCT FILTER ─── */
 function filterProducts(cat, btn) {
@@ -3160,7 +3157,7 @@ function renderMeal(label, meal, color) {
     <div style="font-size:12px;color:var(--text2);line-height:2;">${meal.items.map(i=>`• ${i}`).join('<br>')}</div>
   </div>`;
 }
-// init deferred to DOMContentLoaded
+// 初始化延迟到 DOMContentLoaded
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -4088,7 +4085,7 @@ async function pollReportJob(reportId, useV2, statusEl) {
         throw new Error(job.detail || `报告状态查询失败（${resp.status}）`);
       }
     } catch (err) {
-      // A transient poll failure should not throw away the running job.
+      // 一次临时的轮询失败不应丢掉正在跑的任务。
       if (Date.now() >= deadline) throw err;
       continue;
     }
@@ -4109,8 +4106,8 @@ async function pollReportJob(reportId, useV2, statusEl) {
 async function requestDeepReport(payload, statusEl) {
   const useV2 = !!(authState && authState.token);
   const base = useV2 ? '/api/v2' : '';
-  // The global fetch wrapper aborts signal-less requests after 15s. A report
-  // can wait in the server queue, so give this one an explicit long signal.
+  // 全局 fetch 包装器会把没有 signal 的请求在 15 秒后中止。报告
+  // 可能在服务端队列里等，所以这里显式给一个更长的 signal。
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 260000);
   let response;
@@ -4279,7 +4276,7 @@ function showExDetail(day, el) {
     </div>
   `;
 }
-// init deferred to DOMContentLoaded
+// 初始化延迟到 DOMContentLoaded
 
 
 function generateLegacyReport() {
@@ -4558,7 +4555,7 @@ function toggleChatFullscreen() {
   }, 50);
 }
 
-// Restore persisted chat size
+// 恢复持久化的聊天窗口尺寸
 document.addEventListener('DOMContentLoaded', function() {
   const panel = document.getElementById('chatPanel');
   const savedW = localStorage.getItem('slimtrack.chat.width');
@@ -4566,9 +4563,9 @@ document.addEventListener('DOMContentLoaded', function() {
   const savedR = localStorage.getItem('slimtrack.chat.right');
   const savedB = localStorage.getItem('slimtrack.chat.bottom');
 
-  // The old layout wrote 0×0 when the panel was closed, and the CSS
-  // min-size then showed a 300×360 box. Ignore that stale value and the
-  // previous 380×560 default so existing browsers pick up the new size.
+  // 旧布局在面板关闭时写入 0×0，CSS 的 min-size 随后
+  // 显示出 300×360 的盒子。忽略这个过期值以及旧的
+  // 380×560 默认值，让已有浏览器拿到新尺寸。
   if (!isMobileChatViewport()) {
     const w = chatPxValue(savedW);
     const h = chatPxValue(savedH);
@@ -4591,14 +4588,14 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 
-// ─── Edge-drag resize for chat panel ───
+// ─── 聊天面板边缘拖拽缩放 ───
 function initChatResize() {
   const panel = document.getElementById('chatPanel');
   let resizeTimer;
 
-  // Persist size changes. Never store a closed/fullscreen/mobile panel:
-  // the old code saved 0×0 while hidden, which became a tiny 300×360 box
-  // as soon as the CSS minimum kicked in.
+  // 持久化尺寸变化。绝不保存关闭/全屏/移动端面板：
+  // 旧代码在隐藏时保存 0×0，CSS 最小尺寸一生效
+  // 就变成一个很小的 300×360 盒子。
   const persist = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
@@ -4613,10 +4610,10 @@ function initChatResize() {
     }, 300);
   };
 
-  // Observe native-resize (browser window / fullscreen)
+  // 监听原生 resize（浏览器窗口 / 全屏）
   new ResizeObserver(persist).observe(panel);
 
-  // Edge-drag resize logic
+  // 边缘拖拽缩放逻辑
   const minW = CHAT_MIN_WIDTH, minH = CHAT_MIN_HEIGHT;
   let resizeDir = false, moveMode = false;
   let startX, startY, startW, startH, startR, startB;
@@ -4638,11 +4635,11 @@ function initChatResize() {
     });
   });
 
-  // Header drag to move the entire panel
+  // 拖拽标题栏移动整个面板
   const header = panel.querySelector('.chat-header');
   header.addEventListener('mousedown', e => {
     if (panel.classList.contains('fullscreen')) return;
-    if (e.target.tagName === 'BUTTON') return; // ignore button clicks
+    if (e.target.tagName === 'BUTTON') return; // 忽略按钮点击
     moveMode = true;
     startX = e.clientX; startY = e.clientY;
     startR = parseInt(panel.style.right) || 24;
@@ -4657,11 +4654,11 @@ function initChatResize() {
     const dy = e.clientY - startY;
 
     if (moveMode) {
-      // Move: adjust right and bottom so the panel follows the cursor
+      // 移动：调整 right 和 bottom，让面板跟随光标
       let newR = startR - dx;
       let newB = startB - dy;
 
-      // Clamp within viewport
+      // 限制在视口内
       const pw = panel.offsetWidth, ph = panel.offsetHeight;
       const vw = window.innerWidth, vh = window.innerHeight;
       newR = Math.max(24, Math.min(vw - pw - 24, newR));
@@ -4672,7 +4669,7 @@ function initChatResize() {
       return;
     }
 
-    // Resize
+    // 缩放
     const dir = resizeDir;
     let newW = startW, newH = startH, newR = startR, newB = startB;
 
@@ -4681,7 +4678,7 @@ function initChatResize() {
     if (dir.includes('s')) newH = Math.max(minH, startH + dy);
     if (dir.includes('n')) newH = Math.max(minH, startH - dy);
 
-    // Clamp to viewport
+    // 限制在视口内
     const vw = window.innerWidth, vh = window.innerHeight;
     newW = Math.min(newW, vw - newR - 24);
     newH = Math.min(newH, vh - newB - 60);
@@ -4803,13 +4800,13 @@ function buildUserContext() {
   const foodDislikes = state.foodDislikes || '';
   const cautionNotes = buildUserCautionNotes();
 
-  // === Build today's water log summary ===
+  // === 构建今日饮水日志摘要 ===
   const today = getTodayLocalDate();
   const totalWaterMl = waterLog[today] || 0;
   const waterGoal = state.waterGoal || 2000;
   const waterPct = Math.round((totalWaterMl / waterGoal) * 100);
 
-  // === Build today's diet log summary ===
+  // === 构建今日饮食日志摘要 ===
   const todayDiets = dietLog[today] || [];
   let mealSummary = '';
   let totalKcal = 0;
@@ -4867,7 +4864,7 @@ ${demoNote}`;
 
 
 
-// ─── Food database (common Chinese foods, per 100g) ───
+// ─── 食物数据库（常见中餐，每 100g） ───
 const FOOD_DB = {
   '鸡胸肉': { kcal: 167, protein: 31, carbs: 0, fat: 3.6, defaultG: 100 },
   '鸡腿': { kcal: 181, protein: 20, carbs: 0, fat: 11, defaultG: 100 },
@@ -4916,7 +4913,7 @@ const FOOD_DB = {
   '小龙虾': { kcal: 90, protein: 15, carbs: 0, fat: 3.5, defaultG: 300 },
 };
 
-// ─── Fallback cuisine estimates (for common foods not in FOOD_DB) ───
+// ─── 兜底菜品估算（FOOD_DB 里没有的常见食物） ───
 const FOOD_FALLBACK = {
   '外卖': 500, '点餐': 500, '大餐': 800, '自助': 1000, '套餐': 600,
   '零食': 200, '点心': 250, '小吃': 300, '夜宵': 400, '加餐': 200,
@@ -4943,7 +4940,7 @@ function isFoodLoggingIntent(text) {
   return mealContext;
 }
 
-// ─── Parse food/water from chat text and update logs ───
+// ─── 从聊天文本解析食物/饮水并更新日志 ───
 function logNutritionFromChat(text) {
   const today = getTodayLocalDate();
   const matchedFoods = [];
@@ -4951,7 +4948,7 @@ function logNutritionFromChat(text) {
   let waterDetected = false;
   const allowFoodLogging = isFoodLoggingIntent(text);
 
-  // Check for reset commands
+  // 检查重置命令
   if (/重置今日|重置今天|清空今日|清空今天|重新录入|重来/.test(text)) {
     delete dietLog[today];
     delete waterLog[today];
@@ -4968,12 +4965,12 @@ function logNutritionFromChat(text) {
     const hours = parseFloat(sleepMatch[1]);
     if (hours > 0 && hours <= 24) {
       const today = getTodayLocalDate();
-      // Detect quality
+      // 识别睡眠质量
       let quality = '';
       if (/好|棒|香|踏实|深/.test(text)) quality = 'good';
       else if (/差|糟|浅|醒|失眠|难入睡/.test(text)) quality = 'poor';
       else if (/一般|还行|凑合/.test(text)) quality = 'fair';
-      // Detect bed/wake time
+      // 识别入睡/醒来时间
       let bedTime = '', wakeTime = '';
       const timeRe = /(\d{1,2})[:\s：]?(\d{2})?\s*(?:睡|躺|上床)/;
       const wakeRe = /(?:起|醒|起床|起来)\s*(?:了)?\s*(\d{1,2})[:\s：]?(\d{2})?/;
@@ -4994,7 +4991,7 @@ function logNutritionFromChat(text) {
     }
   }
 
-  // Check for force-set commands (exact value, not additive)
+  // 检查强制设置命令（精确值，不是追加）
   // Water set: "今日水分改成500ml" / "水分改为1L"
   const waterSetRe = /水(?:分|)(?:改成|改为|设定为|设置为|调为|调成|设为)\s*(\d+)\s*(ml|ML|毫升|升|L)/;
   const ws = text.match(waterSetRe);
@@ -5046,18 +5043,18 @@ function logNutritionFromChat(text) {
     totalWaterMl = (waterMatch[2] === '升' || waterMatch[2] === 'l' || waterMatch[2] === 'L') ? val * 1000 : val;
     waterDetected = true;
   } else if (/(?:喝(?:了)?水|喝水|饮水量|水杯)/.test(text)) {
-    // Mentioned drinking water without specific amount — default to 1 glass
+    // 提到喝水但没说量——默认一杯
     totalWaterMl = 250;
     waterDetected = true;
   }
 
-  // Detect meal type
+  // 识别餐次
   let mealType = 'snack';
   if (/早餐|早饭|早上/.test(text)) mealType = 'breakfast';
   else if (/午餐|午饭|中餐|中午/.test(text)) mealType = 'lunch';
   else if (/晚餐|晚饭|晚上/.test(text)) mealType = 'dinner';
 
-  // Parse food mentions — longest match first to avoid partial matching
+  // 解析食物提及——最长匹配优先，避免只匹配到一部分
   if (allowFoodLogging) {
     const sortedFoods = Object.keys(FOOD_DB).sort((a, b) => b.length - a.length);
     for (const foodName of sortedFoods) {
@@ -5097,8 +5094,8 @@ function logNutritionFromChat(text) {
     }
   }
 
-  // --- Fallback: FOOD_DB matched nothing, but text is clearly about eating ---
-  // Skip entirely if only water was mentioned (waterDetected without food context)
+  // --- 兜底：FOOD_DB 没匹配到，但文本明显在说吃东西 ---
+  // 如果只提到水（waterDetected 但没有食物上下文）就完全跳过
   if (allowFoodLogging && matchedFoods.length === 0 && !waterDetected) {
     const strongSignal = /吃了|吃的|吃饭|吃点|早餐|午饭|晚餐|加餐|零食|夜宵|外卖|点餐|来份|来碗|叫餐|订餐|吃个|吃碗|吃菜/.test(text);
     const weakSignal = /[饭菜汤烤肉煮炒炸蒸拌煎]/.test(text) && text.length > 5;
@@ -5131,7 +5128,7 @@ function logNutritionFromChat(text) {
     }
   }
 
-  // --- Check for duplicates: skip only if same food + same meal type ---
+  // --- 查重：只有同食物 + 同餐次才跳过 ---
   const todayExisting = dietLog[today] || [];
   const existingInThisMeal = new Set();
   todayExisting.forEach(entry => {
@@ -5143,7 +5140,7 @@ function logNutritionFromChat(text) {
   const newFoods = matchedFoods.filter(f => !existingInThisMeal.has(f.name));
   const skippedFoods = matchedFoods.filter(f => existingInThisMeal.has(f.name));
 
-  // Update dietLog (only new foods)
+  // 更新 dietLog（只加新食物）
   if (newFoods.length > 0) {
     if (!dietLog[today]) dietLog[today] = [];
     dietLog[today].push({
@@ -5153,12 +5150,12 @@ function logNutritionFromChat(text) {
     });
   }
 
-  // Update waterLog
+  // 更新 waterLog
   if (totalWaterMl > 0) {
     waterLog[today] = (waterLog[today] || 0) + totalWaterMl;
   }
 
-  // Persist & refresh display
+  // 持久化并刷新显示
   if (newFoods.length > 0 || totalWaterMl > 0) {
     persistData();
     recalcTDEE();
@@ -5184,10 +5181,10 @@ async function sendChat() {
   input.value = '';
   addChatMsg(text, 'user');
 
-  // Auto-log nutrition data from chat text
+  // 从聊天文本自动记录营养数据
   const logResult = logNutritionFromChat(text);
 
-  // ─── Chat-based history editing: modify/delete weight records ───
+  // ─── 基于聊天的历史编辑：修改/删除体重记录 ───
   let historyNote = '';
 
   // Parse relative dates: 昨天, 前天
@@ -5246,7 +5243,7 @@ async function sendChat() {
   }
 
   // Auto-log weight from chat: 体重81.5kg, 160斤, 称了81.5, 体重涨了2斤
-  // (skip if a history edit was already performed)
+  // （如果已经执行过历史编辑就跳过）
   let weightVal = null;
   let weightDate = getTodayLocalDate();
   let weightDeltaKg = null;
@@ -5294,7 +5291,7 @@ async function sendChat() {
     }
   }
 
-  // Build system notes for the assistant context
+  // 为助手上下文构建系统提示
   let systemNote = '';
   if (logResult && logResult.skipped && logResult.skipped.length > 0) {
     systemNote = `[系统：你提到的 ${logResult.skipped.join('、')} 今日已记录过了，未重复添加。]`;
@@ -5319,15 +5316,15 @@ async function sendChat() {
 
   showTyping();
 
-  // Build the same user context to send to the backend
+  // 构建同样的用户上下文发给后端
   const userContext = buildUserContext();
   const augmentedMessage = systemNote ? systemNote + '\n' + text : text;
 
   try {
-    // Try the local LangChain backend first
+    // 先试本地 LangChain 后端
     const chatController = new AbortController();
-    // Web search is a server-side hop before the model call; keep the client
-    // budget wider than the old 30s so a slow free model can still answer.
+    // 联网搜索是模型调用前的一次服务端跳转；客户端预算要比旧的 30 秒
+    // 更宽，让慢的免费模型仍能回答。
     const chatTimeout = setTimeout(() => chatController.abort(), 45000);
     // 已登录走 v2（身份来自 token，客户端无法伪造 user_id）；未登录沿用 v1 演示路径。
     const loggedIn = !!authState.token;
@@ -5358,8 +5355,8 @@ async function sendChat() {
     if (!reply) throw new Error('Empty response from backend');
     addChatMsg(reply.replace(/\n/g, '<br>'), 'bot', data.sources);
     applyBackendAction(data.action);
-    // HITL: the bot asked a safety/clarification question and expects the next
-    // message to be an answer. Keep it as a hint only; normal chat still works.
+    // HITL：机器人问了安全/澄清问题，期待下一条消息是回答。
+    // 只把它当提示；普通聊天仍然可用。
     input.placeholder = data.awaiting_reply
       ? '补充上面的信息，或回复“取消”'
       : '问健康、记录，或让我联网查最新信息...';
@@ -5368,7 +5365,7 @@ async function sendChat() {
     hideTyping();
     const isTimeout = err.name === 'AbortError';
     console.warn('LangChain backend unavailable, using local fallback:', err.message);
-    // Fallback to local response when backend is offline
+    // 后端离线时回退到本地回复
     const localReply = isTimeout ? 'AI 响应超时了，请稍后再试 😅' : getLocalResponse(text);
     addChatMsg(localReply, 'bot');
   }
@@ -5441,13 +5438,13 @@ function importBackup(event) {
     try {
       const data = JSON.parse(e.target.result);
 
-      // Validate
+      // 校验
       if (!data.state || !Array.isArray(data.weightLog)) {
         toast('❌ 无效的备份文件格式');
         return;
       }
 
-      // Restore
+      // 恢复
       if (data.state && typeof data.state === 'object') {
         Object.assign(state, data.state);
       }
@@ -5459,12 +5456,12 @@ function importBackup(event) {
       waterLog = srcWater && typeof srcWater === 'object' ? { ...srcWater } : {};
       dietLog = srcDiet && typeof srcDiet === 'object' ? { ...srcDiet } : {};
 
-      // Imported data is a completed profile unless the file is explicitly empty.
+      // 导入的数据视为完整档案，除非文件明确为空。
       const importedEmpty = state.isEmptyProfile === true;
       document.getElementById('onboarding').style.display = importedEmpty ? 'flex' : 'none';
       suppressOnboardingPersist = importedEmpty;
 
-      // Write to localStorage
+      // 写入 localStorage
       if (data.storageData && typeof data.storageData === 'object') {
         data.storageData.state = state;
         data.storageData.weightLog = weightLog;
@@ -5475,8 +5472,8 @@ function importBackup(event) {
       persistData();
       refreshAllDerivedUI({ syncBackend: true });
 
-      // A signed-in account hydrates from the backend on refresh, so a local
-      // import alone would disappear. Push the history series explicitly.
+      // 已登录账号刷新时会从后端补水，所以只做本地导入
+      // 会消失。要显式推送历史序列。
       try {
         await restoreBackupToBackend(data);
         toast(`✅ 数据恢复成功：${data.weightLog.length} 条体重、${Object.keys(dietLog).length} 天饮食、${Object.keys(sleepLog).length} 天睡眠`);
@@ -5499,8 +5496,8 @@ async function clearAllData() {
   const secondConfirm = window.confirm('请再次确认：清除后会回到初始设置页，Demo 场景、报告缓存和本地聊天尺寸设置也会被清空。确定彻底重置吗？');
   if (!secondConfirm) return;
 
-  // A signed-in account hydrates from the backend on the next refresh. Reset
-  // the tenant first, otherwise the UI would show an empty state only briefly.
+  // 已登录账号下次刷新会从后端补水。先重置租户，
+  // 否则 UI 只会短暂显示空状态。
   if (authState.token) {
     try {
       const res = await fetch('/api/v2/me/reset', {
@@ -5548,8 +5545,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.documentElement.removeAttribute('data-init-page');
     return;
   }
-  // Demo data is a rolling window: a sample saved last week would otherwise
-  // draw its actual line only up to last week. Rebase it to today on reopen.
+  // Demo 数据是滚动窗口：上周保存的样本否则
+  // 实际线只画到上周。重新打开时按今天重定基。
   if (refreshDemoWeightWindow()) persistData();
   // 没有任何数据：首页就是欢迎页，由用户自己选择「开始设置 / 载入 Demo / 登录」。
   // 不再自动灌 Demo1 —— 自动灌会让人以为「这账号本来就有数据」，
@@ -5563,11 +5560,11 @@ document.addEventListener('DOMContentLoaded', async function() {
     navAvatar.addEventListener('click', () => { showPage('profile'); });
   }
 
-  // Init meal plan (diet page)
+  // 初始化饮食页的餐食计划
   const firstDayTab = document.querySelector('.day-tab');
   if (firstDayTab) switchDay(0, firstDayTab);
 
-  // Init exercise detail panel
+  // 初始化运动详情面板
   const exPanel = document.getElementById('exDetailPanel');
   if (exPanel) {
     const fakeEvent = { currentTarget: document.querySelector('.day-cal-card') };
@@ -5592,7 +5589,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     `;
   }
 
-  // Reset today's nutrition data
+  // 重置今日营养数据
   document.getElementById('resetTodayBtn').addEventListener('click', function() {
     if (confirm('确定要重置今日营养摄入数据吗？')) {
       const today = getTodayLocalDate();
@@ -5643,8 +5640,8 @@ document.addEventListener('DOMContentLoaded', async function() {
   // token 过期时不写回去：此时 getApiUserId() 已经回落成 default，
   // 一写就把上一位用户的旧副本塞进访客默认槽里。
   if (!tokenRejected) persistData();
-  // Restore the tab the user was on before refresh. Do this after data/profile
-  // hydration so page init (charts, sleep/diet/exercise panels) sees real data.
+  // 恢复刷新前所在的标签页。放在数据/档案补水之后，
+  // 这样页面初始化（图表、睡眠/饮食/运动面板）能看到真实数据。
   // 恢复路径不播进入动画；首帧 CSS 定位已完成，释放 data-init-page。
   showPage(savedCurrentPage(), false, false);
   document.documentElement.removeAttribute('data-init-page');

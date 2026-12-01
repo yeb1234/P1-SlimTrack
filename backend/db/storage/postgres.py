@@ -1,12 +1,12 @@
-"""PostgreSQL backend — production grade, interview-friendly.
+"""PostgreSQL 存储后端：生产级，面试友好。
 
-Design highlights:
-- Repository pattern: same interfaces as the file backend, zero caller changes.
-- JSONB for flexible profile/event payloads with GIN indexes for JSON queries.
-- Row Level Security (RLS) as defence-in-depth: even a bug that forgets the
-  user_id filter cannot read another tenant's rows.
-- Connection pooling via psycopg_pool.
-- All identifiers come from the server; tenant key is set per transaction.
+设计要点：
+- Repository 模式：和文件后端同一套接口，调用方零改动。
+- 档案/事件 payload 用 JSONB，配 GIN 索引支持 JSON 查询。
+- 行级安全（RLS）做纵深防御：即使某个查询忘了 user_id 过滤，
+  也读不到别的租户的行。
+- 通过 psycopg_pool 做连接池。
+- 所有标识都由服务端生成；租户 key 按事务设置。
 """
 
 import os
@@ -31,8 +31,8 @@ from backend.core.config import (
     DB_POOL_MAX, DB_POOL_MIN, DB_POOL_TIMEOUT,
 )
 
-# RLS is bypassed by superusers and BYPASSRLS roles. The app therefore connects
-# with a dedicated least-privilege role; the owner role is only used to run DDL.
+# RLS 会被超级用户和 BYPASSRLS 角色绕过。所以应用用
+# 专用的最小权限角色连接；owner 角色只用来跑 DDL。
 ROLE_SQL = """
 DO $$
 BEGIN
@@ -61,7 +61,7 @@ class _BaseRepo:
 
     @contextmanager
     def tenant(self, user_id: str):
-        """Pin the tenant for this transaction so RLS always applies."""
+        """为本事务固定租户，确保 RLS 始终生效。"""
         with self.pool.connection() as conn:
             conn.execute("SELECT set_config('app.current_user_id', %s, true)", (user_id,))
             yield conn
@@ -84,13 +84,13 @@ class PostgresProfileRepository(_BaseRepo, ProfileRepository):
         return {**DEFAULT_PROFILE, "created_at": datetime.now().isoformat()}
 
     def merge(self, user_id: str, patch: dict) -> dict:
-        """Atomic partial update: `data || patch` in one statement.
+        """原子局部更新：一条语句里做 `data || patch`。
 
-        Doing get() -> mutate -> save() in Python would lose concurrent
-        updates (each writer would write back its own stale snapshot).
+        在 Python 里 get() -> 修改 -> save() 会丢并发更新
+        （每个写入者都会把自己那份过期快照写回去）。
         """
         patch = {k: v for k, v in patch.items() if k != "user_id"}
-        full = {**DEFAULT_PROFILE, **patch}      # only used on first insert
+        full = {**DEFAULT_PROFILE, **patch}      # 仅首次插入时使用
         with self.tenant(user_id) as conn:
             row = conn.execute(
                 """INSERT INTO user_profiles (user_id, data, updated_at)
@@ -138,7 +138,7 @@ class PostgresEventRepository(_BaseRepo, EventRepository):
         return event
 
     def append_many(self, user_id: str, events: list[dict]) -> list[dict]:
-        """One round trip for the whole batch (executemany, single transaction)."""
+        """整批一次往返（executemany，单事务）。"""
         if not events:
             return []
         rows = [
@@ -260,8 +260,8 @@ class PostgresConversationRepository(_BaseRepo, ConversationRepository):
     def _trim(conn, user_id: str, keep: int) -> None:
         if keep <= 0:
             return
-        # Drop everything older than the newest `keep` rows. If there is no row
-        # at OFFSET keep the subquery is NULL and the comparison removes nothing.
+        # 删除比最新 `keep` 行更旧的所有数据。如果 OFFSET keep 处
+        # 没有行，子查询为 NULL，比较不会删任何东西。
         conn.execute(
             """DELETE FROM conversation_messages
                WHERE user_id=%s AND id <= (
@@ -305,7 +305,7 @@ class PostgresConversationRepository(_BaseRepo, ConversationRepository):
                    WHERE user_id=%s ORDER BY id DESC LIMIT %s""",
                 (user_id, max(1, int(limit))),
             ).fetchall()
-        return [self._shape(r) for r in reversed(rows)]   # oldest -> newest
+        return [self._shape(r) for r in reversed(rows)]   # 从旧到新
 
     def clear(self, user_id: str) -> None:
         with self.tenant(user_id) as conn:
@@ -313,13 +313,13 @@ class PostgresConversationRepository(_BaseRepo, ConversationRepository):
 
 
 class PostgresUserRepository(UserRepository):
-    """Identity lookup is global (login by username), so no RLS here."""
+    """身份查询是全局的（按用户名登录），所以这里不用 RLS。"""
 
     def __init__(self, pool: ConnectionPool):
         self.pool = pool
 
-    # Columns an admin may change. Whitelist, not f-string interpolation of
-    # caller input — this is the one place admin input reaches SQL.
+    # 管理员可修改的列。用白名单，而不是把调用方输入拼进 f-string
+    # ——这是管理员输入唯一能到达 SQL 的地方。
     _ADMIN_FIELDS = {"status", "event_quota", "llm_daily_quota"}
 
     def touch(self, user_id: str) -> None:
@@ -396,8 +396,8 @@ class PostgresUserRepository(UserRepository):
             )
 
     def exists(self, user_id: str) -> bool:
-        # Only active tenants count: a soft-deleted account must not pass the
-        # token check in current_user_id.
+        # 只统计活跃租户：软删除账号不能通过
+        # current_user_id 里的 token 校验。
         with self.pool.connection() as conn:
             row = conn.execute(
                 "SELECT 1 FROM app_users WHERE user_id=%s AND status='active' LIMIT 1",
@@ -450,33 +450,33 @@ class PostgresStorage(StorageBackend):
             dsn,
             min_size=DB_POOL_MIN,
             max_size=DB_POOL_MAX,
-            timeout=DB_POOL_TIMEOUT,     # fail fast instead of queueing forever
+            timeout=DB_POOL_TIMEOUT,     # 快速失败，别无限排队
             open=True,
             kwargs={"row_factory": dict_row},
         )
 
     @staticmethod
     def _bootstrap(admin_dsn: str, attempts: int = 15) -> None:
-        """DDL runs with the owner role; the app role only gets DML.
+        """DDL 用 owner 角色跑；应用角色只拿 DML 权限。
 
-        Retries with linear backoff so a cold `docker compose up` (app starts
-        before Postgres finishes initdb) still converges instead of crash-looping.
+        线性退避重试，保证冷启动 `docker compose up`（应用比 Postgres 完成
+        initdb 更早）也能收敛，而不是反复崩溃重启。
         """
         last_error = None
         for i in range(attempts):
             try:
-                # Connectivity first: migrations retry on connection failure, and
-                # this keeps the "Postgres not up yet" path identical to before.
+                # 先测连通性：迁移在连接失败时会重试，
+                # 这样“Postgres 还没起来”的路径和以前保持一致。
                 with psycopg.connect(admin_dsn, autocommit=True) as conn:
                     conn.execute("SELECT 1")
 
-                # Schema now comes from Alembic (backend/migrations/versions).
-                # Advisory-locked, so N workers converge instead of deadlocking.
+                # Schema 现在由 Alembic 管理（backend/migrations/versions）。
+                # 加了 advisory lock，N 个 worker 会收敛而不是死锁。
                 from backend.db.migrations import upgrade_to_head
                 upgrade_to_head(admin_dsn, attempts=1)
 
-                # Role and grants come after the tables exist; they are ops
-                # configuration, not schema history, so they stay out of migrations.
+                # 角色和授权放在建表之后；它们属于运维配置，
+                # 不是 schema 历史，所以不放进迁移。
                 with psycopg.connect(admin_dsn, autocommit=True) as conn:
                     conn.execute(ROLE_SQL.format(role=APP_DB_ROLE, pw=APP_DB_PASSWORD))
                 return

@@ -1,10 +1,10 @@
-"""Redis plays three distinct roles here — not just "a cache".
+"""Redis 在这里有三个不同角色——不只是“缓存”。
 
-1. L2 cache: survives process restarts and is shared by every replica.
-2. Distributed rate limiter: a per-process counter is wrong at 2+ replicas
-   (each replica would allow the full quota), so the window lives in Redis.
-3. Token revocation list: logout is impossible with stateless JWT unless you
-   keep a denylist; TTL = remaining token lifetime, so it self-cleans.
+1. L2 缓存：进程重启后仍在，且所有副本共享。
+2. 分布式限流器：2 个以上副本时，进程内计数是错的（每个副本都会放行完整
+   配额），所以窗口放在 Redis 里。
+3. Token 吊销列表：无状态 JWT 想支持登出，必须维护黑名单；TTL = token
+   剩余寿命，因此会自动清理。
 """
 
 import hashlib
@@ -67,11 +67,10 @@ class RedisCache:
 
 
 class RedisRateLimiter:
-    """Sliding-window limiter backed by a sorted set.
+    """基于有序集合的滑动窗口限流器。
 
-    ZSET score = request timestamp; trim everything older than the window,
-    then count. Pipeline runs as a transaction, so concurrent replicas see a
-    consistent count and cannot over-admit.
+    ZSET score = 请求时间戳；先删掉窗口外的旧记录，再计数。Pipeline 以事务
+    方式执行，并发副本看到一致的计数，不会超额放行。
     """
 
     def __init__(self, url: str, prefix: str = "slimtrack:rl:"):
@@ -94,7 +93,7 @@ class RedisRateLimiter:
 
 
 class TokenRevocation:
-    """JWT denylist with TTL — logout without server-side sessions."""
+    """带 TTL 的 JWT 黑名单——不用服务端 session 也能登出。"""
 
     def __init__(self, url: str):
         self.client = _client(url)

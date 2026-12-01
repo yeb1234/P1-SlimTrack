@@ -1,17 +1,14 @@
-"""Per-request logging.
+"""逐请求日志。
 
-One line per request, carrying a request id that every other log line in that
-request inherits (via the ContextVar in logging_setup). The id is echoed in
-X-Request-ID so a user can report "request abc123 failed" and the whole story is
-one grep away.
+每个请求一行，带一个 request id；该请求内的其他日志行都通过 logging_setup
+里的 ContextVar 继承它。这个 id 会回写到 X-Request-ID，用户报“请求 abc123
+失败了”时，一次 grep 就能拿到完整故事。
 
-Probe endpoints are skipped: /health and /ready are called every few seconds
-and would otherwise be 95% of the log.
+探针端点跳过：/health 和 /ready 每几秒调一次，否则会占日志的 95%。
 
-Identity: the `user=` field is the JWT `sub` read from the Authorization
-header. The token is NOT verified here — this is log attribution only, the
-route still authenticates independently. The raw token is never written to
-the log; requests without a bearer token are recorded as `-`.
+身份：`user=` 字段是从 Authorization header 里读到的 JWT `sub`。这里**不**
+校验 token——只用于日志归属，路由仍会独立鉴权。原始 token 绝不写日志；
+没有 bearer token 的请求记为 `-`。
 """
 
 import base64
@@ -27,15 +24,15 @@ from .security import client_ip
 
 log = logging.getLogger("slimtrack.request")
 
-# Not logged: liveness probes and metrics scrapes would drown real traffic.
+# 不记：存活探针和指标抓取会淹没真实流量。
 SKIP_PATHS = ("/health", "/ready", "/metrics", "/favicon.ico")
 
 
 def _bearer_sub(request) -> str:
-    """Read `sub` out of a Bearer JWT without verifying the signature.
+    """从 Bearer JWT 里读 `sub`，不校验签名。
 
-    Returns `-` when there is no bearer token, a malformed token, or no sub
-    claim. The token string itself is never returned or logged.
+    没有 bearer token、token 格式错误或没有 sub claim 时返回 `-`。token 字符串
+    本身绝不返回、绝不写日志。
     """
     auth = request.headers.get("authorization", "")
     if not auth.lower().startswith("bearer "):
@@ -59,8 +56,8 @@ class RequestLogMiddleware(BaseHTTPMiddleware):
         if path in SKIP_PATHS:
             return await call_next(request)
 
-        # Honour an upstream id (gateway, load balancer) so traces join up;
-        # cap the length to keep a hostile header from inflating every line.
+        # 尊重上游 id（网关、负载均衡），让 trace 串起来；
+        # 限制长度，防止恶意 header 把每一行日志撑大。
         rid = (request.headers.get("x-request-id") or uuid.uuid4().hex[:12])[:64]
         token = request_id_var.set(rid)
         started = time.perf_counter()
@@ -69,9 +66,8 @@ class RequestLogMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
         except Exception:
-            # Without this, a 500 produced no log line at all: docker logs showed
-            # startup and nothing else, so the failure had to be reproduced
-            # locally to see the stack.
+            # 没有它时，500 完全没有日志行：docker logs 只显示
+            # 启动信息，失败只能本地复现才能看到堆栈。
             elapsed = (time.perf_counter() - started) * 1000
             log.exception(
                 "%s %s -> 500 (%.1fms) ip=%s",
@@ -85,8 +81,8 @@ class RequestLogMiddleware(BaseHTTPMiddleware):
         status = response.status_code
         ensure_logging()
 
-        # Keep extra minimal: only the fields the formatter knows about, so a
-        # LogRecord key collision cannot silently swallow the line.
+        # 保持 extra 最小：只带 formatter 认识的字段，这样
+        # LogRecord 键冲突不会悄悄吞掉整行。
         logging.getLogger("slimtrack.request").log(
             logging.WARNING if status >= 400 else logging.INFO,
             "%s %s -> %s (%.1fms) ip=%s",

@@ -1,1 +1,1 @@
-"""SlimTrack backend package."""
+"""SlimTrack 后端包。"""

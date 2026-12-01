@@ -1,4 +1,4 @@
-"""SlimTrack AI Agent — LangChain powered health assistant with conversation memory."""
+"""SlimTrack AI Agent：基于 LangChain、带对话记忆的健康助手。"""
 
 import json
 import html
@@ -33,19 +33,19 @@ from backend.domain.content import get_prompt
 
 logger = logging.getLogger("slimtrack.agent")
 
-# Shared so callers can detect "AI unavailable" with one prefix check.
+# 调用方用一个前缀就能判断“AI 不可用”。
 LLM_UNAVAILABLE = "抱歉，AI 服务暂时不可用"
 LLM_NOT_CONFIGURED = f"{LLM_UNAVAILABLE}（服务端未配置模型密钥）。"
 
-# Action pattern: __ACTION__:action_name:value
+# 动作格式：__ACTION__:action_name:value
 ACTION_PATTERN = re.compile(r"__ACTION__:(\w+):(.+)")
 
 
 def _extract_usage(response) -> tuple:
-    """Pull prompt/completion token counts out of a LangChain AIMessage.
+    """从 LangChain AIMessage 里取 prompt/completion token 数。
 
-    Returns `("unknown", "unknown")` when the provider did not report usage —
-    the field is recorded as unknown rather than guessed.
+    供应商没上报用量时返回 `("unknown", "unknown")`；字段记 unknown，
+    不猜数字。
     """
     usage = getattr(response, "usage_metadata", None) or {}
     prompt = usage.get("input_tokens", usage.get("prompt_tokens"))
@@ -62,11 +62,10 @@ def _extract_usage(response) -> tuple:
 
 
 def _search_fallback_reply(sources: list[dict]) -> str:
-    """Build an honest extractive digest when the model is temporarily busy.
+    """模型暂时忙时，构建一份诚实的摘录式摘要。
 
-    The search itself succeeded, so returning a few source-backed lines is more
-    useful than a bare "AI unavailable". This is explicitly labelled as a
-    search digest, not as model-generated analysis.
+    搜索本身成功了，返回几条有来源的摘录比干巴巴一句“AI 不可用”更有用。
+    这里明确标成搜索摘要，不冒充模型分析。
     """
     lines = ["AI 服务现在有点忙，先把本轮联网搜到的资料整理给你（搜索摘要，不是模型分析）："]
     for index, source in enumerate(sources[:3], 1):
@@ -80,7 +79,7 @@ def _search_fallback_reply(sources: list[dict]) -> str:
 
 
 def build_system_prompt(profile: dict) -> str:
-    """Dynamically build the system prompt with user context and length control."""
+    """根据用户上下文和长度控制动态构建 system prompt。"""
 
     ex_prefs = profile.get("exercise_preferences", [])
     prod_prefs = profile.get("product_preferences", [])
@@ -89,7 +88,7 @@ def build_system_prompt(profile: dict) -> str:
     caution_notes = profile.get("caution_notes", "") or "无特殊"
 
     food_dislikes_raw = profile.get("food_dislikes", [])
-    # Handle both structured list and plain string
+    # 同时兼容结构化列表和纯字符串
     if isinstance(food_dislikes_raw, str):
         food_dislikes = [{"food": s.strip()} for s in food_dislikes_raw.replace("，", ",").replace("、", ",").split(",") if s.strip()] if food_dislikes_raw.strip() else []
     else:
@@ -101,8 +100,8 @@ def build_system_prompt(profile: dict) -> str:
     ex_str = "、".join(ex_prefs) if ex_prefs else "未设置（默认推荐有氧+力量）"
     prod_str = "、".join(prod_prefs) if prod_prefs else "未设置"
 
-    # Build food dislikes string. Entries may be dicts (structured) or plain
-    # strings (hand-edited / legacy data) — normalise instead of crashing.
+    # 拼接“不喜欢的食物”字符串。条目可能是 dict（结构化）或纯
+    # 字符串（手改/历史数据），统一归一化，不能直接崩。
     dislike_parts = []
     for d in food_dislikes:
         if isinstance(d, str):
@@ -149,7 +148,7 @@ def build_system_prompt(profile: dict) -> str:
 
 
 def parse_action(text: str):
-    """Check if the last line of text is an action command. Returns (action, value) or None."""
+    """检查文本最后一行是不是动作指令。返回 (action, value) 或 None。"""
     lines = text.strip().split("\n")
     for line in reversed(lines):
         m = ACTION_PATTERN.match(line.strip())
@@ -159,16 +158,15 @@ def parse_action(text: str):
 
 
 class SlimTrackAgent:
-    """LangChain-powered AI agent with memory and length control."""
+    """基于 LangChain、带记忆和长度控制的 AI Agent。"""
 
     def _build_llm(self, max_tokens: int) -> ChatOpenAI:
-        """Build a ChatOpenAI client for DeepSeek official Flash.
+        """为 DeepSeek 官方 Flash 构建 ChatOpenAI 客户端。
 
-        `deepseek-flash` enables thinking by default, which would consume
-        reasoning tokens before the visible answer. We explicitly disable it
-        with the official `thinking.type=disabled` switch and set
-        `reasoning_effort=none` as a second guard. No model fallback exists:
-        every request stays on `LLM_MODEL` (deepseek-flash).
+        `deepseek-flash` 默认会开思考，在可见答案之前先消耗推理 token。
+        这里用官方的 `thinking.type=disabled` 显式关闭，再设置
+        `reasoning_effort=none` 作为第二道保险。没有模型降级：所有请求
+        都固定走 `LLM_MODEL`（deepseek-flash）。
         """
         extra_body = {
             "thinking": {"type": "enabled" if ENABLE_THINKING else "disabled"},
@@ -188,9 +186,8 @@ class SlimTrackAgent:
     def __init__(self, user_id: str = "default"):
         self.user_id = user_id
         self.profile = get_profile(user_id)
-        # Without a key the OpenAI client raises at construction time, which used
-        # to turn every chat endpoint into a 500. Degrade to a configuration
-        # error instead, so the rest of the product keeps working.
+        # 没有 key 时 OpenAI 客户端会在构造阶段抛异常，过去会把所有聊天
+        # 端点变成 500。这里降级成配置错误，让产品其他部分继续可用。
         self.available = bool(LLM_API_KEY)
         if self.available:
             self.llm = self._build_llm(MAX_TOKENS_DEFAULT)
@@ -199,13 +196,13 @@ class SlimTrackAgent:
             self.llm = None
             self.llm_detailed = None
             logger.warning("LLM_API_KEY is not set; AI endpoints will return a config error")
-        # Simple message-based memory
+        # 简单的消息式记忆
         self.chat_history: List = []
-        # Restore history from profile
+        # 从档案恢复历史
         self._restore_history()
 
     def _restore_history(self):
-        """Load the last few turns from the append-only conversation table."""
+        """从只追加的对话表里加载最近几轮。"""
         try:
             history = get_conversation_history(self.user_id, limit=20)
         except Exception:
@@ -221,15 +218,15 @@ class SlimTrackAgent:
                 self.chat_history.append(AIMessage(content=content))
 
     def refresh_profile(self):
-        """Reload profile from disk (after frontend updates)."""
+        """从存储重新加载档案（前端更新后调用）。"""
         self.profile = get_profile(self.user_id)
 
     def sync_metrics(self, metrics: dict):
-        """Sync latest metrics from frontend (weight, goal, etc.)"""
+        """同步前端最新的指标（体重、目标等）。"""
         self.profile = update_basic_metrics(self.user_id, metrics)
 
     def _decide_max_tokens(self, message: str) -> int:
-        """Auto-detect if user wants detailed reply."""
+        """自动判断用户是否想要详细回复。"""
         detailed_keywords = ["详细", "具体", "分析", "报告", "全面", "完整", "写一份",
                              "详细分析", "具体方案", "全面评估", "写个报告"]
         for kw in detailed_keywords:
@@ -238,14 +235,13 @@ class SlimTrackAgent:
         return MAX_TOKENS_DEFAULT
 
     def _invoke_llm(self, llm, messages, trace_name: str = "llm.chat"):
-        """Call the model and emit one `llm_call=` line, ok or error.
+        """调用模型并输出一行 `llm_call=`，成功或失败都记。
 
-        One line per actual invoke, including the larger-budget retry after an
-        empty reply. Usage numbers come straight from the response; a provider
-        that omits them is recorded as `unknown`, never fabricated.
+        每次真实调用一行，包括空回复后用更大预算的重试。用量数字直接取自
+        响应；供应商没给就记 `unknown`，绝不编。
 
-        The Langfuse generation wraps the actual provider call only, so its
-        latency and token usage are the model's, not the surrounding agent's.
+        Langfuse generation 只包住真正的供应商调用，所以它的延迟和 token
+        用量是模型的，不是外层 Agent 的。
         """
         model = (getattr(llm, "model_name", None)
                  or getattr(llm, "model", None) or LLM_MODEL)
@@ -304,12 +300,11 @@ class SlimTrackAgent:
         return response
 
     def _invoke_llm_with_short_retry(self, llm, messages, trace_name: str = "llm.chat"):
-        """One short backoff for a provider 429, then let the outer catch handle it.
+        """供应商 429 时短暂退避一次，再交给外层 catch 处理。
 
-        The chat model is a free/shared endpoint in this demo; a 429 is often a
-        channel burst rather than a hard quota. Waiting a couple of seconds is
-        friendlier than immediately showing "AI unavailable", and the caller's
-        30/45-second AbortController still bounds the total wait.
+        demo 里的聊天模型是免费/共享端点，429 往往是通道突发而不是硬配额。
+        等两秒比立刻显示“AI 不可用”更友好，调用方的 30/45 秒
+        AbortController 仍然限制总等待时间。
         """
         try:
             return self._invoke_llm(llm, messages, trace_name=trace_name)
@@ -326,7 +321,7 @@ class SlimTrackAgent:
             return self._invoke_llm(llm, messages, trace_name=trace_name)
 
     def _remember(self, message: str, reply: str) -> None:
-        """Persist one user/assistant turn in DB and the in-process window."""
+        """把一轮用户/助手消息写入数据库和进程内窗口。"""
         add_conversation_entry(self.user_id, "user", message)
         if reply and not reply.startswith(LLM_UNAVAILABLE):
             add_conversation_entry(self.user_id, "assistant", reply)
@@ -338,7 +333,7 @@ class SlimTrackAgent:
     def _direct_reply(self, message: str, reply: str, *,
                       category: Optional[str] = None,
                       awaiting_reply: bool = False) -> dict:
-        """Return a deterministic safety/clarification reply without an LLM call."""
+        """不调 LLM，返回确定性的安全/澄清回复。"""
         self._remember(message, reply)
         return {
             "reply": reply,
@@ -349,11 +344,10 @@ class SlimTrackAgent:
 
     def chat(self, message: str, context: Optional[str] = None,
              detailed: bool = False, trace_route: str = "chat") -> dict:
-        """Trace one chat turn, with a deterministic HITL gate before the LLM.
+        """追踪一轮聊天，并在 LLM 之前加一道确定性 HITL 闸门。
 
-        Sensitive questions get one focused follow-up before the model is
-        allowed to answer. This is intentionally in the shared `chat()` path so
-        both `/chat` and `/api/v2/chat` behave the same way.
+        敏感问题先追问一次，之后才允许模型回答。刻意放在共享的 `chat()`
+        路径里，保证 `/chat` 和 `/api/v2/chat` 行为一致。
         """
         wants_search = bool(message) and should_use_web_search(message)
         with tracing.trace(
@@ -441,17 +435,14 @@ class SlimTrackAgent:
 
     def _chat(self, message: str, context: Optional[str] = None,
               detailed: bool = False, hitl_context: Optional[str] = None) -> dict:
-        """Process a user message and return AI reply + optional action.
+        """处理一条用户消息，返回 AI 回复和可选动作。
 
-        `context` (today's diet/water snapshot) is injected into the prompt for
-        THIS turn only and deliberately kept out of the stored history —
-        otherwise every historical turn would carry a stale data dump and the
-        context window would balloon.
+        `context`（今天的饮食/饮水快照）只注入本轮提示词，刻意不写入历史；
+        否则每一轮历史都会带一份过期数据，上下文窗口会越滚越大。
 
-        `detailed=True` forces the larger token budget. Keyword detection is
-        not enough: a request like "生成一份运动方案" contains "方案" but not
-        the exact keywords, so it was capped at 300 tokens and the reasoning
-        model returned an EMPTY string (observed as a 503 on /exercise-advice).
+        `detailed=True` 强制使用更大的 token 预算。只靠关键词不够：
+        “生成一份运动方案”包含“方案”，但不含精确关键词，于是被卡在
+        300 token，推理模型返回空字符串（在 /exercise-advice 上表现为 503）。
         """
         if not self.available:
             return {"reply": LLM_NOT_CONFIGURED}
@@ -459,9 +450,9 @@ class SlimTrackAgent:
         max_tokens = MAX_TOKENS_DETAILED if detailed else self._decide_max_tokens(message)
         llm = self.llm_detailed if max_tokens > MAX_TOKENS_DEFAULT else self.llm
 
-        # Retrieval is gated before the model call: ordinary food/weight/sleep
-        # check-ins stay fast; questions about current external facts get a
-        # bounded MCP search. A failed search must never break the reply.
+        # 调模型前先做检索门控：普通饮食/体重/睡眠打卡保持快速；
+        # 涉及当前外部事实的问题才走有上限的 MCP 搜索。
+        # 搜索失败绝不能破坏回复。
         search_sources: list[dict] = []
         search_context = ""
         if should_use_web_search(message):
@@ -479,7 +470,7 @@ class SlimTrackAgent:
                 })
             search_context = format_search_context(search_sources)
 
-        # Build messages
+        # 组装消息
         system_prompt = build_system_prompt(self.profile)
         if hitl_context:
             system_prompt += "\n\n[HITL 补充信息]\n" + hitl_context
@@ -497,29 +488,29 @@ class SlimTrackAgent:
             response = self._invoke_llm_with_short_retry(llm, messages)
             reply = (response.content or "").strip()
             if not reply and llm is self.llm:
-                # Likely truncated by a too-small budget: retry once with the
-                # larger one before giving up.
+                # 很可能被过小的 token 预算截断：用更大的预算重试一次，
+                # 还不行再放弃。
                 logger.warning("Empty reply for user=%s, retrying with larger budget", self.user_id)
                 response = self._invoke_llm_with_short_retry(self.llm_detailed, messages)
                 reply = (response.content or "").strip()
             if not reply:
                 logger.warning("LLM returned empty response for user=%s", self.user_id)
         except Exception as e:
-            # Log details server-side; never leak provider URLs/keys to clients.
+            # 详细错误只记服务端日志；绝不把供应商 URL/key 泄露给客户端。
             logger.exception("LLM invoke failed for user=%s: %s", self.user_id, type(e).__name__)
             if search_sources:
                 reply = _search_fallback_reply(search_sources)
             else:
                 reply = f"{LLM_UNAVAILABLE}，请稍后重试。"
 
-        # Check for action commands
+        # 检查动作指令
         action = parse_action(reply)
         if action:
-            # Remove action line from reply
+            # 从回复里删掉动作行
             clean_lines = [l for l in reply.split("\n") if not ACTION_PATTERN.match(l.strip())]
             reply = "\n".join(clean_lines).strip()
 
-        # Save to conversation history (skip empty or error replies)
+        # 写入对话历史（空回复或错误回复不写）
         self._remember(message, reply)
 
         result = {
@@ -535,17 +526,14 @@ class SlimTrackAgent:
         return result
 
     def generate_report(self, prompt: str, raise_on_error: bool = False) -> dict:
-        """Generate a one-off report without touching chat memory.
+        """生成一次性报告，不碰聊天记忆。
 
-        The report prompt already contains the full server-side data context.
-        Reusing `chat()` here polluted the user's chat history with a giant
-        report prompt every time the report page was opened, and two
-        concurrent reports for the same agent could interleave history
-        writes. This path is deliberately stateless.
+        报告提示词已经包含完整的服务端数据上下文。这里复用 `chat()` 会在
+        每次打开报告页时把一大段报告提示词塞进用户聊天历史；同一个 Agent
+        的两份并发报告还可能交错写历史。所以这条路径刻意做成无状态。
 
-        With ``raise_on_error`` the caller (report coordinator) can distinguish
-        a provider 429 from an empty answer and retry with backoff. Chat keeps
-        the friendly fallback string behavior.
+        传 ``raise_on_error`` 时，调用方（报告协调器）可以区分供应商 429
+        和空答案，并带退避重试。聊天路径仍保留友好的兜底文案。
         """
         if not self.available:
             if raise_on_error:

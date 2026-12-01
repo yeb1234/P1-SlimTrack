@@ -1,7 +1,6 @@
-"""Read-only tools — one per business question, not one per database table.
+"""只读工具——按业务问题划分，而不是按数据库表划分。
 
-All carry readOnlyHint so clients may call them in parallel and without
-confirmation prompts.
+全部带 readOnlyHint，客户端可以并行调用，且不需要确认提示。
 """
 
 from mcp.types import ToolAnnotations

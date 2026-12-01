@@ -1,1 +1,1 @@
-"""Domain rules and reference data, independent of HTTP and LLM providers."""
+"""领域规则和参考数据，与 HTTP、LLM 供应商无关。"""

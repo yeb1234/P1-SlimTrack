@@ -1,13 +1,11 @@
-"""SQLModel definitions mirroring the migrated schema.
+"""镜像迁移后 schema 的 SQLModel 定义。
 
-Alembic owns the schema (backend/migrations/versions). These models only
-describe it, so there is no autogenerate and no create_all anywhere — the
-database is built by migrations, and a mismatch shows up as a failing test
-rather than a silent ALTER.
+Alembic 拥有 schema（backend/migrations/versions）。这些模型只负责描述它，
+所以任何地方都没有 autogenerate，也没有 create_all——数据库由迁移构建，
+不一致会表现为测试失败，而不是悄悄 ALTER。
 
-Column types follow the migration exactly. `health_events.event_time` and
-`.created_at` are TEXT, not timestamps — changing that is a future migration,
-not something a model definition gets to decide.
+列类型严格跟随迁移。`health_events.event_time` 和 `.created_at` 是 TEXT，
+不是 timestamp——要改只能走未来的迁移，不是模型定义能决定的。
 """
 
 from datetime import date, datetime
@@ -99,8 +97,8 @@ class ConversationMessage(SQLModel, table=True):
 
 
 class AppUser(SQLModel, table=True):
-    """No RLS policy on this table: it is the identity store, and tenant
-    isolation for it is enforced in the repository layer (see get_credential)."""
+    """这张表没有 RLS 策略：它是身份存储，租户隔离在仓储层强制执行
+    （见 get_credential）。"""
 
     __tablename__ = "app_users"
 

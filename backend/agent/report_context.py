@@ -1,11 +1,10 @@
-"""Assemble the fact base for an AI report, server-side.
+"""在服务端组装 AI 报告所需的事实基础。
 
-Why this exists: `/ai-health-report` used to rely on whatever `user_context`
-the client sent. In practice clients sent a thin snapshot (or nothing), so the
-report had no numbers to cite and defaulted to generic advice. This module
-reads the real store in-process and produces a compact, factual brief that
-includes the signals a 2026 user actually cares about — protein distribution,
-training load, glucose response, medication — not just calories and weight.
+为什么有它：`/ai-health-report` 以前依赖客户端传什么 `user_context`。实际
+上客户端只传很薄的快照（或者什么都不传），报告没有数字可引用，只能给通用
+建议。这个模块在进程内读取真实存储，生成紧凑的事实简报，包含 2026 年用户
+真正关心的信号——蛋白质分布、训练负荷、血糖反应、用药——而不只是热量和
+体重。
 """
 
 from datetime import datetime, timedelta, timezone
@@ -51,14 +50,14 @@ def _meal_totals(entries: list[dict]) -> tuple[float, float, dict]:
 
 
 def build_report_context(user_id: str, days: int = 14) -> str:
-    """Return a compact factual brief (Chinese) for the report prompt."""
+    """返回给报告提示词用的紧凑中文事实简报。"""
     storage = get_storage()
     profile = get_profile(user_id)
     dates = [_days_ago(i) for i in range(days - 1, -1, -1)]
 
     lines: list[str] = []
 
-    # ---- profile ----
+    # ---- 档案 ----
     weight_now = num(profile.get("weight"))
     height = num(profile.get("height"))
     goal = num(profile.get("goal_weight"))
@@ -73,7 +72,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
         f"活动{profile.get('activity_level') or '-'} TDEE{tdee or '-'} 目标摄入{target_intake or '-'}"
     )
 
-    # ---- weight trend ----
+    # ---- 体重趋势 ----
     weight_points: dict[str, float] = {}
     domain: dict[str, list] = {}
     for ev in read_events(user_id):
@@ -99,7 +98,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
     else:
         lines.append(f"[体重] 只有 {len(ordered)} 次记录，无法判断趋势")
 
-    # ---- nutrition ----
+    # ---- 营养 ----
     total_kcal = total_protein = 0.0
     logged_days = 0
     protein_by_meal: dict[str, float] = {}
@@ -132,7 +131,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
     else:
         lines.append(f"[饮食] 最近 {days} 天没有记录")
 
-    # ---- sleep ----
+    # ---- 睡眠 ----
     hours: list[float] = []
     for d in dates:
         summary = storage.sleep.list_by_date(user_id, d)
@@ -149,7 +148,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
     else:
         lines.append("[睡眠] 无记录")
 
-    # ---- training ----
+    # ---- 训练 ----
     sessions = [(d, p) for d, p in domain.get("training_session", []) if d >= dates[0]]
     if sessions:
         minutes = sum(int(num(p.get("duration_min")) or 0) for _, p in sessions)
@@ -163,7 +162,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
     else:
         lines.append("[训练] 无记录")
 
-    # ---- glucose ----
+    # ---- 血糖 ----
     glucose = [(d, p) for d, p in domain.get("glucose_reading", []) if d >= dates[0]]
     if glucose:
         by_ctx: dict[str, list[float]] = {}
@@ -180,13 +179,13 @@ def build_report_context(user_id: str, days: int = 14) -> str:
     else:
         lines.append("[血糖] 无读数")
 
-    # ---- hrv ----
+    # ---- HRV ----
     hrv = [num(p.get("rmssd_ms")) for day, p in domain.get("hrv_reading", [])
            if day >= dates[0] and num(p.get("rmssd_ms"))]
     if hrv:
         lines.append(f"[HRV] {len(hrv)}次，平均{sum(hrv) / len(hrv):.0f}ms")
 
-    # ---- medication ----
+    # ---- 用药 ----
     meds = [(d, p) for d, p in domain.get("medication_taken", []) if d]
     if meds:
         meds.sort(key=lambda x: x[0])
@@ -196,7 +195,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
             f"{last_payload.get('dose_mg') or '-'}mg，最近{last_day}，共{len(meds)}次记录"
         )
 
-    # ---- weather (an input to the training part of the report) ----
+    # ---- 天气（报告训练部分的输入） ----
     try:
         from backend.domain.weather import get_outdoor_conditions
         w = get_outdoor_conditions((profile.get("city") or "").strip(), _today())
@@ -208,7 +207,7 @@ def build_report_context(user_id: str, days: int = 14) -> str:
     except Exception:
         pass
 
-    # ---- data quality ----
+    # ---- 数据质量 ----
     weight_days = len([d for d in dates if d in weight_points])
     lines.append(
         f"[数据质量] 体重{weight_days}/{days}天，饮食{logged_days}/{days}天，"

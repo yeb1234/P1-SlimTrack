@@ -1,8 +1,7 @@
-"""Prompts — reusable task templates that embed the user's real data.
+"""Prompts——嵌入用户真实数据的可复用任务模板。
 
-A prompt is fetched on demand, so calling the backend here is safe: it only
-runs when the client actually selects the prompt. If the backend is down we
-fall back to a data-free template instead of failing the whole prompt.
+提示词是按需获取的，所以这里调后端是安全的：只有客户端真正选择该提示词时
+才会跑。后端宕机就回退到无数据模板，而不是让整个提示词失败。
 """
 
 from . import service

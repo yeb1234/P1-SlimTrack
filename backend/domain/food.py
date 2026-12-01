@@ -11,7 +11,7 @@ database — the response says so, and every result carries a confidence flag.
 
 import re
 
-# (kcal, protein_g, carbs_g, fat_g) per 100 g / 100 ml
+# 每 100 g / 100 ml 的 (kcal, 蛋白质 g, 碳水 g, 脂肪 g)
 FOODS = [
     # 主食
     {"name": "米饭", "aliases": ["白米饭", "大米饭", "白饭"], "per100": (116, 2.6, 25.9, 0.3),
@@ -136,7 +136,7 @@ def _entry(food: dict, matched: str) -> dict:
 
 
 def lookup(query: str, limit: int = 3) -> list[dict]:
-    """Exact match first, then substring; returns up to `limit` candidates."""
+    """先精确匹配，再子串匹配；最多返回 `limit` 个候选。"""
     q = normalize(query)
     if not q:
         return []
@@ -156,7 +156,7 @@ def lookup(query: str, limit: int = 3) -> list[dict]:
 
 
 def equivalents(kcal: float, exclude: str = "") -> list[str]:
-    """Express a calorie number in foods people can picture."""
+    """用人们能想象的食物来表达热量数字。"""
     picks = [("米饭", 116), ("鸡胸肉", 165), ("香蕉", 93), ("鸡蛋", 144)]
     out = []
     for name, per100 in picks:

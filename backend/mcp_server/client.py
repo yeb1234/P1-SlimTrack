@@ -1,10 +1,10 @@
-"""HTTP client for the SlimTrack backend.
+"""SlimTrack 后端的 HTTP 客户端。
 
-Differences from the old per-call `httpx.Client(...)`:
-- one pooled client (keep-alive) instead of a new connection per tool call;
-- 4xx is not retried (it will fail identically), 5xx and network errors are;
-- errors become BackendError carrying a *client-safe* message, so tool output
-  never leaks stack traces or provider internals.
+和以前每次调用新建 `httpx.Client(...)` 的区别：
+- 一个连接池客户端（keep-alive），而不是每次工具调用都新建连接；
+- 4xx 不重试（重试也是同样失败），5xx 和网络错误会重试；
+- 错误转成 BackendError，携带*客户端安全*的消息，工具输出绝不泄漏堆栈或
+  供应商内部细节。
 """
 
 import time
@@ -43,9 +43,9 @@ class BackendClient:
     def __init__(self, base_url: str, retries: int = 2, user_id: Optional[str] = None):
         self.base_url = base_url.rstrip("/")
         self.retries = retries
-        # The MCP server is an internal caller. It mints a short-lived JWT for
-        # the tenant it is acting for; the backend then applies the same bearer
-        # rules as any other v1 caller instead of trusting a query/body user_id.
+        # MCP server 是内部调用方。它为所代表的租户签发短期 JWT；
+        # 后端随后按普通 v1 调用方套用同样的 bearer 规则，
+        # 而不是信任 query/body 里的 user_id。
         self.user_id = user_id
         self._client = httpx.Client(
             base_url=self.base_url,

@@ -1,17 +1,15 @@
-"""Global, versioned prompt/copy storage.
+"""全局、版本化的提示词/文案存储。
 
 Revision ID: 0003_content_versions
 Revises: 0002_audit_action
 Create Date: 2026-12-01
 
-Prompts are operational content, not code constants: changing one should not
-require a container rebuild, and rolling back a bad prompt should be a database
-operation, not a git revert. This table keeps every version immutable and uses
-a partial unique index to guarantee at most one active version per kind/key.
+提示词是运营内容，不是代码常量：改一条不该触发容器重建，回滚一条坏提示词
+应该是数据库操作，而不是 git revert。这张表让每个版本不可变，并用部分唯一
+索引保证每个 kind/key 最多只有一个 active 版本。
 
-`content` is TEXT rather than JSONB because prompts are Markdown and the loader
-needs the exact bytes; JSON payloads (future copy bundles) are still representable
-as text and can be parsed by the caller.
+`content` 用 TEXT 而不是 JSONB，因为提示词是 Markdown，加载器需要精确字节；
+JSON 载荷（未来的文案包）仍可表示为文本，由调用方自行解析。
 """
 
 from alembic import op
@@ -49,9 +47,9 @@ def upgrade() -> None:
         ON content_versions (kind, content_key, version DESC)
         """
     )
-    # The active version is the one read on every request. The partial index
-    # makes "which prompt is live" a single-row lookup and prevents two active
-    # versions for the same key even if two operators publish concurrently.
+    # active 版本是每个请求都会读的版本。部分唯一索引让
+    #“当前生效的是哪条提示词”变成单行查找，并防止同一 key 出现两个
+    # active 版本，即使两个运营同时发布也一样。
     op.execute(
         """
         CREATE UNIQUE INDEX IF NOT EXISTS uq_content_versions_active

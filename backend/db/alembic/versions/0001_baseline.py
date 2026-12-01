@@ -1,19 +1,16 @@
-"""Baseline: the schema as it existed before Alembic was introduced.
+"""基线：引入 Alembic 之前就已存在的表结构。
 
 Revision ID: 0001_baseline
 Revises:
 Create Date: 2026-11-16
 
-This DDL is copied verbatim from the SCHEMA string that used to live in
-storage/postgres.py, and it is frozen here on purpose: a baseline migration must
-describe the past, not follow the code. Every table/index/ALTER uses
-IF NOT EXISTS so the same migration can also be applied to a database that
-already has the schema (which is the case for any install predating Alembic) —
-alembic_version then records that it has been applied.
+这段 DDL 原样复制自原先放在 storage/postgres.py 里的 SCHEMA 字符串，
+并有意在这里冻结：基线迁移描述的是过去，不能跟着代码走。每个表/索引/ALTER
+都带 IF NOT EXISTS，所以同一份迁移也能应用到已有该结构的数据库（任何
+早于 Alembic 的安装都是这种情况）——随后 alembic_version 会记录它已应用。
 
-Statements run through exec_driver_sql rather than one op.execute per table:
-the DO $$ block for RLS policies contains semicolons and would not survive naive
-splitting.
+语句通过 exec_driver_sql 整体执行，而不是每个表一次 op.execute：
+RLS 策略的 DO $$ 块里含有分号，简单拆分会被切坏。
 """
 from alembic import op
 
@@ -157,12 +154,12 @@ END $$;
 
 
 def upgrade() -> None:
-    # The whole baseline is idempotent, so a database created before Alembic
-    # existed converges to the same state as a fresh one.
+    # 整个基线是幂等的，所以 Alembic 之前就存在的数据库
+    # 会收敛到和全新库相同的状态。
     op.get_bind().exec_driver_sql(SCHEMA_BASELINE)
 
 
 def downgrade() -> None:
-    # Dropping is deliberately not automated: this is the initial schema and a
-    # downgrade would destroy tenant data. Use a fresh database instead.
+    # 有意不自动 drop：这是初始结构，降级会毁掉租户数据。
+    # 需要回退就重建数据库。
     raise NotImplementedError("baseline 不支持回滚，请重建数据库")

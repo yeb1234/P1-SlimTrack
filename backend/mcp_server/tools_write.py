@@ -1,9 +1,8 @@
-"""Write tools.
+"""写入工具。
 
-Idempotency: logging the same weight/sleep twice for the same day is a common
-LLM retry pattern. Those two tools check the day first and return
-`duplicate=true` instead of appending a second row. Meals and water are
-intentionally append-only (you can log several snacks a day).
+幂等性：同一天重复记体重/睡眠是 LLM 常见的重试模式。这两个工具会先检查
+当天，返回 `duplicate=true`，而不是再追加一行。饮食和饮水刻意只追加
+（一天可以记好几次加餐）。
 """
 
 from typing import Optional

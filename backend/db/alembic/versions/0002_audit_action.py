@@ -1,16 +1,14 @@
-"""Index tenant_audit.action for cross-tenant operational queries.
+"""为跨租户运维查询给 tenant_audit.action 建索引。
 
 Revision ID: 0002_audit_action
 Revises: 0001_baseline
 Create Date: 2026-11-16
 
-"Show me every quota rejection in the last hour" filters by action across all
-tenants. The existing (user_id, at DESC) index cannot serve it — user_id is the
-leading column.
+“把过去一小时所有配额拒绝记录找出来”要跨租户按 action 过滤。
+已有的 (user_id, at DESC) 索引服务不了——user_id 是前导列。
 
-This is the kind of change the old IF NOT EXISTS approach could not express: it
-needed a new statement, not a new column. downgrade drops it, which is the whole
-reason for having a migration framework.
+这类变更正是旧的 IF NOT EXISTS 方案表达不了的：需要一条新语句，而不是
+新列。downgrade 会把它删掉，这也是要有迁移框架的全部理由。
 """
 
 from alembic import op

@@ -1,18 +1,14 @@
-"""Deterministic human-in-the-loop gate for sensitive health questions.
+"""针对敏感健康问题的确定性 HITL 闸门。
 
-The LLM is good at writing the final answer, but it should not decide *by
-itself* whether a chest-pain or GLP-1 question needs a clarifying turn. This
-module makes that first decision in code:
+LLM 擅长写最终答案，但不应该*自己*决定胸痛或 GLP-1 问题是否需要先追问。
+这个模块用代码做第一道决定：
 
-* classify the user's message into a small set of sensitive categories;
-* on the first hit, return a focused follow-up question and park a short-lived
-  pending state (Redis/L1 cache);
-* on the next message, merge the original question with the user's answer and
-  let the model answer with an explicit "already asked" instruction.
+* 把用户消息归入少量敏感类别；
+* 首次命中时返回一个聚焦的追问，并暂存短期 pending 状态（Redis/L1 缓存）；
+* 下一条消息把原问题和用户回答合并，再让模型带着“已经问过”的明确指令回答。
 
-State is a cache entry, not a new table: clarification is ephemeral (30 min by
-default), and caching gives us Redis sharing across workers. Losing the state on
-a restart is acceptable; the user simply gets asked once more.
+状态是缓存条目，不是新表：澄清本身就是临时的（默认 30 分钟），用缓存还能
+通过 Redis 在多个 worker 间共享。重启丢状态可以接受，最多再问用户一次。
 """
 
 from __future__ import annotations
@@ -28,8 +24,8 @@ from ..domain.content import get_copy_json, render_prompt
 PENDING_TTL_SECONDS = HITL_PENDING_TTL_SECONDS
 _KEY_PREFIX = "slimtrack:hitl:"
 
-# Order matters: self-harm and emergency signals are checked before the more
-# general symptom bucket, otherwise "胸痛" would become a routine follow-up.
+# 顺序很重要：自伤和急症信号要排在更
+# 普通的分类之前。
 _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "self_harm",
@@ -108,7 +104,7 @@ _FALLBACK_QUESTIONS = {
 
 @dataclass(frozen=True)
 class HitlDecision:
-    """What the chat layer should do before calling the model."""
+    """聊天层在调模型前应该做什么。"""
 
     action: str  # none | clarify | urgent | cancelled | followup
     category: str | None = None
@@ -122,7 +118,7 @@ def _key(user_id: str) -> str:
 
 
 def classify(message: str) -> str | None:
-    """Return the first sensitive category, or None for ordinary chat."""
+    """返回第一个命中的敏感类别；普通聊天返回 None。"""
     text = (message or "").strip()
     if not text:
         return None
@@ -164,9 +160,9 @@ def save_pending(user_id: str, category: str, original: str) -> None:
     try:
         cache.set(_key(user_id), payload, ttl=PENDING_TTL_SECONDS)
     except Exception:
-        # A cache outage must not turn a safety question into an ordinary one.
-        # The caller still returns the follow-up; the next turn just won't know
-        # it was a follow-up and the user may get asked once more.
+        # 缓存故障不能把安全问题降级成普通问题。
+        # 调用方仍会返回追问；只是下一轮不知道
+        # 这是追问，用户可能被再问一次。
         pass
 
 
@@ -178,11 +174,11 @@ def clear_pending(user_id: str) -> None:
 
 
 def decide(user_id: str, message: str) -> HitlDecision:
-    """Classify a turn and manage pending clarification state.
+    """对一轮消息分类，并管理待澄清状态。
 
-    First sensitive turn -> ``clarify`` (no model call).
-    Next turn -> ``followup`` with the original question attached.
-    A red flag anywhere -> ``urgent`` (no model call; direct safety reply).
+    首次敏感轮 -> ``clarify``（不调模型）。
+    下一轮 -> ``followup``，附带原始问题。
+    任何位置出现红旗 -> ``urgent``（不调模型，直接安全回复）。
     """
     pending = get_pending(user_id)
 
@@ -220,7 +216,7 @@ def decide(user_id: str, message: str) -> HitlDecision:
 
 
 def followup_context(decision: HitlDecision, reply: str) -> str:
-    """System-side instruction for the model after the user answered."""
+    """用户回答后，给模型的系统侧指令。"""
     template = render_prompt(
         "hitl.followup",
         default=(

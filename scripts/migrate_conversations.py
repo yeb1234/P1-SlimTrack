@@ -1,11 +1,10 @@
-"""Move conversation history out of the profile JSONB into conversation_messages.
+"""把对话历史从档案 JSONB 搬到 conversation_messages。
 
-Why: history used to live in `profile["conversation_history"]` and every chat
-turn rewrote the whole array (read-modify-write). It now lives in an append-only
-table; this script backfills anything still sitting in the old field.
+原因：历史以前存在 `profile["conversation_history"]`，每轮聊天都要重写整个
+数组（读-改-写）。现在放在只追加表里；这个脚本回填仍留在旧字段里的数据。
 
-Idempotent — the legacy field is cleared only after a successful copy, and
-`append_many` runs in a single transaction, so a re-run finds nothing to do.
+幂等——旧字段只在复制成功后才清空，`append_many` 单事务执行，所以重跑会
+发现没活可干。
 
     python scripts/migrate_conversations.py --dry-run
     python scripts/migrate_conversations.py

@@ -1,15 +1,13 @@
-"""Disclaimer copy, kept in one place.
+"""免责声明文案，统一放在一处。
 
-Two reasons this is code and not something the model writes:
+为什么它是代码而不是让模型写：
 
-1. A model that "remembers to add a disclaimer" will, eventually, not. The
-   report footer is appended by the server so it cannot be forgotten.
-2. Legal/medical wording must not drift between the chat, the report, the MCP
-   response and the UI. One source, four consumers.
+1. 一个“记得加免责声明”的模型，迟早会忘。报告页脚由服务端追加，忘不了。
+2. 法律/医疗措辞不能在聊天、报告、MCP 响应和 UI 之间漂移。一个源，四个
+   消费方。
 
-Grading matters: bolting "not medical advice" onto every reply trains users to
-ignore it. The prompt only requires it where the risk is real (see
-backend/agent.py), and the full text lives in the report and the UI.
+分寸很重要：每句回复都硬贴“非医疗建议”会让用户直接忽略它。提示词只在
+风险真实存在时要求（见 backend/agent.py），完整文本放在报告和 UI。
 """
 
 # 运动方案 / 强度建议后使用
@@ -39,7 +37,7 @@ DISCLAIMER_APP = (
 
 
 def append_report_disclaimer(text: str) -> str:
-    """Append the report footer exactly once."""
+    """只追加一次报告页脚。"""
     body = (text or "").rstrip()
     if DISCLAIMER_REPORT in body:
         return body

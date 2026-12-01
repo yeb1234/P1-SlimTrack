@@ -1,10 +1,9 @@
-"""Storage abstraction layer.
+"""存储抽象层。
 
-Business code depends on these interfaces, never on a concrete database or
-file format. That gives us three benefits:
-1. Swappable backends (JSON files for the demo, PostgreSQL for production).
-2. A single place to apply caching and tenant scoping.
-3. A clean story to tell in an interview (dependency inversion + repository).
+业务代码只依赖这些接口，绝不依赖具体数据库或文件格式。带来三个好处：
+1. 后端可替换（demo 用 JSON 文件，生产用 PostgreSQL）。
+2. 缓存和租户作用域只有一个统一落点。
+3. 面试时有清晰的故事可讲（依赖倒置 + Repository 模式）。
 """
 
 from abc import ABC, abstractmethod
@@ -12,11 +11,10 @@ from typing import Optional, TypedDict
 
 
 class TenantRecord(TypedDict, total=False):
-    """Row shape of app_users as returned by UserRepository.get_record.
+    """UserRepository.get_record 返回的 app_users 行结构。
 
-    These used to be bare dicts, so a typo in record["deleted_att"] only failed
-    at runtime. total=False because columns added by later migrations may be
-    absent on older rows.
+    以前是裸 dict，record["deleted_att"] 这种拼写错误只会在运行时才炸。
+    total=False 是因为后续迁移新增的列在旧行上可能不存在。
     """
 
     user_id: str
@@ -30,7 +28,7 @@ class TenantRecord(TypedDict, total=False):
 
 
 class TenantSummary(TypedDict, total=False):
-    """Row shape returned by list_tenants (the admin listing)."""
+    """list_tenants（管理端列表）返回的行结构。"""
 
     user_id: str
     username: str
@@ -42,7 +40,7 @@ class TenantSummary(TypedDict, total=False):
 
 
 class AuditEntry(TypedDict, total=False):
-    """Row shape returned by recent_audit."""
+    """recent_audit 返回的行结构。"""
 
     action: str
     detail: dict
@@ -50,11 +48,11 @@ class AuditEntry(TypedDict, total=False):
 
 
 class ProfileRepository(ABC):
-    """Health profile + conversation history for one tenant."""
+    """单个租户的健康档案 + 对话历史。"""
 
     @abstractmethod
     def delete(self, user_id: str) -> None:
-        """Remove the tenant's profile (account deletion)."""
+        """删除租户档案（账号删除）。"""
 
     @abstractmethod
     def get(self, user_id: str) -> dict:
@@ -62,20 +60,19 @@ class ProfileRepository(ABC):
 
     @abstractmethod
     def merge(self, user_id: str, patch: dict) -> dict:
-        """Atomically merge `patch` into the stored profile and return the result.
+        """把 `patch` 原子合并进已存档案并返回结果。
 
-        Must NOT read-modify-write in application code: concurrent partial
-        updates would overwrite each other (measured: 8 concurrent field
-        updates kept only 1 field before this rule was enforced).
+        应用代码里绝不能读-改-写：并发局部更新会互相覆盖（实测：这条规则
+        落地前，8 个并发字段更新最后只保住 1 个字段）。
         """
 
     def save(self, user_id: str, data: dict) -> dict:
-        """Backwards-compatible alias of merge()."""
+        """merge() 的向后兼容别名。"""
         return self.merge(user_id, data)
 
 
 class NutritionRepository(ABC):
-    """Meal / water entries, one row per log."""
+    """饮食 / 饮水记录，每条日志一行。"""
 
     @abstractmethod
     def append(self, user_id: str, entry: dict) -> dict:
@@ -87,7 +84,7 @@ class NutritionRepository(ABC):
 
     @abstractmethod
     def list_range(self, user_id: str, start_date: str, end_date: str) -> list[dict]:
-        """All entries in an inclusive date range, oldest first."""
+        """闭区间日期范围内的全部记录，从旧到新。"""
         ...
 
     @abstractmethod
@@ -96,7 +93,7 @@ class NutritionRepository(ABC):
 
 
 class SleepRepository(ABC):
-    """Sleep entries, one row per log."""
+    """睡眠记录，每条日志一行。"""
 
     @abstractmethod
     def append(self, user_id: str, entry: dict) -> dict:
@@ -108,7 +105,7 @@ class SleepRepository(ABC):
 
     @abstractmethod
     def list_range(self, user_id: str, start_date: str, end_date: str) -> list[dict]:
-        """All entries in an inclusive date range, oldest first."""
+        """闭区间日期范围内的全部记录，从旧到新。"""
         ...
 
     @abstractmethod
@@ -117,7 +114,7 @@ class SleepRepository(ABC):
 
 
 class EventRepository(ABC):
-    """Append-only health event log for one tenant."""
+    """单个租户的只追加健康事件日志。"""
 
     @abstractmethod
     def read(self, user_id: str) -> list[dict]:
@@ -125,7 +122,7 @@ class EventRepository(ABC):
 
     @abstractmethod
     def count(self, user_id: str) -> int:
-        """Row count without loading rows — used for per-tenant write caps."""
+        """不加载行、只取行数——用于每租户写入上限。"""
 
     @abstractmethod
     def append(self, user_id: str, event: dict) -> dict:
@@ -133,7 +130,7 @@ class EventRepository(ABC):
 
     @abstractmethod
     def append_many(self, user_id: str, events: list[dict]) -> list[dict]:
-        """Insert a batch in one round trip (used by /events/batch)."""
+        """一次往返批量插入（供 /events/batch 使用）。"""
 
     @abstractmethod
     def replace(self, user_id: str, events: list[dict]) -> None:
@@ -141,12 +138,10 @@ class EventRepository(ABC):
 
 
 class ConversationRepository(ABC):
-    """Append-only chat log.
+    """只追加的聊天日志。
 
-    Kept separate from the profile on purpose: chat is an event stream, and
-    storing it as a JSONB array inside the profile meant every message rewrote
-    the whole array (read-modify-write), losing concurrent appends and costing
-    four round trips per turn.
+    刻意和档案分开：聊天是事件流。如果把它存成档案里的 JSONB 数组，每条消息
+    都要重写整个数组（读-改-写），并发追加会丢失，每轮还要四次往返。
     """
 
     @abstractmethod
@@ -167,48 +162,48 @@ class ConversationRepository(ABC):
 
 
 class UserRepository(ABC):
-    """Identity store. user_id is always generated server-side."""
+    """身份存储。user_id 始终由服务端生成。"""
 
     @abstractmethod
     def touch(self, user_id: str) -> None:
-        """Update last_seen_at. Callers throttle to ~1 per 5 min per tenant."""
+        """更新 last_seen_at。调用方按每租户约 5 分钟 1 次节流。"""
 
     @abstractmethod
     def list_tenants(self, limit: int = 50, offset: int = 0,
                      status: Optional[str] = None) -> list[TenantSummary]:
-        """Admin listing, newest first."""
+        """管理端列表，最新在前。"""
 
     @abstractmethod
     def update_tenant(self, user_id: str, fields: dict) -> None:
-        """Whitelisted admin update (status / quotas)."""
+        """管理员白名单更新（状态 / 配额）。"""
 
     @abstractmethod
     def recent_audit(self, user_id: str, limit: int = 20) -> list[AuditEntry]:
-        """Newest-first audit entries for one tenant."""
+        """单个租户的审计记录，最新在前。"""
 
     @abstractmethod
     def get_record(self, user_id: str) -> Optional[TenantRecord]:
-        """Tenant row: status, quotas, timestamps. None when unknown."""
+        """租户行：状态、配额、时间戳。未知时返回 None。"""
 
     @abstractmethod
     def set_status(self, user_id: str, status: str) -> None:
-        """active / suspended / deleted. Soft delete keeps data recoverable."""
+        """active / suspended / deleted。软删除保留数据，可恢复。"""
 
     @abstractmethod
     def purge(self, user_id: str) -> None:
-        """Hard delete the credential row (irreversible)."""
+        """硬删除凭证行（不可逆）。"""
 
     @abstractmethod
     def record_audit(self, user_id: str, action: str, detail: dict) -> None:
-        """Append a tenant-level audit entry."""
+        """追加一条租户级审计记录。"""
 
     @abstractmethod
     def exists(self, user_id: str) -> bool:
-        """Cheap tenant check — used to invalidate tokens after deletion."""
+        """轻量租户存在性检查——用于删除后立即让 token 失效。"""
 
     @abstractmethod
     def delete_user(self, user_id: str) -> None:
-        """Remove the credential row (account deletion)."""
+        """删除凭证行（账号删除）。"""
 
     @abstractmethod
     def create_user(self, username: str, password_hash: str, salt: str) -> str:
@@ -216,7 +211,7 @@ class UserRepository(ABC):
 
     @abstractmethod
     def get_credential(self, username: str) -> Optional[tuple[str, str, str]]:
-        """Return (user_id, salt, password_hash) or None."""
+        """返回 (user_id, salt, password_hash)，取不到返回 None。"""
 
     @abstractmethod
     def list_users(self) -> list[dict]:
@@ -224,7 +219,7 @@ class UserRepository(ABC):
 
 
 class StorageBackend(ABC):
-    """A complete persistence backend."""
+    """完整的持久化后端。"""
 
     name: str = "base"
 

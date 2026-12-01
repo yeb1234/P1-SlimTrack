@@ -1,12 +1,11 @@
-"""Tenant + date resolution for MCP tools.
+"""MCP 工具的租户 + 日期解析。
 
-Design notes:
-- The server is normally dedicated to one user (stdio transport, one process
-  per client), so `SLIMTRACK_USER_ID` provides the session default and tools
-  may override it explicitly.
-- user_id is validated because it is interpolated into backend URL paths.
-- Business dates are computed in UTC+8: the container clock is UTC, so using
-  `date.today()` directly would report yesterday for users in China.
+设计说明：
+- 服务通常只服务一个用户（stdio 传输，每个客户端一个进程），所以
+  `SLIMTRACK_USER_ID` 提供会话默认值，工具也可以显式覆盖。
+- user_id 要校验，因为它会被拼进后端 URL 路径。
+- 业务日期按 UTC+8 计算：容器时钟是 UTC，直接用 `date.today()` 对中国用户
+  会报成昨天。
 """
 
 import os

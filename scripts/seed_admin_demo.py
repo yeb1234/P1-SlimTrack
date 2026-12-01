@@ -1,12 +1,12 @@
-"""Create (or refresh) the `admin` demo tenant with the Demo1 dataset.
+"""用 Demo1 数据集创建（或刷新）`admin` demo 租户。
 
-Run inside the app container:
+在应用容器内运行：
 
     docker exec slimtrack-mcp python scripts/seed_admin_demo.py
 
-Environment overrides:
-    ADMIN_USERNAME (default: admin)
-    ADMIN_PASSWORD (default: AdminDemo@2026)
+环境变量覆盖：
+    ADMIN_USERNAME（默认：admin）
+    ADMIN_PASSWORD（默认：AdminDemo@2026）
 """
 
 import json
@@ -34,13 +34,13 @@ def main() -> int:
         user_id, _token = create_user(username, password)
         created = True
 
-    # Re-running the seed replaces this tenant's demo data, which keeps the
-    # account reproducible after experiments without touching other tenants.
+    # 重跑 seed 会替换该租户的 demo 数据，保证账号在实验后仍可复现，
+    # 且不影响其他租户。
     result = load_scenario("demo1", user_id)
     storage.users.touch(user_id)
 
-    # Verify the advertised credential still works. If an older admin existed
-    # with a different password, say so instead of silently promising login.
+    # 验证对外公布的凭证仍然可用。如果旧 admin 用的是别的密码，
+    # 要明确说出来，不能默默承诺能登录。
     login_ok = authenticate(username, password) is not None
 
     print(json.dumps({

@@ -12,11 +12,11 @@ Importing this package registers everything on the shared `mcp` instance.
 
 from .server import mcp
 
-# Side-effect imports: decorators register tools/resources/prompts.
+# 副作用导入：装饰器会注册工具/资源/提示词。
 from . import tools_read, tools_write, tools_ai, resources, prompts  # noqa: E402,F401
 
-# Wrap the ToolManager entry once every tool above is registered, so the
-# mcp_tool= line covers the full tool set.
+# 等上面所有工具注册完，再包一层 ToolManager，
+# 让 mcp_tool= 行覆盖完整工具集。
 from .tool_logging import install_tool_logging  # noqa: E402
 
 TOOL_COUNT = install_tool_logging(mcp)

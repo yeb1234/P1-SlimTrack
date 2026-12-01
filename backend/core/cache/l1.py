@@ -1,9 +1,9 @@
-"""Process-local L1 cache: TTL + LRU, thread-safe, zero dependencies.
+"""进程内 L1 缓存：TTL + LRU，线程安全，零依赖。
 
-Why LRU + TTL together?
-- TTL bounds staleness when an invalidation message is missed.
-- LRU bounds memory when tenant/user count grows.
-Stats are exposed so cache hit rate can be demonstrated in an interview.
+为什么 LRU 和 TTL 一起用？
+- 漏掉失效消息时，TTL 限制数据过期程度。
+- 租户/用户数增长时，LRU 限制内存占用。
+统计信息会暴露出来，面试时可以现场展示缓存命中率。
 """
 
 import threading

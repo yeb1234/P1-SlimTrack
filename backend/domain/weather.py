@@ -23,11 +23,11 @@ BUSINESS_TZ = timezone(timedelta(hours=8))
 
 PROVIDER = os.getenv("WEATHER_PROVIDER", "auto").lower()      # auto | openweather | simulated
 API_KEY = os.getenv("WEATHER_API_KEY", "")
-# Force a scenario for demos/tests: rain | heat | smog | clear (empty = derive)
+# 给演示/测试强制指定场景：rain | heat | smog | clear（空 = 推导）
 SCENARIO = os.getenv("WEATHER_SCENARIO", "").lower()
 DEFAULT_CITY = os.getenv("WEATHER_DEFAULT_CITY", "北京")
 
-# Rough annual mean temperature per city, used only by the simulator.
+# 各城市大致年均温，仅供模拟器使用。
 _CITY_BASE = {
     "北京": 13, "上海": 17, "广州": 23, "深圳": 23, "成都": 16, "杭州": 17,
     "武汉": 17, "西安": 14, "南京": 16, "重庆": 18, "天津": 13, "苏州": 17,
@@ -46,15 +46,14 @@ def _seed(city: str, day: str) -> int:
 
 
 def _season_offset(month: int) -> float:
-    """+12 in July, -12 in January (northern hemisphere)."""
+    """+12 在七月，-12 在一月（北半球）。"""
     return 12 * math.cos((month - 7) / 12 * 2 * math.pi)
 
 
 def simulate(city: str, day: str) -> dict:
-    """Deterministic pseudo-weather: same city+day always gives the same result.
+    """确定性伪天气：同城市+同一天永远返回同一结果。
 
-    Not random on purpose — a demo that changes every refresh looks broken, and
-    tests need a stable target.
+    刻意不用随机——演示每次刷新都变会显得坏掉，测试也需要稳定目标。
     """
     seed = _seed(city, day)
     date = datetime.fromisoformat(day)
@@ -65,7 +64,7 @@ def simulate(city: str, day: str) -> dict:
     aqi = 30 + (seed >> 16) % 120
     uv = round(max(0.0, 8 - abs(temp - 24) / 4 + ((seed >> 20) % 3)), 1)
     precip = 0.0
-    if seed % 4 == 0:                      # ~25% of days are wet
+    if seed % 4 == 0:                      # 约 25% 的日子有降水
         precip = round(1 + (seed >> 6) % 12, 1)
         humidity = min(95, humidity + 15)
     feels = temp + (2 if humidity > 75 and temp > 26 else 0) - (2 if wind > 25 else 0)
@@ -94,7 +93,7 @@ def simulate(city: str, day: str) -> dict:
 
 
 def fetch_live(city: str, day: str) -> Optional[dict]:
-    """OpenWeatherMap current conditions. Returns None when unavailable."""
+    """OpenWeatherMap 当前天气。不可用时返回 None。"""
     if not API_KEY:
         return None
     try:
@@ -118,8 +117,8 @@ def fetch_live(city: str, day: str) -> Optional[dict]:
                         params={"lat": lat, "lon": lon, "appid": API_KEY},
                     )
                     air.raise_for_status()
-                    # OWM returns a 1-5 index; convert to a rough AQI so the rules
-                    # below stay in one unit.
+                    # OWM 返回 1-5 指数；转成粗略 AQI，让下面的规则
+                    # 统一用同一单位。
                     index = (air.json().get("list") or [{}])[0].get("main", {}).get("aqi")
                     aqi = {1: 40, 2: 80, 3: 120, 4: 170, 5: 220}.get(index)
             except Exception:
@@ -133,7 +132,7 @@ def fetch_live(city: str, day: str) -> Optional[dict]:
             "precipitation_mm": float((body.get("rain") or {}).get("1h") or 0),
             "wind_kph": round(float(body["wind"]["speed"]) * 3.6, 1),
             "aqi": aqi,
-            "uv_index": None,               # not in the free current endpoint
+            "uv_index": None,               # 免费 current 端点没有
             "source": "live",
         }
     except Exception:
@@ -142,7 +141,7 @@ def fetch_live(city: str, day: str) -> Optional[dict]:
 
 def assess(temp: float, feels: float, precip: float, wind: float,
            aqi: Optional[int], uv: Optional[float]) -> tuple[str, list[str], str]:
-    """Return (suitability, reasons, best_window)."""
+    """返回 (适宜度, 原因, 最佳时间窗)。"""
     level = "good"
     reasons: list[str] = []
 
@@ -196,7 +195,7 @@ def assess(temp: float, feels: float, precip: float, wind: float,
 
 
 def get_outdoor_conditions(city: str = "", date: str = "") -> dict:
-    """Conditions + verdict, with a short cache (weather doesn't change per second)."""
+    """天气状况 + 结论，带短缓存（天气不会按秒变）。"""
     from backend.core import cache
 
     city = (city or DEFAULT_CITY).strip()

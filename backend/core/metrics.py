@@ -1,10 +1,9 @@
-"""Minimal Prometheus instrumentation (no extra dependency).
+"""极简 Prometheus 指标埋点（不引入额外依赖）。
 
-Why hand-rolled instead of prometheus_client: the exposition format is simple
-enough, and adding a dependency for ~80 lines would be a worse trade for this
-project. The interesting part is **label cardinality control** — exported paths
-are normalised (`/api/v1/users/u_ab12/snapshot` -> `/api/v1/users/{user_id}/snapshot`),
-otherwise every user id would create a new time series and blow up the scraper.
+为什么手写而不用 prometheus_client：exposition 格式足够简单，为约 80 行
+代码加一个依赖对本项目不划算。真正有意思的是**标签基数控制**——导出路径
+会被归一化（`/api/v1/users/u_ab12/snapshot` -> `/api/v1/users/{user_id}/snapshot`），
+否则每个 user id 都会新建一条时间序列，把抓取端撑爆。
 """
 
 import re
@@ -21,7 +20,7 @@ _duration_sum: "defaultdict[tuple, float]" = defaultdict(float)
 _duration_count: "defaultdict[tuple, int]" = defaultdict(int)
 _in_progress = 0
 
-# Fixed sub-resources under /api/v1/users/ (no user_id segment).
+# /api/v1/users/ 下的固定子资源（路径里没有 user_id 段）。
 _USER_SECTION_ENDPOINTS = {
     "profile", "body-state", "habits", "dietary-preferences", "events", "food-dislike",
 }
@@ -44,7 +43,7 @@ def normalize_path(path: str) -> str:
         head = parts[0]
         tail = ("/" + parts[1]) if len(parts) > 1 else ""
         if head in _USER_SECTION_ENDPOINTS:
-            # Fixed endpoint: /api/v1/users/<section>[/...]
+            # 固定端点：/api/v1/users/<section>[/...]
             if head == "food-dislike" and tail:
                 return "/api/v1/users/food-dislike/{food}"
             return "/api/v1/users/" + head + tail
@@ -57,10 +56,10 @@ def normalize_path(path: str) -> str:
 
 
 def path_template(scope: dict, path: str) -> str:
-    """Prefer the matched route template; fall back to heuristics.
+    """优先用匹配到的路由模板，取不到再走启发式。
 
-    Route templates are cardinality-safe by construction (they contain `{user_id}`
-    instead of a real id) and they follow route changes automatically.
+    路由模板天然对基数安全（里面是 `{user_id}` 而不是真实 id），而且会随路由
+    变更自动更新。
     """
     route = scope.get("route")
     template = getattr(route, "path", None) if route is not None else None
@@ -82,7 +81,7 @@ def observe(method: str, path: str, status: int, seconds: float) -> None:
         buckets = _bucket_counts[key]
         for i, boundary in enumerate(BUCKETS):
             if seconds <= boundary:
-                buckets[i] += 1      # cumulative by construction
+                buckets[i] += 1      # 构造上就是累计值
 
 
 def inc_in_progress(delta: int) -> None:
@@ -102,7 +101,7 @@ def _label_pairs(key: tuple) -> str:
 
 
 def render() -> str:
-    """Produce Prometheus text exposition format (version 0.0.4)."""
+    """生成 Prometheus 文本 exposition 格式（version 0.0.4）。"""
     lines: list[str] = []
 
     with _lock:
@@ -146,13 +145,13 @@ def render() -> str:
         f"slimtrack_http_requests_in_flight {in_progress}",
     ]
 
-    # ---- business gauges (best effort: never fail the scrape) ----
-    # storage.health() issues a query; a 15s scrape interval would mean ~5.7k
-    # queries/day just for metrics. A short cache keeps the scrape off the DB
-    # while staying fresh enough for alerting.
+    # ---- 业务 gauge（尽力而为：绝不让抓取失败） ----
+    # storage.health() 会发查询；15 秒抓一次意味着光指标就
+    # 每天约 5.7k 次查询。短缓存让抓取不落到 DB，
+    # 同时保持足够新鲜，能用于告警。
     health = _storage_health()
 
-    # ---- cache gauges ----
+    # ---- 缓存 gauge ----
     try:
         from backend.core import cache
         stats = cache.stats()
@@ -206,7 +205,7 @@ def _storage_health(ttl: float = 30.0) -> dict:
 
 
 class MetricsMiddleware:
-    """ASGI middleware (no BaseHTTPMiddleware overhead)."""
+    """ASGI 中间件（没有 BaseHTTPMiddleware 的额外开销）。"""
 
     def __init__(self, app):
         self.app = app
@@ -216,7 +215,7 @@ class MetricsMiddleware:
             return await self.app(scope, receive, send)
 
         path = scope.get("path", "")
-        if path == "/metrics":          # don't measure the scrape itself
+        if path == "/metrics":          # 不统计抓取本身
             return await self.app(scope, receive, send)
 
         started = time.perf_counter()

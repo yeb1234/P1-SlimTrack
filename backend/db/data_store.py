@@ -1,7 +1,7 @@
-"""Structured data store for reusable SlimTrack product APIs.
+"""面向可复用 SlimTrack 产品 API 的结构化数据存储。
 
-Storage-agnostic + cache-backed. Public functions keep their original
-signatures; persistence goes through the storage factory.
+与具体存储解耦，并带缓存。公开函数保持原有签名；持久化统一走 storage
+工厂。
 """
 
 from datetime import datetime, timedelta, timezone
@@ -43,7 +43,7 @@ def write_events(user_id: str, events: list[dict]) -> None:
 
 
 def build_user_snapshot(user_id: str) -> dict:
-    """Expensive aggregation — cached with a shorter TTL."""
+    """开销较大的聚合，用较短 TTL 缓存。"""
     return cache.get_or_set(
         cache.snapshot_key(user_id),
         lambda: _build_snapshot(user_id),
@@ -86,20 +86,18 @@ def _build_snapshot(user_id: str) -> dict:
 
 
 def build_user_data(user_id: str, days: int = 30) -> dict:
-    """Dashboard-shaped history for this tenant.
+    """返回当前租户的面板式历史数据。
 
-    The profile snapshot only carries body state / habits; the UI also needs
-    weight, meals, water and sleep series. Keeping them behind the same token
-    check is what makes cross-device login and tenant isolation real rather
-    than a browser-local illusion.
+    档案快照只带身体状态/习惯；UI 还需要体重、饮食、饮水和睡眠序列。把这些
+    数据放在同一道 token 校验后面，跨设备登录和租户隔离才是真的，而不是
+    浏览器本地的假象。
     """
-    # The full profile is what the browser needs to re-render the entry form;
-    # conversation history is fetched separately and would only bloat the
-    # response.
+    # 浏览器要重新渲染录入表单，需要完整档案；
+    # 对话历史另行获取，塞进来只会让响应变胖。
     profile = {k: v for k, v in get_profile(user_id).items() if k != "conversation_history"}
     events = read_events(user_id)
 
-    # Weight: newest event per date wins (a re-weigh should replace, not add).
+    # 体重：每个日期取最新事件（重新称重应替换，不是追加）。
     weights: dict[str, float] = {}
     for event in events:
         event_type = event.get("event_type")
@@ -134,10 +132,9 @@ def build_user_data(user_id: str, days: int = 30) -> dict:
 
     diet_log: dict[str, list[dict]] = {}
     water_log: dict[str, int] = {}
-    # The legacy/v2 write path is append-only. The UI edits one meal bucket per
-    # date, so replaying every row would duplicate breakfast or double water
-    # after a reload. Keep the newest row per (date, meal_type), and the newest
-    # water reading per date.
+    # legacy/v2 写入路径是只追加的。UI 每个日期只编辑一个餐次桶，
+    # 重放每一行会在刷新后复制早餐或重复计水。
+    # 所以按 (date, meal_type) 保留最新行，饮水按日期保留最新读数。
     latest_meal: dict[tuple[str, str], dict] = {}
     for row in nutrition_rows:
         date = row.get("date")
@@ -212,7 +209,7 @@ def update_profile_section(user_id: str, section: str, data: dict) -> dict:
             patch[target_key] = value
     if not patch:
         return get_profile(user_id)
-    return save_profile(user_id, patch)      # atomic merge, not full overwrite
+    return save_profile(user_id, patch)      # 原子合并，不是整体覆盖
 
 
 def _build_stored_event(user_id: str, event: dict) -> dict:
@@ -230,8 +227,8 @@ def _build_stored_event(user_id: str, event: dict) -> dict:
 
 
 def append_event(user_id: str, event: dict) -> dict:
-    # Per-tenant ceiling: one runaway client must not grow the shared table
-    # without bound. Checked before the write, so the rejection is clean.
+    # 每租户上限：一个失控客户端不能把共享表无限撑大。
+    # 写入前检查，拒绝得干净。
     from backend.core.quotas import ensure_event_quota, note_event_written
     ensure_event_quota(user_id)
 
@@ -245,11 +242,10 @@ def append_event(user_id: str, event: dict) -> dict:
 
 
 def append_events_batch(user_id: str, raw_events: list[dict]) -> list[dict]:
-    """Batch insert: one DB round trip, one invalidation, one profile merge.
+    """批量插入：一次数据库往返、一次缓存失效、一次档案合并。
 
-    The per-event path does INSERT + 2 cache deletes + possibly a profile write
-    for *each* row. For a 20-row batch that is 20 round trips and up to 20
-    profile writes; here the patch is accumulated and written once.
+    逐事件路径对*每一行*都要 INSERT + 2 次缓存删除 + 可能的档案写入。20 行
+    批量就是 20 次往返、最多 20 次档案写入；这里改成累积 patch 后只写一次。
     """
     from backend.core.quotas import ensure_event_quota, note_event_written
     ensure_event_quota(user_id)
@@ -292,8 +288,8 @@ def apply_event_to_profile(user_id: str, event: dict) -> None:
     event_type = event.get("event_type")
     if event_type == "weight_recorded" and "value_kg" in payload:
         patch = {"weight": payload["value_kg"]}
-        # Keep BMI consistent: a weight event that only updates weight leaves
-        # the profile displaying a stale BMI (observed: 70.4kg with BMI 25.4).
+        # 保持 BMI 一致：只更新体重的体重事件会留下
+        # 过期 BMI（实际见过 70.4kg 配 BMI 25.4）。
         height = get_profile(user_id).get("height")
         try:
             if height:

@@ -28,7 +28,7 @@ def attach_l2(l2) -> None:
 
 
 def detach_l2() -> None:
-    """Release the L2 connection on shutdown."""
+    """关闭时释放 L2 连接。"""
     global _l2
     if _l2 is not None:
         try:
@@ -66,7 +66,7 @@ def get(key: str):
         except Exception:
             value = None
         if value is not None:
-            _l1.set(key, value)          # promote L2 hit into L1
+            _l1.set(key, value)          # 把 L2 命中提升到 L1
     return _copy(value)
 
 
@@ -76,7 +76,7 @@ def set(key: str, value, ttl: int = None) -> None:
         try:
             _l2.set(key, value, ttl)
         except Exception:
-            pass                          # cache write failure must not fail the request
+            pass                          # 缓存写失败不能让请求失败
 
 
 def get_or_set(key: str, loader, ttl: int = None):
@@ -99,8 +99,8 @@ def get_or_set(key: str, loader, ttl: int = None):
         event.wait(timeout=3.0)
         value = get(key)
         if value is not None:
-            return value            # leader filled it while we waited
-        # leader failed or timed out -> fall through and load ourselves
+            return value            # 等待期间 leader 已经填好了
+        # leader 失败或超时 -> 自己回源加载
 
     try:
         value = loader()
@@ -123,7 +123,7 @@ def delete(key: str) -> None:
 
 
 def invalidate_user(uid: str) -> None:
-    """Drop every cached key belonging to one tenant."""
+    """删除属于某个租户的所有缓存 key。"""
     for key in (profile_key(uid), snapshot_key(uid), events_key(uid), agent_key(uid)):
         delete(key)
 

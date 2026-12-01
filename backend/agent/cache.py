@@ -1,12 +1,11 @@
-"""Process-local agent registry with TTL + LRU.
+"""进程内的 Agent 注册表，带 TTL + LRU。
 
-Why a bounded cache: each SlimTrackAgent holds two HTTP clients plus the
-conversation history, so an unbounded `dict[user_id, agent]` leaks memory as
-tenants grow. TTL also bounds staleness of the embedded profile snapshot.
+为什么要有界：每个 SlimTrackAgent 都持有两个 HTTP 客户端和对话历史，
+无界的 `dict[user_id, agent]` 会随租户增长泄漏内存。TTL 还能限制内嵌档案
+快照的过期程度。
 
-Note: this is per-process. Multiple replicas each keep their own agents —
-acceptable because the agent only caches profile + history and re-reads on
-refresh(); it holds no authoritative state.
+注意：这是进程内的。多副本各自保留自己的 Agent——可以接受，因为 Agent 只
+缓存档案 + 历史，并在 refresh() 时重读；它不持有权威状态。
 """
 
 import threading
@@ -33,10 +32,10 @@ def get_agent(user_id: str = "default") -> SlimTrackAgent:
             _stats["hits"] += 1
             return entry[0]
         if entry:
-            _cache.pop(user_id, None)     # expired
+            _cache.pop(user_id, None)     # 已过期
         _stats["misses"] += 1
 
-    agent = SlimTrackAgent(user_id)       # construction is slow: outside the lock
+    agent = SlimTrackAgent(user_id)       # 构造很慢：放在锁外
     with _lock:
         _cache[user_id] = (agent, now)
         _cache.move_to_end(user_id)
@@ -47,7 +46,7 @@ def get_agent(user_id: str = "default") -> SlimTrackAgent:
 
 
 def refresh(user_id: str) -> None:
-    """Reload profile in the cached agent, if one exists."""
+    """缓存里存在 Agent 时，重新加载它的档案。"""
     with _lock:
         entry = _cache.get(user_id)
     if entry:

@@ -1,1 +1,1 @@
-"""Core infrastructure: config, auth, security, logging, metrics and quotas."""
+"""核心基础设施：配置、鉴权、安全、日志、指标和配额。"""

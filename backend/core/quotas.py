@@ -1,24 +1,19 @@
-"""Per-tenant quotas.
+"""按租户的配额。
 
-Multi-tenancy is not only "can A see B's data" — it is also "can one tenant
-starve the others". Two resources are shared across all tenants and need a
-ceiling:
+多租户不只是“A 能不能看到 B 的数据”，还包括“一个租户能不能把其他人饿死”。
+有两类资源被所有租户共享，需要上限：
 
-1. **The event log.** A client in a retry loop can grow one tenant's table
-   without bound. Indices keep queries fast for a while, but growth is
-   unbounded and the cost is paid by every query on the table.
-2. **The LLM budget.** Chat and report calls share one provider account. A
-   single client looping on /chat spends the budget for the whole install and,
-   at the provider's rate limit, degrades responses for everyone.
+1. **事件日志。** 客户端死循环重试能把一个租户的表无限撑大。索引暂时还能
+   保住查询速度，但增长没有上限，成本由这张表上的每次查询共同承担。
+2. **LLM 预算。** 聊天和报告调用共用一个供应商账号。一个客户端狂刷 /chat
+   就会花掉整个部署的预算，再撞上供应商限流，所有人的回复都变差。
 
-Both limits are deliberately far above normal use: these are abuse ceilings,
-not product tiers. A person logging three meals and a weight reading every day
-for ten years writes roughly 15k events; 20000 leaves headroom.
+两个上限都刻意远高于正常使用：这是防滥用天花板，不是产品套餐。一个人每天
+记三餐加一次体重，十年大约写 1.5 万条事件；2 万留了余量。
 
-Counters are non-atomic read-modify-write. At the concurrency this app targets
-(one person, a handful of tabs) the drift is a few counts per minute, which is
-irrelevant for an abuse ceiling. Making it atomic would mean a Lua script or
-INCRBY on the Redis client for no practical gain here.
+计数器是非原子的读-改-写。按本应用的目标并发（一个人、几个标签页），每分钟
+漂移几个计数，对防滥用上限毫无影响。要做原子得写 Lua 脚本或在 Redis 客户端
+用 INCRBY，这里没有实际收益。
 """
 
 from datetime import datetime, timedelta, timezone
@@ -31,15 +26,14 @@ BUSINESS_TZ = timezone(timedelta(hours=8))
 MAX_EVENTS_PER_USER = 20000
 LLM_CALLS_PER_DAY = 300
 
-# The quota counter is a read-modify-write. At report-burst concurrency two
-# requests can read the same value and both admit; the lock makes the in-process
-# check+increment atomic. (Redis is the L2 cache, but the current deployment is
-# a single API process; this is the only writer that matters here.)
+# 配额计数是读-改-写。报告突发并发时两个请求可能读到同一个值
+# 都放行；加锁让进程内的检查+自增变成原子操作。（Redis 是 L2 缓存，
+# 但当前部署只有一个 API 进程；这里的唯一写入者就是关键。）
 _quota_lock = threading.Lock()
 
 
 class QuotaExceeded(Exception):
-    """Raised by the write path when a tenant is over its storage ceiling."""
+    """租户超过存储上限时，由写入路径抛出。"""
 
     def __init__(self, used: int, limit: int):
         self.used = used
@@ -52,11 +46,10 @@ def _today() -> str:
 
 
 def limits_for(user_id: str) -> tuple[int, int]:
-    """Per-tenant ceilings: (event_quota, llm_daily_quota).
+    """按租户的上限：(event_quota, llm_daily_quota)。
 
-    Read from app_users so a single tenant can be raised or capped without a
-    deploy — NULL means "use the global default". Cached 5 minutes because it
-    is read on every write and every AI call.
+    从 app_users 读取，单个租户不用发版就能调高或封顶——NULL 表示“用全局默认”。
+    缓存 5 分钟，因为每次写入和每次 AI 调用都会读它。
     """
     key = f"quota:limits:{user_id}"
     cached = cache.get(key)
@@ -76,7 +69,7 @@ def limits_for(user_id: str) -> tuple[int, int]:
 
 
 def _audit(user_id: str, action: str, detail: dict) -> None:
-    """Audit must never break the request that triggered it."""
+    """审计绝不能弄坏触发它的请求。"""
     try:
         from backend.db.storage import get_storage
 
@@ -86,7 +79,7 @@ def _audit(user_id: str, action: str, detail: dict) -> None:
 
 
 def event_count(user_id: str, refresh: bool = False) -> int:
-    """Cached row count for one tenant (60s TTL)."""
+    """单个租户的缓存行数（60 秒 TTL）。"""
     from backend.db.storage import get_storage
 
     key = f"quota:events:{user_id}"
@@ -100,7 +93,7 @@ def event_count(user_id: str, refresh: bool = False) -> int:
 
 
 def note_event_written(user_id: str) -> None:
-    """Bump the cached counter instead of invalidating it (avoids a count per write)."""
+    """递增缓存计数而不是失效它（避免每次写入都 count 一次）。"""
     key = f"quota:events:{user_id}"
     cached = cache.get(key)
     if cached is not None:
@@ -108,7 +101,7 @@ def note_event_written(user_id: str) -> None:
 
 
 def ensure_event_quota(user_id: str) -> None:
-    """Raise QuotaExceeded before the write, not after."""
+    """写入前抛 QuotaExceeded，而不是写完之后。"""
     limit, _llm = limits_for(user_id)
     used = event_count(user_id)
     if used >= limit:
@@ -117,9 +110,9 @@ def ensure_event_quota(user_id: str) -> None:
 
 
 def llm_quota(user_id: str, limit: int = 0) -> tuple[bool, int, int]:
-    """Consume one LLM call from today's budget. Returns (allowed, used, limit).
+    """从今日预算里消耗一次 LLM 调用。返回 (allowed, used, limit)。
 
-    `limit` defaults to the tenant's own ceiling from app_users.
+    `limit` 默认取 app_users 里该租户自己的上限。
     """
     if not limit:
         _event_limit, limit = limits_for(user_id)

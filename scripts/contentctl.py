@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Operate the versioned prompt/copy store.
+"""操作版本化提示词/文案存储。
 
-Examples (run from the repository root):
+示例（在仓库根目录运行）：
 
     python scripts/contentctl.py sync
     python scripts/contentctl.py sync --activate
@@ -11,9 +11,8 @@ Examples (run from the repository root):
     python scripts/contentctl.py rollback --kind prompt --key chat.system --to 1
     python scripts/contentctl.py diff --kind prompt --key chat.system --from 1 --to 2
 
-`sync` inserts changed files as drafts. The first version of a key is active
-automatically. Use `publish` after reviewing a draft, or `sync --activate` when
-you deliberately want the latest file live.
+`sync` 把变更文件插入为草稿。每个 key 的第一个版本自动激活。评审完草稿后用
+`publish`；确实想让最新文件直接上线时用 `sync --activate`。
 """
 
 from __future__ import annotations
@@ -23,8 +22,8 @@ import difflib
 import sys
 from pathlib import Path
 
-# Allow `python scripts/contentctl.py` from the repository root without an
-# editable install.
+# 允许在仓库根目录直接 `python scripts/contentctl.py`，
+# 无需 editable install。
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))

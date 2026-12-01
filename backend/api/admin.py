@@ -1,12 +1,11 @@
-"""Admin surface for tenant operations.
+"""租户运维的管理端接口。
 
-Deliberately off unless `ADMIN_TOKEN` is configured: an unconfigured deployment
-must not expose a route that can change quotas or erase tenants.
+没配置 `ADMIN_TOKEN` 时刻意关闭：未配置的部署绝不能暴露能改配额或清空租户
+的路由。
 
-One shared token, not per-admin accounts. For an install with a handful of
-tenants that is proportionate, and the audit table records what changed and to
-whom — it does not record which human, because there is only one credential.
-Documented in MULTI_TENANT.md as a known limit.
+用一把共享 token，而不是每个管理员一个账号。对只有少量租户的部署来说是
+相称的；审计表记录改了什么、改到谁，但不记录是哪个具体的人，因为只有一份
+凭证。这一点在 MULTI_TENANT.md 里作为已知限制写明。
 """
 
 import secrets
@@ -26,7 +25,7 @@ ALLOWED_STATUS = ("active", "suspended", "deleted")
 def require_admin(x_admin_token: str = Header(default="")) -> None:
     if not ADMIN_TOKEN:
         raise HTTPException(status_code=503, detail="管理接口未启用：未配置 ADMIN_TOKEN")
-    # compare_digest: constant-time, so the token cannot be guessed by timing.
+    # compare_digest：常量时间比较，token 不能靠时序猜出来。
     if not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
         raise HTTPException(status_code=401, detail="管理员令牌无效")
 
@@ -40,7 +39,7 @@ class TenantPatch(BaseModel):
 @router.get("/tenants")
 def list_tenants(status: str = "", limit: int = Query(50, ge=1, le=200),
                  offset: int = Query(0, ge=0), _: None = Depends(require_admin)):
-    """Tenant list, newest first. `status` filters active / suspended / deleted."""
+    """租户列表，最新在前。`status` 过滤 active / suspended / deleted。"""
     rows = get_storage().users.list_tenants(limit, offset, status or None)
     return {"count": len(rows), "limit": limit, "offset": offset, "tenants": rows}
 
@@ -60,10 +59,9 @@ def tenant_detail(user_id: str, _: None = Depends(require_admin)):
 
 @router.patch("/tenants/{user_id}")
 def patch_tenant(user_id: str, body: TenantPatch, _: None = Depends(require_admin)):
-    """Change status or per-tenant quotas.
+    """修改状态或每租户配额。
 
-    Quota changes must take effect immediately, so the cached limit is dropped
-    here rather than waiting out its 5-minute TTL.
+    配额变更必须立即生效，所以这里直接删掉缓存上限，而不是等 5 分钟 TTL。
     """
     from ..core import cache as cache_mod
 
@@ -89,7 +87,7 @@ def patch_tenant(user_id: str, body: TenantPatch, _: None = Depends(require_admi
 
 @router.post("/tenants/{user_id}/restore")
 def restore_tenant(user_id: str, _: None = Depends(require_admin)):
-    """Bring a soft-deleted or suspended tenant back to active."""
+    """把软删除或暂停的租户恢复为 active。"""
     from ..core import cache as cache_mod
 
     storage = get_storage()
@@ -104,7 +102,7 @@ def restore_tenant(user_id: str, _: None = Depends(require_admin)):
 
 @router.post("/tenants/{user_id}/purge")
 def purge_tenant(user_id: str, _: None = Depends(require_admin)):
-    """Hard delete. Irreversible; admin does not need the soft-delete precondition."""
+    """硬删除。不可逆；管理员不需要先软删除的前置条件。"""
     from ..core import cache as cache_mod
     from ..agent.cache import drop
 

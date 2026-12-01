@@ -1,17 +1,15 @@
-"""Load measurement for SlimTrack. See docs/PERFORMANCE.md.
+"""SlimTrack 负载测量。见 docs/qa/PERFORMANCE.md。
 
     python scripts/bench.py endpoints
     python scripts/bench.py concurrency --conc 20,50,100
 
-Notes
------
-- Client and server share one machine, so throughput here is a floor, not a
-  ceiling.
-- The limiter must be out of the way for a throughput run:
-  `RATE_LIMIT_PER_MINUTE=50000 docker compose up -d`.
-- `urllib` raises HTTPError (a subclass of Exception) for 4xx/5xx. Counting
-  those as successes once produced a fake 1067 QPS during a 429 storm; every
-  path here records the status code separately.
+注意
+----
+- 客户端和服务端在同一台机器上，所以这里的吞吐是下限，不是上限。
+- 测吞吐时必须把限流挪开：
+  `RATE_LIMIT_PER_MINUTE=50000 docker compose up -d`。
+- `urllib` 对 4xx/5xx 会抛 HTTPError（Exception 子类）。曾把这些当成功，
+  在 429 风暴里测出过假的 1067 QPS；这里每条路径都单独记录状态码。
 """
 import argparse
 import json
@@ -28,7 +26,7 @@ SKIP = {"/chat", "/ai-health-report", "/exercise-advice", "/metrics"}
 
 
 def call(path, timeout=20):
-    """Return (latency_ms, status_or_error)."""
+    """返回 (latency_ms, 状态码或错误)。"""
     t0 = time.perf_counter()
     try:
         with urllib.request.urlopen(BASE + path, timeout=timeout) as r:

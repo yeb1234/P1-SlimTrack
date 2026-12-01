@@ -1,13 +1,12 @@
-"""Load prompts/copy from versioned files or PostgreSQL.
+"""从版本化文件或 PostgreSQL 加载提示词/文案。
 
-The files under ``content/`` are the reviewable source of truth. PostgreSQL is
-the runtime source of truth: ``content_versions`` keeps every published version
-with a checksum, and exactly one row per ``kind/key`` can be active.
+``content/`` 下的文件是可评审的事实源。PostgreSQL 是运行时事实源：
+``content_versions`` 保存每个已发布版本及校验和，每个 ``kind/key`` 只能
+有一行处于激活状态。
 
-Runtime reads prefer the active PostgreSQL row; if the database is unavailable
-(or has not been seeded yet) the loader falls back to the file with the same key
-so a fresh clone still boots. Writes (sync/publish/rollback) are intentionally
-kept out of the request path and live in ``scripts/contentctl.py``.
+运行时读取优先用 PostgreSQL 的激活行；数据库不可用（或还没 seed）时，
+loader 回退到同 key 的文件，保证全新 clone 也能启动。写入（sync/publish/
+rollback）刻意不放在请求路径，统一在 ``scripts/contentctl.py``。
 """
 
 from __future__ import annotations
@@ -49,23 +48,23 @@ class ContentFile:
 
 
 def _checksum(text: str) -> str:
-    # Normalise line endings so a Windows checkout and a Linux container do
-    # not create two versions of the same reviewed prompt.
+    # 归一化换行符，避免 Windows checkout 和 Linux 容器
+    # 对同一份已评审提示词生成两个版本。
     normalised = text.replace("\r\n", "\n").replace("\r", "\n")
     return hashlib.sha256(normalised.encode("utf-8")).hexdigest()
 
 
 def _read_text(path: Path) -> str:
-    # Normalise line endings at the boundary; prompts are text, not binary.
+    # 在边界归一化换行；提示词是文本，不是二进制。
     return path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def discover_files(root: Path | str | None = None) -> list[ContentFile]:
-    """Return every prompt/copy file in a stable order.
+    """按稳定顺序返回所有提示词/文案文件。
 
-    Naming convention: ``prompts/chat.system.md`` -> ``("prompt", "chat.system")``.
-    Subdirectories are flattened with dots, which keeps DB keys readable while
-    still allowing a future ``prompts/report/...`` layout.
+    命名约定：``prompts/chat.system.md`` -> ``("prompt", "chat.system")``。
+    子目录用点拍平，DB key 保持可读，同时以后也能支持
+    ``prompts/report/...`` 布局。
     """
     base_root = Path(root) if root else CONTENT_ROOT
     found: list[ContentFile] = []
@@ -135,11 +134,10 @@ def get_active(
     dsn: str | None = None,
     use_cache: bool = True,
 ) -> str | None:
-    """Return the active content, falling back to the matching file.
+    """返回激活内容，取不到时回退到对应文件。
 
-    A missing active row is not treated as a hard failure: during a cold start
-    the migration/seed may not have run yet, and tests often run without a
-    database. The file is the deterministic fallback.
+    激活行缺失不算硬失败：冷启动时迁移/seed 可能还没跑，测试也经常不连
+    数据库。文件是确定性的兜底。
     """
     cached = _cache_get(kind, key) if use_cache else None
     if cached is not None:
@@ -189,8 +187,8 @@ def get_copy_json(key: str, default: object | None = None, *, dsn: str | None = 
 
 def render_prompt(key: str, default: str | None = None, **values: object) -> str:
     template = get_prompt(key, default) or ""
-    # Templates use ${name}; safe_substitute keeps a missing optional value from
-    # breaking a health response, which is worse than an unfilled placeholder.
+    # 模板用 ${name}；safe_substitute 让缺失的可选值不会
+    # 弄坏健康回复，这比留一个没填的占位符更糟。
     return string.Template(template).safe_substitute(values)
 
 
@@ -211,11 +209,10 @@ def sync_from_files(
     created_by: str = "contentctl",
     root: Path | str | None = None,
 ) -> list[dict]:
-    """Insert changed files as a new immutable version.
+    """把变更文件插入为新的不可变版本。
 
-    The first version for a key is active automatically. Later file changes are
-    drafts unless ``activate_new`` is true, so editing a file cannot silently
-    change production prompts before review.
+    每个 key 的第一个版本自动激活。后续文件变更默认是草稿，除非
+    ``activate_new`` 为 true；这样改文件不会在评审前悄悄改变生产提示词。
     """
     items = discover_files(root)
     if not items:
@@ -228,8 +225,8 @@ def sync_from_files(
                 source = str(item.path.relative_to(PROJECT_ROOT))
             except ValueError:
                 source = str(item.path)
-            # Serialise version allocation for this key. A unique constraint
-            # still protects us if a future caller bypasses this lock.
+            # 串行化这个 key 的版本分配。唯一约束
+            # 仍能兜住未来绕过此锁的调用方。
             conn.execute(
                 "SELECT pg_advisory_xact_lock(hashtext(%s)::bigint)",
                 (f"{item.kind}:{item.key}",),
@@ -245,8 +242,8 @@ def sync_from_files(
             active = _active_row(conn, item.kind, item.key)
 
             if latest and latest["checksum"] == item.checksum:
-                # File is unchanged. If it is the only version and nothing is
-                # active yet, activate it so a cold bootstrap converges.
+                # 文件没变。如果它是唯一版本且还没有
+                # 激活版本，就激活它，让冷启动收敛。
                 if not active and (activate_new or latest["version"] == 1):
                     conn.execute(
                         """UPDATE content_versions
@@ -355,7 +352,7 @@ def publish(
 
 
 def rollback(kind: str, key: str, version: int, *, admin_dsn: str | None = None) -> dict:
-    """Publishing an older immutable version is the rollback path."""
+    """发布旧的不可变版本就是回滚路径。"""
     return publish(kind, key, version, admin_dsn=admin_dsn)
 
 
@@ -418,7 +415,7 @@ def show_version(
 
 
 def bootstrap(*, admin_dsn: str | None = None) -> list[dict]:
-    """Seed an empty content table from files; never overwrite an active version."""
+    """用文件给空内容表做 seed；绝不覆盖已激活版本。"""
     try:
         with _connect(admin_dsn or DATABASE_ADMIN_URL) as conn:
             row = conn.execute("SELECT count(*) AS n FROM content_versions").fetchone()

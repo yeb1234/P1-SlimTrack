@@ -1,21 +1,19 @@
-"""SQLModel-backed repositories.
+"""基于 SQLModel 的仓储实现。
 
-Replaces the hand-written psycopg repositories. The public interfaces in
-storage/base.py are unchanged, so nothing above this layer had to move.
+替换手写的 psycopg 仓储。storage/base.py 的公开接口不变，所以这一层之上
+没有任何代码需要移动。
 
-Two decisions worth knowing:
+两个值得知道的设计决定：
 
-1. **RLS.** Every tenant transaction runs
-   `set_config('app.current_user_id', uid, true)` before touching a table.
-   SET LOCAL does not accept bind parameters, so it goes through set_config()
-   inside an explicit transaction. The `true` makes it transaction-scoped, so it
-   cannot leak onto the next request that borrows the connection.
+1. **RLS。** 每个租户事务在碰表之前都会执行
+   `set_config('app.current_user_id', uid, true)`。SET LOCAL 不接受绑定参数，
+   所以在显式事务里走 set_config()。`true` 让它只在事务内生效，不会泄漏到
+   下一个借用该连接的请求。
 
-2. **Not everything is ORM.** `profile.merge` stays raw SQL: one
-   `INSERT ... ON CONFLICT DO UPDATE SET data = data || $1`. Expressing jsonb
-   concatenation through the ORM type system costs more than it explains. The
-   rest is ORM, which is where it earns keep — typed rows instead of manual
-   dict mapping.
+2. **不是所有东西都上 ORM。** `profile.merge` 保留裸 SQL：一条
+   `INSERT ... ON CONFLICT DO UPDATE SET data = data || $1`。用 ORM 类型系统
+   表达 jsonb 拼接，解释成本高于收益。其余用 ORM，因为那里它确实划算——
+   类型化行，而不是手动 dict 映射。
 """
 
 import json
@@ -42,8 +40,8 @@ from .models import (
 
 
 def _make_engine(dsn: str):
-    # psycopg 3 lives behind the custom driver name; plain postgresql:// would
-    # make SQLAlchemy look for psycopg2.
+    # psycopg 3 藏在自定义驱动名后面；直接写 postgresql:// 会让
+    # SQLAlchemy 去找 psycopg2。
     return create_engine(
         dsn.replace("postgresql://", "postgresql+psycopg://"),
         pool_size=DB_POOL_MAX,
@@ -57,8 +55,8 @@ class SqlModelStorage(StorageBackend):
     name = "postgres"
 
     def __init__(self):
-        # Same bootstrap as before: run migrations, then role + grants. Kept in
-        # postgres.py so there is one implementation of that sequence.
+        # 和以前一样的启动流程：先跑迁移，再配角色 + 授权。保留在
+        # postgres.py 里，这套顺序只有一个实现。
         from .postgres import PostgresStorage
 
         PostgresStorage._bootstrap(DATABASE_ADMIN_URL)
@@ -70,11 +68,11 @@ class SqlModelStorage(StorageBackend):
         self._conversations = SmConversationRepository(self)
         self._users = SmUserRepository(self)
 
-    # ---- session helpers ----
+    # ---- session 辅助 ----
 
     @contextmanager
     def tenant(self, user_id: str):
-        """Session scoped to one tenant. Required for every RLS-protected table."""
+        """绑定到单个租户的 session。所有受 RLS 保护的表都必须用它。"""
         with Session(self.engine, expire_on_commit=False) as session:
             with session.begin():
                 session.execute(
@@ -85,12 +83,12 @@ class SqlModelStorage(StorageBackend):
 
     @contextmanager
     def plain(self):
-        """Session without a tenant GUC — app_users and tenant_audit have no RLS."""
+        """不带租户 GUC 的 session——app_users 和 tenant_audit 没有 RLS。"""
         with Session(self.engine, expire_on_commit=False) as session:
             with session.begin():
                 yield session
 
-    # ---- repositories ----
+    # ---- 仓储实现 ----
 
     @property
     def profiles(self) -> ProfileRepository:
@@ -129,7 +127,7 @@ class SqlModelStorage(StorageBackend):
                 "status": "ok",
                 "db_user": user,
                 "superuser": is_super,
-                # The app role must NOT be a superuser, otherwise RLS is bypassed.
+                # 应用角色绝不能是超级用户，否则 RLS 会被绕过。
                 "rls_enforced": not is_super,
                 "pool_size": self.engine.pool.size(),
             }
@@ -137,7 +135,7 @@ class SqlModelStorage(StorageBackend):
             return {"backend": self.name, "status": "error", "error": str(exc)}
 
 
-# ─────────────────────────── profiles ───────────────────────────
+# ─────────────────────────── 档案 ───────────────────────────
 
 class SmProfileRepository(ProfileRepository):
     def __init__(self, store: SqlModelStorage):
@@ -151,8 +149,8 @@ class SmProfileRepository(ProfileRepository):
     def get(self, user_id: str) -> dict:
         with self.store.tenant(user_id) as s:
             row = s.get(UserProfile, user_id)
-            # Extract inside the session: after it closes the instance detaches
-            # and any attribute access raises DetachedInstanceError.
+            # 在 session 内取出数据：session 关闭后实例会 detached，
+            # 再访问任何属性都会抛 DetachedInstanceError。
             data = dict(row.data) if row else None
         return self._with_defaults(data)
 
@@ -160,18 +158,18 @@ class SmProfileRepository(ProfileRepository):
         with self.store.tenant(user_id) as s:
             s.execute(delete(UserProfile).where(UserProfile.user_id == user_id))
 
-    # save() is inherited from ProfileRepository, which aliases it to merge().
-    # Implementing it as a full overwrite silently changed partial updates into
-    # whole-profile replacements.
+    # save() 继承自 ProfileRepository，那里把它别名到 merge()。
+    # 把它实现成整体覆盖，会悄悄把局部更新变成
+    # 整个档案替换。
 
     def merge(self, user_id: str, patch: dict) -> dict:
-        """Atomic partial update: `data || patch` in one statement.
+        """原子局部更新：一条语句里做 `data || patch`。
 
-        get() -> mutate -> save() in Python would lose concurrent updates; each
-        writer would write back its own stale snapshot.
+        在 Python 里 get() -> 修改 -> save() 会丢并发更新；每个写入者都会把自己
+        那份过期快照写回去。
         """
         patch = {k: v for k, v in patch.items() if k != "user_id"}
-        full = {**DEFAULT_PROFILE, **patch}     # only used on first insert
+        full = {**DEFAULT_PROFILE, **patch}     # 仅首次插入时使用
         with self.store.tenant(user_id) as s:
             row = s.execute(
                 text(
@@ -186,7 +184,7 @@ class SmProfileRepository(ProfileRepository):
             ).fetchone()
         return row[0] if row else full
 
-# ─────────────────────────── events ───────────────────────────
+# ─────────────────────────── 事件 ───────────────────────────
 
 class SmEventRepository(EventRepository):
     def __init__(self, store: SqlModelStorage):
@@ -248,13 +246,13 @@ class SmEventRepository(EventRepository):
                 s.add_all([HealthEvent(**e) for e in events])
 
 
-# ─────────────────── nutrition / sleep (daily logs) ───────────────────
+# ─────────────────── 饮食 / 睡眠（每日日志） ───────────────────
 
 def _as_date(value) -> date_cls:
-    """Normalise to a date object.
+    """归一化成 date 对象。
 
-    The callers pass ISO strings. Without this, SQLAlchemy binds the parameter
-    as VARCHAR and Postgres rejects `date = character varying`.
+    调用方传的是 ISO 字符串。不做这一步，SQLAlchemy 会把参数绑成 VARCHAR，
+    Postgres 会拒绝 `date = character varying`。
     """
     if isinstance(value, date_cls):
         return value
@@ -346,7 +344,7 @@ class SmSleepRepository(_SmDailyLog, SleepRepository):
         return data
 
 
-# ─────────────────────────── conversations ───────────────────────────
+# ─────────────────────────── 对话 ───────────────────────────
 
 class SmConversationRepository(ConversationRepository):
     def __init__(self, store: SqlModelStorage):
@@ -364,8 +362,8 @@ class SmConversationRepository(ConversationRepository):
     def _trim(session: Session, user_id: str, keep: int) -> None:
         if keep <= 0:
             return
-        # Delete everything at or below the id of the keep-th newest row. When no
-        # such row exists the subquery is NULL and `id <= NULL` removes nothing.
+        # 删除 id 小于等于“保留的第 keep 新行”的所有记录。没有
+        # 这一行时子查询为 NULL，`id <= NULL` 不会删任何东西。
         cutoff = (
             select(ConversationMessage.id)
             .where(ConversationMessage.user_id == user_id)
@@ -417,7 +415,7 @@ class SmConversationRepository(ConversationRepository):
             s.execute(delete(ConversationMessage).where(ConversationMessage.user_id == user_id))
 
 
-# ─────────────────────────── users ───────────────────────────
+# ─────────────────────────── 用户 ───────────────────────────
 
 class SmUserRepository(UserRepository):
     _ADMIN_FIELDS = {"status", "event_quota", "llm_daily_quota"}
@@ -450,8 +448,8 @@ class SmUserRepository(UserRepository):
                 s.add(AppUser(user_id=user_id, username=username, salt=salt,
                               password_hash=password_hash, created_at=int(_time.time())))
         except IntegrityError as exc:
-            # auth.create_user only catches ValueError; the ORM raises
-            # IntegrityError, which would otherwise surface as a 500.
+            # auth.create_user 只捕获 ValueError；ORM 抛的是
+            # IntegrityError，不处理会变成 500。
             if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
                 raise ValueError("username already exists") from exc
             raise
@@ -490,8 +488,8 @@ class SmUserRepository(UserRepository):
         self.purge(user_id)
 
     def exists(self, user_id: str) -> bool:
-        # Only active tenants count: a soft-deleted account must not pass the
-        # token check in current_user_id.
+        # 只统计活跃租户：软删除账号不能通过
+        # current_user_id 里的 token 校验。
         with self.store.plain() as s:
             row = s.scalars(
                 select(AppUser.user_id).where(

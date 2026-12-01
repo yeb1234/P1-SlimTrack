@@ -1,8 +1,7 @@
-"""User Profile Manager — storage-agnostic, cache-backed.
+"""用户档案管理器——与存储解耦，带缓存。
 
-Previously this module read/wrote JSON files directly. It now delegates to
-the storage abstraction and invalidates cached profile/snapshot on writes.
-All public function signatures are unchanged, so callers need no edits.
+这个模块以前直接读写 JSON 文件。现在委托给 storage 抽象，并在写入时让缓存
+档案/快照失效。所有公开函数签名不变，调用方无需修改。
 """
 
 import logging
@@ -23,22 +22,21 @@ def get_profile(user_id: str = "default") -> dict:
 
 def save_profile(user_id: str, data: dict):
     result = get_storage().profiles.save(user_id, data)
-    # Cache-aside invalidation: drop this tenant's cached profile + snapshot.
+    # Cache-aside 失效：删掉该租户的缓存档案 + 快照。
     cache.delete(cache.profile_key(user_id))
     cache.delete(cache.snapshot_key(user_id))
     return result
 
 
-CONVERSATION_KEEP = 60          # ~30 turns
+CONVERSATION_KEEP = 60          # 约 30 轮
 
 
 def _migrate_legacy_history(user_id: str) -> None:
-    """Move the old JSONB array into the append-only table once.
+    """把旧的 JSONB 数组一次性搬到只追加表。
 
-    Before this, history lived in `profile["conversation_history"]` and every
-    message rewrote the whole array. Existing installs still hold data there,
-    so move it on first write. append_many is a single transaction: it either
-    copies everything or nothing, which makes the "clear afterwards" step safe.
+    以前历史存在 `profile["conversation_history"]`，每条消息都要重写整个数组。
+    已有部署的数据还在那里，所以首次写入时迁移。append_many 是单事务：要么
+    全拷贝，要么全不拷，因此后续“清空旧字段”是安全的。
     """
     legacy = get_profile(user_id).get("conversation_history") or []
     if not legacy:
@@ -54,7 +52,7 @@ def _migrate_legacy_history(user_id: str) -> None:
 
 
 def add_conversation_entry(user_id: str, role: str, content: str):
-    """Append one message. Atomic: no read-modify-write, safe under concurrency."""
+    """追加一条消息。原子操作：不做读-改-写，并发安全。"""
     _migrate_legacy_history(user_id)
     return get_storage().conversations.append(
         user_id, role, content, keep=CONVERSATION_KEEP
@@ -62,7 +60,7 @@ def add_conversation_entry(user_id: str, role: str, content: str):
 
 
 def get_conversation_history(user_id: str = "default", limit: int = 20) -> list[dict]:
-    """Most recent `limit` messages, oldest first."""
+    """最近 `limit` 条消息，从旧到新。"""
     return get_storage().conversations.list_recent(user_id, limit=limit)
 
 
@@ -77,18 +75,17 @@ ALLOWED_METRIC_KEYS = (
 
 
 def update_basic_metrics(user_id: str, metrics: dict):
-    """Apply only the provided fields.
+    """只更新传入的字段。
 
-    Sending the whole profile back (the previous behaviour) turns a partial
-    update into a full overwrite: two concurrent tab edits would each write
-    their own stale copy and one would win entirely.
+    把整个档案回传（以前的行为）会把局部更新变成整体覆盖：两个标签页并发编辑
+    各写一份过期副本，最终只有一个能完整获胜。
     """
     patch = {k: metrics[k] for k in ALLOWED_METRIC_KEYS if k in metrics}
     if not patch:
         return get_profile(user_id)
 
-    # Derive BMI when only weight/height is supplied — API callers (MCP, scripts)
-    # don't compute it, and a stale BMI leaks into every generated report.
+    # 只传体重/身高时推导 BMI——API 调用方（MCP、脚本）
+    # 不会自己算，过期 BMI 会泄漏进每份生成的报告。
     if "bmi" not in patch and ("weight" in patch or "height" in patch):
         height = patch.get("height") or get_profile(user_id).get("height")
         weight = patch.get("weight") or get_profile(user_id).get("weight")

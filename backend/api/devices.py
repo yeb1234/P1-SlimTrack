@@ -1,20 +1,19 @@
-"""Device ingestion API — reserved integration surface for scales and bands.
+"""设备接入 API——为体重秤和手环预留的集成面。
 
-Design decisions
-----------------
-- Tenant identity still comes from the Bearer JWT. A device payload may carry
-  `device_id`, but never `user_id`; a spoofed `user_id` is ignored.
-- Readings are written through the existing event log / sleep table. That keeps
-  the dashboard, backup and report paths working without a second data model.
-- `external_id` is the idempotency key. Hardware retries are common; a duplicate
-  upload returns the original reading instead of adding another event.
-- The endpoints are deliberately boring JSON. A phone gateway, a vendor cloud,
-  or a Wi-Fi scale can all call the same contract.
+设计决定
+--------
+- 租户身份仍然来自 Bearer JWT。设备 payload 可以带 `device_id`，但绝不能
+  带 `user_id`；伪造的 `user_id` 会被忽略。
+- 读数写入现有事件日志/睡眠表。这样仪表盘、备份和报告路径都能继续工作，
+  不需要第二套数据模型。
+- `external_id` 是幂等键。硬件重试很常见；重复上传返回原始读数，不再
+  新增一条事件。
+- 端点刻意用朴素的 JSON。手机网关、厂商云或 Wi-Fi 体重秤都能调用同一份
+  契约。
 
-Direct hardware authentication is a future step: a user JWT expires after 24h,
-so a real device should exchange a short-lived pairing code for a long-lived,
-device-scoped token. The data contract below stays the same; only the
-`Authorization` dependency changes.
+硬件直连鉴权是下一步：用户 JWT 24 小时就过期，真实设备应先用短期配对码
+换一个长期、设备范围的 token。下面的数据契约不变，只换
+`Authorization` 依赖。
 """
 
 from __future__ import annotations
@@ -35,8 +34,8 @@ router = APIRouter(prefix="/api/v2/devices", tags=["v2 · devices"])
 
 BUSINESS_TZ = timezone(timedelta(hours=8))
 
-# Fields a scale may report. They are stored with the weight event, so the
-# latest reading is available without a second schema/table.
+# 体重秤可能上报的字段。它们随体重事件一起存，
+# 最新读数不用第二张表/schema 就能拿到。
 SCALE_BODY_FIELDS = (
     "body_fat_percent",
     "muscle_mass_kg",
@@ -68,7 +67,7 @@ def _iso(value: datetime) -> str:
 
 
 def _clock(value: Optional[str]) -> Optional[str]:
-    """Normalize `HH:MM` or a full ISO timestamp to the clock text the UI uses."""
+    """把 `HH:MM` 或完整 ISO 时间戳归一化成 UI 使用的时钟文本。"""
     if not value:
         return ""
     text = str(value).strip()
@@ -88,7 +87,7 @@ def _clock(value: Optional[str]) -> Optional[str]:
 
 
 def _date_from_text(value: Optional[str]) -> Optional[str]:
-    """Take a calendar date from a full timestamp, or validate a bare date."""
+    """从完整时间戳取日历日期，或校验一个裸日期。"""
     if not value:
         return None
     text = str(value).strip()
@@ -107,10 +106,10 @@ def _date_from_text(value: Optional[str]) -> Optional[str]:
 def _sleep_window(
     bed_time: Optional[str], wake_time: Optional[str]
 ) -> tuple[Optional[str], Optional[str], Optional[float]]:
-    """Return (bed clock, wake clock, hours) when both timestamps are usable.
+    """两个时间戳都可用时返回 (入睡时刻, 醒来时刻, 小时数)。
 
-    Handles both `23:10` and `2026-11-15T23:10:00+08:00`. For bare clock
-    strings, a wake time earlier than bed time is treated as the next day.
+    同时处理 `23:10` 和 `2026-11-15T23:10:00+08:00`。裸时钟字符串里，
+    醒来时间早于入睡时间就按第二天算。
     """
     bed_clock = _clock(bed_time) if bed_time else ""
     wake_clock = _clock(wake_time) if wake_time else ""
@@ -156,13 +155,13 @@ def _quality(value: Optional[str], hours: Optional[float]) -> str:
     return "poor"
 
 
-# ── Request models ───────────────────────────────────────────────────────────
+# ── 请求模型 ───────────────────────────────────────────────────────────
 
 class DeviceReadingIn(BaseModel):
-    """Fields shared by every device upload."""
+    """所有设备上传共用的字段。"""
 
-    # Accept unknown vendor fields but never read them as identity/data. New
-    # fields can be added to a payload without breaking old firmware.
+    # 接受未知的厂商字段，但绝不把它们当作身份/数据读取。新字段
+    # 可以加进 payload，不会弄坏旧固件。
     model_config = ConfigDict(extra="ignore")
 
     device_id: str = Field(
@@ -220,8 +219,8 @@ class BandSleepIn(DeviceReadingIn):
         if self.sleep_hours is None:
             if not (self.bed_time and self.wake_time):
                 raise ValueError("sleep_hours 必填；或同时提供 bed_time 与 wake_time 由服务端计算")
-            # The exact derivation happens in the route so it can reject malformed
-            # clock strings with a clear HTTP error.
+            # 具体推导放在路由里做，这样能对非法
+            # 时间字符串返回清晰的 HTTP 错误。
         return self
 
 
@@ -249,7 +248,7 @@ class BandVitalsIn(DeviceReadingIn):
         return self
 
 
-# ── Event helpers ────────────────────────────────────────────────────────────
+# ── 事件辅助函数 ────────────────────────────────────────────────────────
 
 def _find_device_event(
     user_id: str, device_id: str, external_id: Optional[str], event_type: str
@@ -355,11 +354,11 @@ def _append_one(user_id: str, event: dict) -> dict:
         )
 
 
-# ── Scale endpoints ──────────────────────────────────────────────────────────
+# ── 体重秤端点 ──────────────────────────────────────────────────────────
 
 @router.post("/scale")
 def ingest_scale(body: ScaleReadingIn, user_id: str = Depends(current_user_id)):
-    """Upload one weight + optional body-composition reading."""
+    """上传一次体重 + 可选体成分读数。"""
     measured_at = _localize(body.measured_at)
     timestamp = _iso(measured_at)
     day = measured_at.date().isoformat()
@@ -421,11 +420,11 @@ def scale_history(
     }
 
 
-# ── Band sleep endpoints ─────────────────────────────────────────────────────
+# ── 手环睡眠端点 ────────────────────────────────────────────────────────
 
 @router.post("/band/sleep")
 def ingest_band_sleep(body: BandSleepIn, user_id: str = Depends(current_user_id)):
-    """Upload one sleep session. `external_id` prevents wake-up retry duplicates."""
+    """上传一次睡眠会话。`external_id` 防止唤醒重试造成重复。"""
     measured_at = _localize(body.measured_at)
     timestamp = _iso(measured_at)
 
@@ -483,8 +482,8 @@ def ingest_band_sleep(body: BandSleepIn, user_id: str = Depends(current_user_id)
     }
     stored = _append_one(user_id, event)
 
-    # Reuse the same table the manual sleep entry uses, so dashboard/report
-    # consumers need no special device branch.
+    # 复用人工睡眠录入用的同一张表，仪表盘/报告
+    # 消费方不需要特判设备来源。
     get_storage().sleep.append(user_id, {
         "date": sleep_day,
         "sleep_hours": payload["sleep_hours"],
@@ -526,11 +525,11 @@ def band_sleep_history(
     }
 
 
-# ── Band vitals endpoints ────────────────────────────────────────────────────
+# ── 手环生命体征端点 ────────────────────────────────────────────────────
 
 @router.post("/band/vitals")
 def ingest_band_vitals(body: BandVitalsIn, user_id: str = Depends(current_user_id)):
-    """Upload a vitals snapshot (HR / HRV / SpO2 / steps / stress / temperature)."""
+    """上传一次生命体征快照（心率 / HRV / 血氧 / 步数 / 压力 / 体温）。"""
     measured_at = _localize(body.measured_at)
     timestamp = _iso(measured_at)
     day = measured_at.date().isoformat()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Bump the single product version in ``backend/version.py``.
+"""提升 ``backend/version.py`` 里的单一产品版本号。
 
     python scripts/bump_version.py patch
     python scripts/bump_version.py minor
@@ -7,9 +7,8 @@
     python scripts/bump_version.py --set 1.4.0-rc.1
     python scripts/bump_version.py minor --dry-run
 
-After bumping, add the matching entry to ``CHANGELOG.md`` and follow
-``docs/VERSIONING.md``. This script intentionally does not edit changelogs or
-tags: those are release decisions, not mechanical substitutions.
+升完之后，在 ``CHANGELOG.md`` 里补对应条目，并遵循 ``docs/engineering/VERSIONING.md``。
+这个脚本刻意不改 changelog 或打 tag：那些是发布决策，不是机械替换。
 """
 
 from __future__ import annotations
@@ -69,7 +68,7 @@ def main() -> int:
     text = VERSION_FILE.read_text(encoding="utf-8")
     current = read_version(text)
     if args.explicit:
-        parse(args.explicit)  # validate
+        parse(args.explicit)  # 校验
         target = args.explicit
     else:
         target = bump(current, args.part)

@@ -1,9 +1,8 @@
-"""v2 API — multi-tenant, authenticated, tenant-isolated endpoints.
+"""v2 API：多租户、鉴权、租户隔离的端点。
 
-This is the interview-focused surface. Key property: the authenticated
-user_id comes ONLY from the JWT (via `current_user_id` dependency). Even if a
-client sends a different user_id in the body or query string, it is ignored.
-That single decision is what prevents cross-tenant data access.
+这是面试重点展示面。关键属性：已认证的 user_id 只来自 JWT（通过
+`current_user_id` 依赖）。即使客户端在 body 或查询串里传了别的 user_id，
+也会被忽略。就是这一个决定挡住了跨租户数据访问。
 """
 
 from datetime import datetime
@@ -44,7 +43,7 @@ from ..db.storage import get_storage
 router = APIRouter(prefix="/api/v2", tags=["v2 · multi-tenant"])
 
 
-# ---------- Request / response models ----------
+# ---------- 请求 / 响应模型 ----------
 
 class RegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=32)
@@ -64,10 +63,10 @@ class TokenOut(BaseModel):
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=CHAT_MESSAGE_MAX_CHARS)
-    # Today's diet/water snapshot from the client. Injected into the prompt for
-    # this turn only; never stored in history (see agent.chat).
+    # 客户端传来的今日饮食/饮水快照。只注入本轮提示词，
+    # 绝不写入历史（见 agent.chat）。
     user_context: Optional[str] = None
-    # Deliberately NO user_id field. Identity is derived from the token.
+    # 刻意不设 user_id 字段。身份只从 token 推导。
 
 
 class ChatOut(BaseModel):
@@ -93,7 +92,7 @@ class EventIn(BaseModel):
     payload: dict = Field(default_factory=dict)
     event_time: Optional[str] = None
     source: str = "frontend"
-    # user_id deliberately not accepted — tenant is derived from token.
+    # 刻意不接受 user_id —— 租户只从 token 推导。
 
 
 class NutritionLogIn(BaseModel):
@@ -114,10 +113,10 @@ class SleepLogIn(BaseModel):
 
 
 class RestoreIn(BaseModel):
-    """Browser-backup payload. Tenant identity still comes from the JWT.
+    """浏览器备份 payload。租户身份仍然来自 JWT。
 
-    Only the history series are accepted here; the profile is saved through the
-    regular /profile path so field validation stays in one place.
+    这里只接收历史序列；档案字段走常规 /profile 路径保存，字段校验只留
+    一处。
     """
 
     weightLog: list[dict] = Field(default_factory=list)
@@ -126,12 +125,12 @@ class RestoreIn(BaseModel):
     sleepLog: dict[str, dict] = Field(default_factory=dict)
 
 
-# ---------- Agent registry (shared, bounded TTL+LRU) ----------
+# ---------- Agent 注册表（共享，有界 TTL + LRU） ----------
 
 from ..agent.cache import get_agent as _agent_for, refresh as _refresh_agent, drop as _drop_agent
 
 
-# ---------- Auth endpoints ----------
+# ---------- 鉴权端点 ----------
 
 @router.post("/auth/register", response_model=TokenOut)
 def register(body: RegisterIn):
@@ -139,7 +138,7 @@ def register(body: RegisterIn):
         user_id, token = auth.create_user(body.username, body.password)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    # New tenant starts from a blank profile — never the demo skeleton.
+    # 新租户从空白档案开始，绝不用 demo 骨架。
     save_profile(user_id, blank_profile())
     audit("register", user_id, username=body.username)
     get_storage().users.record_audit(user_id, "register", {"username": body.username})
@@ -155,8 +154,8 @@ def login(body: LoginIn):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     user_id = auth.verify_token(token)
 
-    # A soft-deleted account keeps its rows (recoverable) but must not be able
-    # to log back in — authenticate() only checks the password hash.
+    # 软删除账号保留数据行（可恢复），但不能
+    # 重新登录——authenticate() 只校验密码哈希。
     record = get_storage().users.get_record(user_id)
     tenant_status = (record or {}).get("status", "active")
     if tenant_status != "active":
@@ -166,8 +165,8 @@ def login(body: LoginIn):
             detail=f"账号状态为 {tenant_status}，无法登录",
         )
 
-    # Login does not go through current_user_id, so record activity here —
-    # otherwise a user who only ever re-authenticates shows last_seen_at=None.
+    # 登录不走 current_user_id，所以在这里记录活跃时间——
+    # 否则只做重新登录的用户 last_seen_at 会一直是 None。
     _touch_seen(user_id)
     audit("login_success", user_id, username=body.username)
     return TokenOut(access_token=token, user_id=user_id)
@@ -175,12 +174,11 @@ def login(body: LoginIn):
 
 @router.post("/auth/demo", response_model=TokenOut)
 def demo_login():
-    """Issue a short-lived, demo-scoped token for the public walkthrough.
+    """为公开演示签发短期、demo 范围的 token。
 
-    This is not a login bypass: the token can only address the configured demo
-    tenant, carries ``scope=demo`` (v2 account routes reject it), and is still
-    rate-limited like every other /auth endpoint. Production can disable it with
-    ``DEMO_LOGIN_ENABLED=false`` and require a real account.
+    这不是登录绕过：token 只能访问配置好的 demo 租户，带 ``scope=demo``
+    （v2 账号路由会拒绝），并且和其他 /auth 端点一样受限流。生产可用
+    ``DEMO_LOGIN_ENABLED=false`` 关掉，强制真实账号。
     """
     if not DEMO_LOGIN_ENABLED:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="演示登录未启用")
@@ -191,7 +189,7 @@ def demo_login():
 
 @router.post("/auth/logout")
 def logout(authorization: Optional[str] = Header(default=None)):
-    """Stateless JWT + denylist: the token is rejected until its exp passes."""
+    """无状态 JWT + 黑名单：token 在 exp 之前都会被拒绝。"""
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer token")
     token = authorization.split(" ", 1)[1].strip()
@@ -214,7 +212,7 @@ def me(user_id: str = Depends(current_user_id)):
     )}
 
 
-# ---------- Tenant-isolated business endpoints ----------
+# ---------- 租户隔离的业务端点 ----------
 
 @router.post("/chat", response_model=ChatOut)
 def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
@@ -239,14 +237,13 @@ def chat(body: ChatIn, user_id: str = Depends(current_user_id)):
 
 @router.delete("/me")
 def delete_account(user_id: str = Depends(current_user_id)):
-    """Soft-delete the caller's account.
+    """软删除调用方账号。
 
-    Two-stage on purpose. This call flips the tenant to `deleted`, which blocks
-    login and invalidates issued tokens immediately, but leaves every row in
-    place — a mistaken deletion is recoverable by an operator, and the audit
-    trail still points at real data. The irreversible part is POST /me/purge.
+    刻意分两阶段。这一步把租户标成 `deleted`，立即阻止登录并让已签发 token
+    失效，但所有数据行都保留——误删可由运维恢复，审计记录也仍指向真实数据。
+    不可逆的部分是 POST /me/purge。
 
-    user_id comes from the token, so this can only ever affect the caller.
+    user_id 来自 token，所以只会影响调用方自己。
     """
     from backend.core import cache as cache_mod
     from backend.db.storage import get_storage
@@ -263,8 +260,8 @@ def delete_account(user_id: str = Depends(current_user_id)):
     storage.users.record_audit(user_id, "account_deleted", {"events": event_count})
 
     cache_mod.invalidate_user(user_id)
-    # Remember the deletion so already-issued tokens stop working immediately
-    # rather than at expiry.
+    # 记住这次删除，让已签发的 token 立即失效，
+    # 而不是等到过期。
     cache_mod.set(f"tenant:exists:{user_id}", False, ttl=3600)
     _drop_agent(user_id)
     return {
@@ -278,11 +275,10 @@ def delete_account(user_id: str = Depends(current_user_id)):
 
 @router.post("/me/purge")
 def purge_account(user_id: str = Depends(_token_only)):
-    """Irreversibly erase the caller's data. Only valid after a soft delete.
+    """不可逆地清除调用方数据。只有软删除之后才允许。
 
-    Requiring the soft delete first is a guard against an accidental call:
-    by the time this runs, the account is already unusable, so the only thing
-    lost is the ability to recover.
+    要求先软删除，是防误触：走到这一步时账号已经不可用，再丢的只是恢复
+    能力。
     """
     from backend.core import cache as cache_mod
     from backend.db.storage import get_storage
@@ -354,7 +350,7 @@ def create_event_me(body: EventIn, user_id: str = Depends(current_user_id)):
         "event_time": body.event_time,
         "source": body.source,
     }
-    event["user_id"] = user_id  # force tenant ownership; ignore any client-supplied id
+    event["user_id"] = user_id  # 强制租户归属；忽略客户端传来的 id
     return {"success": True, "event": append_event(user_id, event)}
 
 
@@ -373,7 +369,7 @@ def list_events_me(user_id: str = Depends(current_user_id)):
     return {"user_id": user_id, "events": read_events(user_id)}
 
 
-# ---------- Data reset / browser-backup restore ----------
+# ---------- 数据重置 / 浏览器备份恢复 ----------
 
 def _clean_day(value) -> Optional[str]:
     try:
@@ -384,11 +380,10 @@ def _clean_day(value) -> Optional[str]:
 
 @router.post("/me/reset")
 def reset_me(user_id: str = Depends(current_user_id)):
-    """Clear this tenant's health data while keeping the login credential.
+    """清空当前租户的健康数据，但保留登录凭证。
 
-    The browser asks for two confirmations before calling this. Deleting the
-    profile row is deliberate: reloading `/snapshot` must not restore the old
-    data and silently undo the reset.
+    浏览器调用前会让用户确认两次。刻意删掉档案行：重载 `/snapshot` 时不能
+    把旧数据又恢复回来，悄悄撤销这次重置。
     """
     storage = get_storage()
     storage.profiles.merge(user_id, blank_profile())
@@ -402,18 +397,18 @@ def reset_me(user_id: str = Depends(current_user_id)):
 
 @router.post("/me/restore")
 def restore_me(body: RestoreIn, user_id: str = Depends(current_user_id)):
-    """Replace this tenant's history series with a validated browser backup.
+    """用校验过的浏览器备份替换当前租户的历史序列。
 
-    Profile fields are restored by the normal /profile call; this endpoint only
-    owns weight/diet/water/sleep, which are otherwise easy to leave local-only.
+    档案字段由常规 /profile 调用恢复；这个端点只负责体重/饮食/饮水/睡眠，
+    否则这些数据很容易只留在本地。
     """
     if len(body.weightLog) > 1000 or len(body.dietLog) > 400 or len(body.sleepLog) > 400:
         raise HTTPException(status_code=413, detail="备份数据量超出限制")
 
     storage = get_storage()
 
-    # Weight history is event-sourced; replace the weight events so reloads
-    # cannot merge the old and imported series.
+    # 体重历史是事件溯源；替换体重事件，避免重载后
+    # 新旧序列被合并。
     weights: dict[str, float] = {}
     for row in body.weightLog:
         day = _clean_day(row.get("date"))
@@ -511,7 +506,7 @@ def restore_me(body: RestoreIn, user_id: str = Depends(current_user_id)):
     }
 
 
-# ---------- AI report jobs (tenant-isolated, bounded concurrency) ----------
+# ---------- AI 报告任务（租户隔离，有界并发） ----------
 
 class ReportIn(BaseModel):
     detailed: bool = False
@@ -534,11 +529,10 @@ def _report_error(exc) -> HTTPException:
 
 @router.post("/ai-health-report")
 def create_report_me(body: ReportIn, user_id: str = Depends(current_user_id)):
-    """Start (or join) a report for the authenticated tenant.
+    """为已认证租户启动（或加入）一份报告。
 
-    A completed report returns 200. If the global worker pool is busy, returns
-    202 with `report_id`; poll GET /ai-health-report/{report_id}. The tenant id
-    is never read from the body.
+    报告完成返回 200。全局 worker 池忙时返回 202 和 `report_id`，再轮询
+    GET /ai-health-report/{report_id}。租户 id 绝不从 body 读取。
     """
     from ..agent.report import ReportError, generate_report
 
@@ -561,7 +555,7 @@ def create_report_me(body: ReportIn, user_id: str = Depends(current_user_id)):
 
 @router.get("/ai-health-report/stats")
 def report_stats_me(user_id: str = Depends(current_user_id)):
-    """Global concurrency/cache counters for this process (interview observability)."""
+    """当前进程的全局并发/缓存计数（面试可观测性）。"""
     from ..agent.report import coordinator
 
     return {"user_id": user_id, "concurrency": coordinator.stats()}
@@ -577,7 +571,7 @@ def get_report_me(report_id: str, user_id: str = Depends(current_user_id)):
     return job
 
 
-# ---------- Observability (interview demo: show the cache is actually working) ----------
+# ---------- 可观测性（面试演示：证明缓存真的在工作） ----------
 
 @router.get("/cache/stats")
 def cache_stats(user_id: str = Depends(current_user_id)):
@@ -591,7 +585,7 @@ def cache_stats(user_id: str = Depends(current_user_id)):
 
 @router.post("/cache/warmup")
 def cache_warmup(user_id: str = Depends(current_user_id)):
-    """Preload this tenant's hot keys — first request after a deploy is fast."""
+    """预热当前租户的热点 key——部署后的第一个请求更快。"""
     before = cache_mod.stats()
     get_profile(user_id)
     build_user_snapshot(user_id)

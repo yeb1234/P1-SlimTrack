@@ -1,4 +1,4 @@
-"""FastMCP instance shared by every tool module."""
+"""所有工具模块共享的 FastMCP 实例。"""
 
 import logging
 

@@ -1,7 +1,7 @@
-"""Best-effort cache bootstrap.
+"""尽力而为的缓存初始化。
 
-Rule: a cache outage must never take the API down. If Redis is unreachable we
-log it, keep L1-only mode, and fall back to the in-process rate limiter.
+规则：缓存故障绝不能拖垮 API。Redis 连不上就记日志，保持仅 L1 模式，并回退
+到进程内限流器。
 """
 
 import logging
@@ -22,7 +22,7 @@ STATE = {
 
 
 def snapshot() -> dict:
-    """JSON-safe view of cache wiring (never expose client objects)."""
+    """缓存接线的 JSON 安全视图（绝不暴露客户端对象）。"""
     return {
         "enabled": STATE["enabled"],
         "l2": STATE["l2"],

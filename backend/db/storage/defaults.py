@@ -1,15 +1,12 @@
-"""Canonical default profile, shared by all storage backends.
+"""规范默认档案，供所有存储后端共享。
 
-Two distinct defaults live here on purpose:
+这里刻意保留两种不同默认值：
 
-* ``DEFAULT_PROFILE`` — the schema skeleton / merge fallback used by both storage
-  backends and the scenario builder. Missing keys on an existing row are filled
-  from it; it also keeps the legacy baseline values that existing fallbacks and
-  tests rely on.
-* ``blank_profile()`` — what a **newly registered** tenant actually starts from.
-  Same key set, but every personal field is blank/zero, preference lists and
-  history are empty. Registration must never copy the demo skeleton (that was
-  the bug where every new account became the demo person).
+* ``DEFAULT_PROFILE``——schema 骨架 / 合并兜底，两个存储后端和场景构建器
+  都用它。已有行缺失的 key 由它补齐；它还保留现有兜底和测试依赖的旧基线值。
+* ``blank_profile()``——**新注册**租户真正的起点。key 集合相同，但所有
+  个人字段为空/零，偏好列表和历史为空。注册绝不能复制 demo 骨架（那正是
+  以前每个新账号都变成 demo 用户的 bug）。
 """
 
 DEFAULT_PROFILE = {
@@ -19,7 +16,7 @@ DEFAULT_PROFILE = {
     "weight": 78.6,
     "goal_weight": 72.0,
     "age": 34,
-    # Used for outdoor-training suitability; empty means "not set, assume default"
+    # 用于户外训练适宜度；空表示“未设置，按默认处理”
     "city": "",
     "activity_level": "中等活动",
     "tdee": "2,650",
@@ -44,13 +41,12 @@ DEFAULT_PROFILE = {
 
 
 def blank_profile() -> dict:
-    """Fresh empty profile for a newly registered tenant.
+    """新注册租户的全新空档案。
 
-    Same key set as :data:`DEFAULT_PROFILE`. Personal fields are blank/zero,
-    preference lists are empty, conversation history is empty; only
-    ``max_history`` keeps its default. Values chosen to survive every consumer
-    that parses body metrics: numeric fields are ``0`` (falsy, skipped by the
-    BMI/ratio guards), free-text fields are ``""``, lists are ``[]``.
+    key 集合和 :data:`DEFAULT_PROFILE` 相同。个人字段为空/零，偏好列表为空，
+    对话历史为空；只有 ``max_history`` 保留默认值。取值刻意兼容所有解析身体
+    指标的消费方：数值字段为 ``0``（falsy，会被 BMI/比例守卫跳过），自由文本
+    为 ``""``，列表为 ``[]``。
     """
     return {
         "name": "",

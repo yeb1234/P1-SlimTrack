@@ -1,25 +1,21 @@
-"""Tenant-safe, bounded AI report generation.
+"""租户安全、有并发上限的 AI 报告生成。
 
-Why this module exists
-----------------------
-A report is not a normal request: one LLM call can take tens of seconds and
-cost real money. A burst of concurrent "生成报告" clicks therefore creates
-four separate failure modes:
+为什么需要这个模块
+------------------
+报告不是普通请求：一次 LLM 调用可能几十秒，还花真钱。用户同时狂点
+“生成报告”会带来四类故障：
 
-1. **Cache breakdown** — every tab misses the same key and calls the provider.
-2. **Duplicate work** — the same tenant double-clicks, paying twice.
-3. **Head-of-line blocking** — one tenant queues 20 requests, every other
-   tenant waits behind them.
-4. **Tenant bleed** — the report is generated against the wrong user_id, or
-   one agent's mutable chat history is shared by two concurrent calls.
+1. **缓存击穿**：每个标签页都没命中同一个 key，一起打供应商。
+2. **重复劳动**：同一租户双击，付两次钱。
+3. **队头阻塞**：一个租户排了 20 个请求，其他租户全在后面等。
+4. **租户串数据**：报告用了错误的 user_id 生成，或两个并发调用共享了
+   同一个 Agent 的可变聊天历史。
 
-The coordinator below is intentionally boring: one process-local executor with
-a hard worker ceiling, a bounded admission queue, a per-tenant active slot, a
-per-request singleflight future, and a shared cache keyed by tenant + data
-signature. It is correct for the current single-replica deployment. With
-multiple replicas the cache is already shared through Redis, but the
-singleflight/bounded queue would be per replica; use a Redis lock or a
-dedicated report worker before scaling out.
+下面的协调器刻意做得很“无聊”：单进程执行器 + 硬性 worker 上限 + 有界
+准入队列 + 每租户一个活跃槽 + 每请求 singleflight future + 按租户和
+数据签名索引的共享缓存。对当前单副本部署是正确的。多副本时缓存已经通过
+Redis 共享，但 singleflight/有界队列会变成每副本各一份；扩副本之前应改用
+Redis 锁或独立的报告 worker。
 """
 
 from __future__ import annotations
@@ -61,7 +57,7 @@ MAX_CONTEXT_CHARS = 12000
 MAX_BASE_REPORT_CHARS = 12000
 
 
-# ── Errors surfaced by the API layer ───────────────────────────────────────
+# ── 由 API 层向客户端返回的错误 ───────────────────────────────────────
 class ReportError(Exception):
     status_code = 500
     code = "report_error"
@@ -143,7 +139,7 @@ def _is_timeout(exc: Exception) -> bool:
 
 
 def _retry_after_seconds(exc: Exception) -> Optional[float]:
-    """Use the provider's Retry-After when present, otherwise None."""
+    """供应商给了 Retry-After 就用它，否则返回 None。"""
     response = getattr(exc, "response", None)
     headers = getattr(response, "headers", None)
     if not headers:
@@ -155,11 +151,10 @@ def _retry_after_seconds(exc: Exception) -> Optional[float]:
         return None
 
 
-# A single upstream TPM window is shared by all report workers. Without a
-# shared cooldown, two workers can each receive 429 and sleep/retry in
-# parallel, which is the "limit/throttle pile-up" this module is meant to
-# prevent. This timestamp is process-local; a multi-replica deployment should
-# move it into Redis.
+# 所有报告 worker 共用同一个上游 TPM 窗口。没有共享冷却时，两个 worker
+# 可能各自收到 429 后并行 sleep/retry，正是本模块要避免的
+# “限流叠加”。这个时间戳是进程内的；多副本部署时应
+# 挪到 Redis。
 _provider_lock = threading.Lock()
 _provider_cooldown_until = 0.0
 
@@ -182,7 +177,7 @@ def _set_provider_cooldown(seconds: float) -> None:
         )
 
 
-# ── Job state ───────────────────────────────────────────────────────────────
+# ── 任务状态 ───────────────────────────────────────────────────────────────
 @dataclass
 class _Job:
     report_id: str
@@ -231,11 +226,10 @@ def data_signature(
     base_report: Optional[str],
     server_context: str,
 ) -> str:
-    """Stable hash of everything that changes the answer.
+    """对所有会改变答案的输入做稳定哈希。
 
-    The server context is included, so new weight/sleep/food data automatically
-    produces a new signature. A double-click with the same payload produces the
-    same signature and joins the in-flight job.
+    服务端上下文也参与计算，所以体重/睡眠/饮食数据一变就会自动产生新签名。
+    相同 payload 的双击会得到同一个签名，并入正在执行的任务。
     """
     payload = {
         "user_id": user_id,
@@ -250,7 +244,7 @@ def data_signature(
 
 
 class ReportCoordinator:
-    """Bounded worker pool + per-tenant singleflight + shared result cache."""
+    """有界 worker 池 + 每租户 singleflight + 共享结果缓存。"""
 
     def __init__(
         self,
@@ -268,9 +262,9 @@ class ReportCoordinator:
             max_workers=self.max_workers,
             thread_name_prefix="report",
         )
-        # Admission counts running + waiting jobs. Without it the executor's
-        # internal queue is unbounded and a burst would just accumulate
-        # provider-bound work until the process runs out of memory.
+        # 准入计数包含 running + waiting。没有它，执行器的内部队列
+        # 就是无界的，突发流量只会不断堆积待调用供应商的任务，
+        # 直到进程内存耗尽。
         self._admission = threading.BoundedSemaphore(self.max_workers + self.queue_max)
         self._lock = threading.Lock()
         self._jobs: dict[str, _Job] = {}
@@ -286,7 +280,7 @@ class ReportCoordinator:
             "busy": 0,
         }
 
-    # ── public API ─────────────────────────────────────────────────────────
+    # ── 公开 API ─────────────────────────────────────────────────────────
     def submit(
         self,
         user_id: str,
@@ -294,11 +288,10 @@ class ReportCoordinator:
         loader: Callable[[], str],
         wait_seconds: float = REPORT_SYNC_WAIT_SECONDS,
     ) -> dict:
-        """Run one report, or join an identical in-flight report.
+        """执行一份报告，或加入一份完全相同的进行中报告。
 
-        Returns a completed result when the job finishes inside
-        ``wait_seconds``; otherwise returns a 202-style queued payload with a
-        report_id the client can poll.
+        任务在 ``wait_seconds`` 内完成就返回完整结果；否则返回 202 风格的
+        排队 payload，里面带 report_id 供客户端轮询。
         """
         key = _cache_key(user_id, signature)
         cached = cache.get(key)
@@ -350,7 +343,7 @@ class ReportCoordinator:
             if job is None:
                 return None
             if user_id is not None and job.user_id != user_id:
-                # Do not reveal existence of another tenant's job.
+                # 不暴露其他租户任务的存在。
                 return None
             position = self._position(job)
             if job.finished_at and time.time() - job.finished_at > self.job_ttl:
@@ -368,7 +361,7 @@ class ReportCoordinator:
         return self._wait(job, timeout)
 
     def _queue_snapshot(self) -> dict:
-        """Counts only — never tenant ids or report text. Call under _lock."""
+        """只返回计数，绝不带租户 id 或报告正文。调用时需持有 _lock。"""
         return {
             "queued": sum(1 for j in self._jobs.values() if j.status == "queued"),
             "running": sum(1 for j in self._jobs.values() if j.status == "running"),
@@ -394,7 +387,7 @@ class ReportCoordinator:
     def shutdown(self) -> None:
         self._executor.shutdown(wait=True)
 
-    # ── internals ─────────────────────────────────────────────────────────
+    # ── 内部实现 ─────────────────────────────────────────────────────────
     def _wait(self, job: _Job, timeout: float) -> dict:
         if timeout and timeout > 0 and job.future is not None:
             try:
@@ -402,8 +395,8 @@ class ReportCoordinator:
             except FutureTimeout:
                 pass
             except Exception:
-                # _run captures failures itself; this is only a belt-and-braces
-                # path for an executor-level error.
+                # _run 自己会捕获失败；这里只是执行器层错误的
+                # 双保险路径。
                 pass
 
         with self._lock:
@@ -443,9 +436,8 @@ class ReportCoordinator:
         return ahead + 1
 
     def _run(self, job: _Job, loader: Callable[[], str]) -> None:
-        # The executor runs outside the HTTP request context. Re-attach the
-        # originating request id so LLM / failure logs can be grepped together
-        # with the POST that queued the report.
+        # 执行器运行在 HTTP 请求上下文之外。把原始 request id 重新挂上，
+        # 这样 LLM / 失败日志能和发起报告的 POST 日志一起 grep。
         request_token = request_id_var.set(job.request_id or "-")
         job.status = "running"
         job.started_at = time.time()
@@ -454,10 +446,9 @@ class ReportCoordinator:
             "report job start user=%s report=%s queued_ms=%.1f",
             job.user_id, job.report_id, queued_ms,
         )
-        # The report is generated in a worker thread, so the HTTP request's
-        # trace context is not available here. This span is therefore the real
-        # root: it lives for the whole generation, including retries, and is
-        # exported even when the client has already given up and polled later.
+        # 报告在 worker 线程里生成，HTTP 请求的 trace 上下文
+        # 这里拿不到。所以这个 span 才是真正的根：它覆盖整次生成，
+        # 包括重试；即使客户端已经放弃、稍后才轮询，也会被导出。
         with tracing.trace(
             "report.generate",
             user_id=job.user_id,
@@ -505,8 +496,8 @@ class ReportCoordinator:
             except ReportQuotaExceeded as exc:
                 job.status = "failed"
                 job.error_code = "llm_quota_exceeded"
-                # Encode as "used/limit" so _wait can rebuild the exception without
-                # storing exception objects across threads.
+                # 编码成 "used/limit"，让 _wait 能重建异常，
+                # 而不必跨线程保存异常对象。
                 job.error = f"{exc.used}/{exc.limit}"
                 with self._lock:
                     self._stats["failed"] += 1
@@ -560,8 +551,8 @@ class ReportCoordinator:
             self._jobs.pop(rid, None)
 
 
-# One coordinator per API process. Tests can instantiate a separate one with
-# smaller bounds and a fake loader.
+# 每个 API 进程一个协调器。测试可以另建一个，
+# 用更小的上限和假的 loader。
 coordinator = ReportCoordinator()
 
 
@@ -573,11 +564,11 @@ def generate_report(
     base_report: Optional[str] = None,
     wait_seconds: float = REPORT_SYNC_WAIT_SECONDS,
 ) -> dict:
-    """Build the server-side context, then hand the work to the coordinator."""
+    """构建服务端上下文，然后把活交给协调器。"""
     agent = get_agent(user_id)
 
-    # Keep the client metrics write path, but do it before the signature so a
-    # changed weight produces a new report rather than a stale cache hit.
+    # 保留客户端指标写入路径，但要放在生成签名之前，
+    # 这样体重变化会产生新报告，而不是命中旧缓存。
     if metrics:
         try:
             agent.sync_metrics(metrics)
@@ -630,8 +621,8 @@ def generate_report(
                         "report rate limited user=%s attempt=%s/%s cooldown=%.1fs",
                         user_id, attempt, REPORT_MAX_ATTEMPTS, delay,
                     )
-                    # The next loop iteration waits on the shared cooldown;
-                    # sleeping here too would double the delay.
+                    # 下一轮循环会等共享冷却；
+                    # 这里再睡会双重延迟。
                     continue
                 if _is_timeout(exc):
                     raise ReportTimeout() from exc
@@ -642,7 +633,7 @@ def generate_report(
                 raise ReportGenerationFailed("AI service unavailable or empty response")
             return append_report_disclaimer(reply)
 
-        # The loop only exits here if every attempt was rate-limited.
+        # 只有所有尝试都被限流时，循环才会走到这里。
         raise ReportRateLimited()
 
     return coordinator.submit(user_id, signature, loader, wait_seconds=wait_seconds)

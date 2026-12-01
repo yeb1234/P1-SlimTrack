@@ -1,9 +1,8 @@
-"""Structured tool outputs.
+"""结构化的工具输出。
 
-Every model carries a `summary` field: the text an Agent can quote to the user,
-while the remaining fields are machine-readable so the model can compute
-instead of parsing prose. FastMCP turns these into `outputSchema` +
-`structuredContent`, which is what the current MCP spec expects.
+每个模型都带 `summary` 字段：Agent 可以直接引用给用户的文本；其余字段是
+机器可读的，模型可以拿来计算，而不是解析散文。FastMCP 会把它们转成
+`outputSchema` + `structuredContent`，符合当前 MCP 规范。
 """
 
 from typing import Optional

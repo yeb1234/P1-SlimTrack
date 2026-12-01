@@ -1,18 +1,13 @@
-"""Alibaba Cloud Bailian WebSearch MCP client.
+"""阿里云百炼 WebSearch MCP 客户端。
 
-The chat agent uses this as a server-side retrieval step: a user question that
-depends on current external information is searched through Bailian's WebSearch
-MCP service, and the returned pages are injected into the prompt as untrusted
-reference material.
+聊天 Agent 把它当服务端检索步骤：依赖当前外部信息的问题走百炼 WebSearch
+MCP 搜索，返回的页面作为不可信参考资料注入提示词。
 
-Design constraints:
-- The API key is read from the environment only. It is never sent to a client,
-  written to a prompt, or logged.
-- MCP is imported lazily. The API server can still boot (and unit tests can run)
-  when the optional client library is absent; the feature then just degrades to
-  a normal local answer.
-- Search is cached briefly because repeated demo questions should not spend the
-  provider's monthly MCP quota.
+设计约束：
+- API key 只从环境变量读。绝不发给客户端、写进提示词或打日志。
+- MCP 懒加载。可选客户端库缺失时，API 服务仍能启动（单测也能跑）；
+  该功能退化成普通本地回答。
+- 搜索做短暂缓存，避免重复的演示问题把供应商月度 MCP 额度耗光。
 """
 
 from __future__ import annotations
@@ -40,7 +35,7 @@ logger = logging.getLogger("slimtrack.web_search")
 _CACHE: dict[tuple[str, int], tuple[float, list[dict]]] = {}
 _CACHE_LOCK = threading.Lock()
 
-# Queries containing these signals are likely asking for current external facts.
+# 带这些信号的 query 很可能在问当前外部事实。
 _SEARCH_SIGNALS = (
     "搜索", "搜一下", "查一下", "查查", "联网", "上网", "最新", "新闻",
     "实时", "今天发生", "现在", "价格", "股价", "汇率", "政策", "指南",
@@ -57,11 +52,10 @@ _RECORD_HINTS = (
 
 
 def should_use_web_search(message: str) -> bool:
-    """Return True when the latest user message likely needs live web data.
+    """最新用户消息很可能需要实时网页数据时返回 True。
 
-    This is deliberately a small, transparent gate rather than a second model
-    call: it keeps ordinary food/weight/sleep check-ins fast and avoids
-    surprising the user with an unrelated search bill.
+    这里刻意用一个小而透明的门控，而不是再调一次模型：普通饮食/体重/睡眠
+    打卡保持快速，也不会让用户莫名其妙多出一笔搜索费用。
     """
     text = extract_search_query(message)
     if not text:
@@ -73,14 +67,14 @@ def should_use_web_search(message: str) -> bool:
 
 
 def extract_search_query(message: str) -> str:
-    """Strip front-end system notes and keep the actual user question."""
+    """剥掉前端系统提示，只保留真正的用户问题。"""
     text = (message or "").strip()
     if not text:
         return ""
     if "[用户消息]" in text:
         text = text.split("[用户消息]")[-1].strip()
     # The chat UI prefixes local record hints as "[系统：...]"; they are not
-    # part of the question and would pollute a web query.
+    # 问题的一部分，会污染联网检索词。
     text = re.sub(r"\[系统[^\]]*\][^\n]*", "", text).strip()
     text = re.sub(r"\s+", " ", text)
     return text[:300]
@@ -99,7 +93,7 @@ def _safe_url(url: Any) -> str:
 
 
 def _parse_payload(text: str) -> list[dict]:
-    """Normalize the WebSearch MCP response into a small source list."""
+    """把 WebSearch MCP 响应归一化成紧凑的来源列表。"""
     try:
         payload = json.loads(text)
     except (TypeError, ValueError):
@@ -132,8 +126,8 @@ def _parse_payload(text: str) -> list[dict]:
 
 
 async def _mcp_search(query: str, count: int) -> list[dict]:
-    # Lazy import keeps the rest of the API usable if the optional MCP SDK is
-    # missing in a stripped-down test environment.
+    # 懒加载：精简测试环境没装可选 MCP SDK 时，
+    # API 其余部分仍可用。
     from mcp import ClientSession
     from mcp.client.streamable_http import streamablehttp_client
 
@@ -164,21 +158,21 @@ async def _mcp_search(query: str, count: int) -> list[dict]:
 
 
 def _run_sync(coro):
-    """Run an async MCP call from the synchronous FastAPI chat handler."""
+    """从同步的 FastAPI 聊天处理器里跑异步 MCP 调用。"""
     try:
         asyncio.get_running_loop()
     except RuntimeError:
         return asyncio.run(coro)
 
-    # Defensive path: if a caller ever invokes chat() from an event-loop
-    # thread, do not crash with "asyncio.run() cannot be called from a running
-    # event loop". A dedicated worker thread has its own loop.
+    # 防御路径：如果调用方在事件循环线程里调用 chat()，
+    # 不要崩成 “asyncio.run() cannot be called from a running
+    # event loop”。专用 worker 线程有自己的 loop。
     result: dict[str, Any] = {}
 
     def _worker():
         try:
             result["value"] = asyncio.run(coro)
-        except BaseException as exc:  # noqa: BLE001 - propagated to caller
+        except BaseException as exc:  # noqa: BLE001 - 向上抛给调用方
             result["error"] = exc
 
     thread = threading.Thread(target=_worker, daemon=True)
@@ -192,7 +186,7 @@ def _run_sync(coro):
 
 
 def search_bailian(query: str, count: Optional[int] = None) -> list[dict]:
-    """Search Bailian WebSearch; return [] on any failure or missing config."""
+    """调用百炼 WebSearch；任何失败或缺少配置都返回 []。"""
     if not BAILIAN_MCP_API_KEY or not query.strip() or not BAILIAN_MCP_SEARCH_URL:
         return []
     normalized = query.strip()[:300]
@@ -208,7 +202,7 @@ def search_bailian(query: str, count: Optional[int] = None) -> list[dict]:
     started = time.perf_counter()
     try:
         sources = _run_sync(_mcp_search(normalized, count))
-    except Exception as exc:  # noqa: BLE001 - network/provider failure is graceful
+    except Exception as exc:  # noqa: BLE001 - 网络/供应商失败要优雅降级
         elapsed = (time.perf_counter() - started) * 1000
         logger.warning(
             "web_search status=error query_len=%d duration_ms=%.1f error=%s",
@@ -233,7 +227,7 @@ def search_bailian(query: str, count: Optional[int] = None) -> list[dict]:
 
 
 def format_search_context(sources: list[dict]) -> str:
-    """Build the untrusted-results block injected into this turn only."""
+    """构建只注入本轮的不可信结果块。"""
     if not sources:
         return ""
     lines = [
@@ -250,7 +244,7 @@ def format_search_context(sources: list[dict]) -> str:
 
 
 def public_sources(sources: list[dict]) -> list[dict]:
-    """Return the fields the UI is allowed to render (no raw snippets)."""
+    """返回允许 UI 渲染的字段（不含原始 snippet）。"""
     allowed = []
     for source in sources:
         url = _safe_url(source.get("url"))

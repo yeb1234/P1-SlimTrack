@@ -1,11 +1,11 @@
-"""Authentication & multi-tenant identity primitives — standard library only.
+"""鉴权与多租户身份原语——仅用标准库。
 
-Design goals (interview-friendly):
-- JWT signed with HS256 implemented via hmac + base64 (no third-party dep).
-- Passwords hashed with PBKDF2-HMAC-SHA256 + per-user random salt.
-- Identity store accessed via the storage abstraction (SQLite locally, PG in prod).
-- user_id is generated server-side, never trusted from client. Access tokens
-  carry user_id; downstream APIs derive identity from the token.
+设计目标（面试友好）：
+- JWT 用 HS256，基于 hmac + base64 实现（不引第三方依赖）。
+- 密码用 PBKDF2-HMAC-SHA256 + 每用户随机盐哈希。
+- 身份存储通过 storage 抽象访问（本地 SQLite，生产 PG）。
+- user_id 由服务端生成，绝不信任客户端。访问 token 携带 user_id；
+  下游 API 从 token 推导身份。
 """
 
 import base64
@@ -47,7 +47,7 @@ def issue_token(user_id: str, ttl: int = JWT_TTL_SECONDS, scope: Optional[str] =
 
 
 def token_remaining_seconds(token: str) -> int:
-    """Seconds until expiry — used as the revocation denylist TTL."""
+    """距离过期的秒数——用作吊销黑名单的 TTL。"""
     try:
         payload = json.loads(_b64url_decode(token.split(".")[1]))
         return max(0, int(payload.get("exp", 0) - time.time()))
@@ -56,7 +56,7 @@ def token_remaining_seconds(token: str) -> int:
 
 
 def verify_token_claims(token: str) -> Optional[dict]:
-    """Verify signature + expiry and return the full claim set."""
+    """校验签名 + 过期时间，返回完整 claim 集合。"""
     try:
         parts = token.split(".")
         if len(parts) != 3:
@@ -79,7 +79,7 @@ def verify_token(token: str) -> Optional[str]:
     return claims.get("sub") if claims else None
 
 
-# ---------- Password hashing ----------
+# ---------- 密码哈希 ----------
 
 def hash_password(password: str, salt: Optional[bytes] = None) -> tuple[str, str]:
     salt = salt or secrets.token_bytes(16)
@@ -95,10 +95,10 @@ def verify_password(password: str, salt_b64: str, hash_b64: str) -> bool:
         return False
 
 
-# ---------- Identity store (delegated) ----------
+# ---------- 身份存储（委托） ----------
 
 def create_user(username: str, password: str) -> tuple[str, str]:
-    """Return (user_id, token). Raises ValueError if username exists."""
+    """返回 (user_id, token)。用户名已存在时抛 ValueError。"""
     username = username.strip().lower()
     if not username or not password:
         raise ValueError("username and password are required")
@@ -119,7 +119,7 @@ def authenticate(username: str, password: str) -> Optional[str]:
     username = username.strip().lower()
     row = get_storage().users.get_credential(username)
     if not row:
-        # Constant-time-ish dummy check to reduce timing oracle.
+        # 常量时间近似 dummy 校验，减少时序侧信道。
         verify_password(password, _b64url_encode(b"0" * 16), _b64url_encode(b"0" * 32))
         return None
     user_id, salt_b64, hash_b64 = row

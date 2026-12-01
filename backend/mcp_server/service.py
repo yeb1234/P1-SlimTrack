@@ -22,15 +22,15 @@ from .schemas import (
 )
 
 _client = BackendClient(
-    # Host-side stdio MCP talks to the published API port (P1 demo = 12401);
-    # inside the app container compose pins this to the internal 8001.
+    # 宿主侧 stdio MCP 连接已发布的 API 端口（P1 demo = 12401）；
+    # 应用容器内部，compose 把它固定到内网 8001。
     os.getenv("SLIMTRACK_API_BASE", "http://127.0.0.1:12401")
 )
 _user_clients: dict[str, BackendClient] = {}
 
 
 def client(user_id: Optional[str] = None) -> BackendClient:
-    """Return the anonymous client or a tenant-scoped internal MCP client."""
+    """返回匿名客户端，或按租户隔离的内部 MCP 客户端。"""
     if not user_id:
         return _client
     if user_id not in _user_clients:
@@ -39,7 +39,7 @@ def client(user_id: Optional[str] = None) -> BackendClient:
 
 
 def num(value) -> Optional[float]:
-    """Parse numbers that may arrive as '2,650' or '1850 kcal'."""
+    """解析可能写成 '2,650' 或 '1850 kcal' 的数字。"""
     if value is None or value == "":
         return None
     if isinstance(value, (int, float)):
@@ -55,7 +55,7 @@ def hour_now() -> int:
     return datetime.now(BUSINESS_TZ).hour
 
 
-# ---------- building blocks ----------
+# ---------- 构建块 ----------
 
 def profile_brief(user_id: str) -> dict:
     return client(user_id).get(f"/profile/{user_id}").get("profile", {}) or {}
@@ -97,7 +97,7 @@ def weight_events(user_id: str, limit: int = 200) -> list[dict]:
 
 
 def events_of_type(user_id: str, event_type: str, days: int = 30) -> list[dict]:
-    """Domain events within the window (glucose / training / hrv / medication)."""
+    """窗口内的领域事件（血糖 / 训练 / HRV / 用药）。"""
     data = client(user_id).get(
         f"/api/v1/users/{user_id}/events",
         {"event_type": event_type, "limit": 500},
@@ -112,7 +112,7 @@ def events_of_type(user_id: str, event_type: str, days: int = 30) -> list[dict]:
 
 
 def _points_from_events(events: list[dict]) -> list[WeightPoint]:
-    """One point per day (last write wins); sorted ascending by date."""
+    """每天一个点（后写覆盖先写）；按日期升序。"""
     by_date: dict[str, float] = {}
     for ev in events:
         payload = ev.get("payload") or {}
@@ -126,7 +126,7 @@ def _points_from_events(events: list[dict]) -> list[WeightPoint]:
     return [WeightPoint(date=d, kg=by_date[d]) for d in sorted(by_date)]
 
 
-# ---------- business questions ----------
+# ---------- 业务问题 ----------
 
 def build_daily_context(user_id: str, date: str) -> DailyContext:
     profile = profile_brief(user_id)
@@ -214,7 +214,7 @@ def build_daily_context(user_id: str, date: str) -> DailyContext:
 
 def _alerts(nutrition: NutritionState, sleep: SleepState,
             weight: WeightState, profile: dict) -> list[str]:
-    """Rule-based flags — cheap, explainable, and independent of the LLM."""
+    """规则化的风险标记——便宜、可解释、不依赖 LLM。"""
     alerts: list[str] = []
     hour = hour_now()
 
@@ -274,7 +274,7 @@ def build_nutrition_history(user_id: str, days: int) -> NutritionHistory:
             date=d, kcal=state.kcal, protein_g=state.protein_g,
             carbs_g=state.carbs_g, fat_g=state.fat_g, water_ml=state.water_ml,
         ))
-    rows.reverse()                       # oldest -> newest
+    rows.reverse()                       # 从旧到新
     logged = [r for r in rows if r.kcal > 0]
     avg_kcal = round(sum(r.kcal for r in logged) / len(logged), 0) if logged else 0
     avg_protein = round(sum(r.protein_g for r in logged) / len(logged), 1) if logged else 0
@@ -340,7 +340,7 @@ def build_dietary_constraints(user_id: str) -> DietaryConstraints:
     )
 
 
-# ---------- modern signals: glucose / protein / training / recovery ----------
+# ---------- 现代信号：血糖 / 蛋白质 / 训练 / 恢复 ----------
 
 def build_glucose_context(user_id: str, days: int) -> "GlucoseContext":
     from .schemas import GlucoseContext
@@ -405,7 +405,7 @@ def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution"
     total = round(sum(by_meal.values()), 1)
     profile = profile_brief(user_id)
     weight = num(profile.get("weight"))
-    # 1.6 g/kg is the practical floor for recomp / aggressive deficit
+    # 1.6 g/kg 是减脂保肌 / 激进热量缺口下的实际下限
     target = round(weight * 1.6, 0) if weight else None
 
     largest = max(by_meal, key=by_meal.get) if by_meal else ""
@@ -428,7 +428,7 @@ def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution"
 
 
 def build_food_lookup(query: str) -> "FoodLookup":
-    """Reference numbers instead of a guess."""
+    """给参考数字，而不是猜。"""
     from backend.domain.food import lookup as food_lookup
 
     from .schemas import FoodLookup
@@ -473,7 +473,7 @@ def build_exercise_estimate(user_id: str, kind: str, minutes: int) -> "ExerciseE
 
 
 def project_goal(user_id: str, days: int = 30) -> "GoalProjection":
-    """Extrapolate the current rate to the goal date — or explain why it can't."""
+    """把当前速度外推到目标日期——或者说明为什么推不了。"""
     from .schemas import GoalProjection
 
     trend = build_weight_trend(user_id, days)
@@ -519,7 +519,7 @@ def project_goal(user_id: str, days: int = 30) -> "GoalProjection":
 
 
 def build_outdoor_conditions(user_id: str, city: str = "", date: str = "") -> "OutdoorConditions":
-    """Weather is an input to training advice, not a separate topic."""
+    """天气是训练建议的输入，不是一个独立话题。"""
     from .schemas import OutdoorConditions
 
     params: dict = {"user_id": user_id}
@@ -638,14 +638,14 @@ def build_medication_context(user_id: str) -> "MedicationContext":
 
 
 def compare_periods(user_id: str, current_days: int, previous_days: int) -> "PeriodComparison":
-    """Two adjacent windows, same metric set — the backbone of "why did it change"."""
+    """两个相邻窗口、同一组指标——回答“为什么变了”的骨架。"""
     from .schemas import PeriodComparison
 
     cur_n = resolve_days(current_days, default=7, maximum=60)
     prev_n = resolve_days(previous_days, default=7, maximum=60)
 
-    # Fetch training once and bucket by day; querying inside the per-day loop
-    # turned this into 30+ round trips.
+    # 训练数据只取一次再按天分桶；在每日循环里查询
+    # 会变成 30+ 次往返。
     train_by_day: dict[str, int] = {}
     for ev in events_of_type(user_id, "training_session", cur_n + prev_n + 1):
         day = (ev.get("event_time") or "")[:10]
@@ -653,7 +653,7 @@ def compare_periods(user_id: str, current_days: int, previous_days: int) -> "Per
             train_by_day[day] = train_by_day.get(day, 0) + 1
 
     def window(offset_from: int, offset_to: int) -> dict:
-        # offset 0 = today; window covers [offset_to, offset_from)
+        # offset 0 = 今天；窗口覆盖 [offset_to, offset_from)
         kcal, protein, sleep_h, sessions = [], [], [], 0
         for i in range(offset_from, offset_to):
             d = days_ago(i)
@@ -706,18 +706,18 @@ def diagnose_plateau(user_id: str, days: int = 30) -> "PlateauDiagnosis":
         return PlateauDiagnosis(user_id=user_id, verdict="记录不足",
                                 summary=f"最近 {days} 天只有 {len(trend.points)} 次体重记录，无法判断")
 
-    # Use the ACTUAL span between the first and last record, not the requested
-    # window: with 14 days of data in a 30-day window, dividing by 30/7 made a
-    # 1.25kg/week loss look like 0.58kg/week and the "losing too fast" branch
-    # never fired.
+    # 用首尾记录之间的实际跨度，而不是请求的
+    # 窗口：30 天窗口里只有 14 天数据时，按 30/7 去除会让
+    # 1.25kg/周的下降看起来只有 0.58kg/周，“掉太快”分支
+    # 永远不触发。
     span_days = 1
     if len(trend.points) >= 2:
         span_days = max(1, (datetime.fromisoformat(trend.points[-1].date)
                             - datetime.fromisoformat(trend.points[0].date)).days)
     weekly = (change / (span_days / 7)) if change is not None else 0
 
-    # Losing more than 1kg/week is not a plateau — it is a safety problem, and
-    # it's the exact pattern behind GLP-1 muscle loss. Catch it explicitly.
+    # 每周掉超过 1kg 不是平台期，而是安全问题，
+    # 也正是 GLP-1 肌肉流失的典型模式。要显式抓出来。
     if weekly <= -1.0:
         protein = build_protein_distribution(user_id, days_ago(0))
         training = build_training_load(user_id, min(days, 14))

@@ -1,28 +1,25 @@
-"""Central tool-call logging for the FastMCP instance.
+"""FastMCP 实例的统一工具调用日志。
 
-Why this lives on the ToolManager entry and not on each tool function:
+为什么挂在 ToolManager 入口，而不是每个工具函数上：
 
-`mcp` 1.27.2 FastMCP has no tool-call middleware hook. The `middleware`
-references in the package are Starlette HTTP/auth middleware only. The single
-protocol choke point is `ToolManager.call_tool`: every registered tool — the
-28 shipped now and any added later — passes through it, so one wrapper here
-covers all tools without editing `tools_read.py` / `tools_write.py` /
-`tools_ai.py` and without the risk of a future tool being added without a
-decorator.
+`mcp` 1.27.2 的 FastMCP 没有工具调用 middleware 钩子。包里的 `middleware`
+都是 Starlette HTTP/鉴权中间件。唯一的协议收敛点是 `ToolManager.call_tool`：
+所有已注册工具——现在 28 个，以及以后新增的——都会经过它。所以在这里包一层
+就能覆盖全部工具，不用改 `tools_read.py` / `tools_write.py` / `tools_ai.py`，
+也不会有“未来新增工具忘了加装饰器”的风险。
 
-What each line carries (grep `mcp_tool=`):
+每行携带什么（grep `mcp_tool=`）：
 
-- `name=`     tool name
-- `status=`   `ok` or `error`
-- `duration_ms=` wall time around the tool call
-- `user_id=`  tenant from the arguments (`user_id`), else the
-              `SLIMTRACK_USER_ID` session default, else `unknown`
-- `arg_summary=` redacted, truncated argument summary; secrets are masked,
-               the raw value is never printed
-- `error=`     exception type on the failure line
+- `name=`     工具名
+- `status=`   `ok` 或 `error`
+- `duration_ms=` 工具调用前后的 wall time
+- `user_id=`  参数里的租户（`user_id`），否则用 `SLIMTRACK_USER_ID`
+              会话默认值，再否则 `unknown`
+- `arg_summary=` 脱敏、截断后的参数摘要；密钥会被掩码，原值绝不打印
+- `error=`     失败行上的异常类型
 
-On failure `logger.exception` writes the full stack first, then a separate
-structured `error` line, and the exception is re-raised unchanged.
+失败时 `logger.exception` 先写完整堆栈，再单独写一行结构化 `error`，异常
+原样重新抛出。
 """
 
 import logging
@@ -71,9 +68,9 @@ def _resolve_user(arguments: dict[str, Any]) -> str:
 
 
 def install_tool_logging(mcp) -> int:
-    """Wrap the ToolManager entry; return the number of registered tools.
+    """包装 ToolManager 入口；返回已注册工具数量。
 
-    Idempotent: a second call only reports the current tool count.
+    幂等：第二次调用只报告当前工具数。
     """
     manager = mcp._tool_manager
     if getattr(manager, "_slimtrack_logging", False):
@@ -104,7 +101,7 @@ def install_tool_logging(mcp) -> int:
             elapsed = (time.perf_counter() - started) * 1000
             cause = getattr(exc, "__cause__", None) or exc
             error_type = type(cause).__name__
-            # Full stack first, then the structured error line.
+            # 先打完整堆栈，再打结构化错误行。
             logger.exception(
                 "mcp_tool= name=%s status=error user_id=%s args=%s",
                 name, uid, args_summary,
@@ -124,10 +121,9 @@ def install_tool_logging(mcp) -> int:
     manager.call_tool = call_tool_with_logging
     manager._slimtrack_logging = True
 
-    # Standalone stdio process: attach stderr (+ optional rotated file) handlers
-    # before the first tool call. In the HTTP embedding case the root already
-    # has handlers and this is a no-op. JSON-RPC rides stdout; logs never go
-    # there, so the protocol stream stays clean.
+    # 独立 stdio 进程：在第一次工具调用之前挂上 stderr（+ 可选轮转文件）
+    # handler。HTTP 嵌入场景里 root 已经有 handler，这里是空操作。
+    # JSON-RPC 走 stdout；日志绝不写那里，协议流保持干净。
     setup_mcp_logging()
     logger.propagate = True
 

@@ -1,7 +1,7 @@
-"""Agent layer: LangChain chat, HITL gate, report generation and tracing.
+"""Agent 层：LangChain 聊天、HITL 闸门、报告生成和 tracing。
 
-Exports are lazy so importing ``backend.agent.hitl`` (for example from an
-offline eval) does not pull in LangChain or the LLM client.
+导出采用懒加载，这样导入 ``backend.agent.hitl``（例如离线 eval）时不会把
+LangChain 或 LLM 客户端一起拖进来。
 """
 
 __all__ = ["SlimTrackAgent", "LLM_UNAVAILABLE", "LLM_NOT_CONFIGURED"]

@@ -1,13 +1,11 @@
-"""Storage factory.
+"""存储工厂。
 
-Postgres is the only backend. The file/SQLite implementation was removed: it
-existed to bootstrap the demo before Postgres was in place, and every method had
-to be written twice (three times counting the abstraction). Keeping it meant
-paying that cost forever for a code path nothing ran.
+Postgres 是唯一后端。文件/SQLite 实现已移除：它只是 Postgres 就位前用来
+给 demo 做引导的；保留它意味着每个方法都要写两遍（算上抽象层是三遍），
+为一条没人跑的代码路径永久付这个成本。
 
-A stale STORAGE_BACKEND=file now fails loudly instead of silently falling back —
-a deployment that thinks it is writing files while actually writing Postgres is
-a worse outcome than a startup error.
+现在残留的 STORAGE_BACKEND=file 会直接报错，而不是悄悄回退——一个以为自己在
+写文件、实际在写 Postgres 的部署，比启动失败更糟。
 """
 
 from backend.core.config import STORAGE_BACKEND
@@ -29,6 +27,6 @@ def get_storage():
 
 
 def reset_storage() -> None:
-    """For tests: force re-selection of the backend."""
+    """测试用：强制重新选择后端。"""
     global _backend
     _backend = None

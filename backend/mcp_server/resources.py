@@ -1,8 +1,8 @@
-"""Resources — read-only context a client can attach before the conversation.
+"""Resources——客户端可在对话前挂载的只读上下文。
 
-Rule of thumb: if the data is "background the model should always see", expose
-it as a Resource; if it answers a question the model chooses to ask, expose it
-as a read tool. Both are backed by the same service layer.
+判断标准：如果数据是“模型应该始终看到的背景”，就暴露为 Resource；如果它
+回答的是模型主动选择要问的问题，就暴露为只读工具。两者背后是同一套 service
+层。
 """
 
 import json

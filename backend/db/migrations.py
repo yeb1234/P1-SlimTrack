@@ -1,21 +1,18 @@
-"""Startup migration runner.
+"""启动时迁移执行器。
 
-Migrations run at boot rather than as a deploy step. This ships as one compose
-stack; a manual step is a step that eventually gets skipped, and then the code is
-running against a schema it does not expect.
+迁移在启动时跑，而不是作为部署步骤。本项目以一个 compose 栈交付；手动步骤
+迟早会被跳过，然后代码就跑在它不认识的 schema 上。
 
-Two things this has to get right:
+这里必须处理两件事：
 
-1. **Concurrency.** With WEB_CONCURRENCY=4 every worker calls this at the same
-   moment. Postgres DDL takes locks, and concurrent identical DDL deadlocks. A
-   session advisory lock serialises them: the first worker migrates, the rest
-   block briefly, then find nothing to do.
-2. **Cold starts.** docker compose can start the app before Postgres finishes
-   initdb, so connection failures retry with the same backoff the old bootstrap
-   used.
+1. **并发。** WEB_CONCURRENCY=4 时每个 worker 会同时调用。Postgres DDL 会
+   加锁，并发的相同 DDL 会死锁。session advisory lock 把它们串行化：第一个
+   worker 迁移，其余短暂阻塞，然后发现没活可干。
+2. **冷启动。** docker compose 可能在 Postgres 完成 initdb 之前就启动应用，
+   所以连接失败时用旧 bootstrap 同一套退避重试。
 
-The URL comes from DATABASE_ADMIN_URL: migrations need DDL rights, and the
-application role deliberately has none (RLS depends on that separation).
+URL 来自 DATABASE_ADMIN_URL：迁移需要 DDL 权限，而应用角色刻意没有
+（RLS 正依赖这个分离）。
 """
 
 import logging
@@ -30,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 _ALEMBIC_INI = HERE / "alembic.ini"
 _MIGRATIONS_DIR = HERE / "alembic"
 
-# Arbitrary but fixed: any constant works as long as every process agrees.
+# 任意但固定：只要所有进程认同同一个常量即可。
 _LOCK_ID = 0x511A7ACC
 
 
@@ -40,8 +37,8 @@ def upgrade_to_head(admin_dsn: str, attempts: int = 15) -> None:
 
     cfg = Config(str(_ALEMBIC_INI))
     cfg.set_main_option("script_location", str(_MIGRATIONS_DIR))
-    # ConfigParser performs %-interpolation on values; a password containing %
-    # would otherwise blow up here.
+    # ConfigParser 会对值做 % 插值；密码里带 % 时
+    # 会在这里炸掉。
     cfg.set_main_option("sqlalchemy.url", _sqlalchemy_url(admin_dsn).replace("%", "%%"))
 
     last_error = None
@@ -53,10 +50,9 @@ def upgrade_to_head(admin_dsn: str, attempts: int = 15) -> None:
                     command.upgrade(cfg, "head")
                 finally:
                     lock_conn.execute("SELECT pg_advisory_unlock(%s)", (_LOCK_ID,))
-            # Alembic's env.py fileConfig resets the root logger to WARN and
-            # swaps in its own stderr handler; restore the app's configured
-            # handlers/level once the migration pass is over, otherwise the
-            # first request of this process drops its audit lines.
+            # Alembic 的 env.py 里 fileConfig 会把 root logger 重置成 WARN，
+            # 并换成自己的 stderr handler；迁移跑完后恢复应用配置的
+            # handler/级别，否则这个进程的第一个请求就会丢掉审计行。
             from backend.core.logging import setup_logging
             setup_logging()
             logger.info("migrations: at head")
@@ -69,10 +65,10 @@ def upgrade_to_head(admin_dsn: str, attempts: int = 15) -> None:
 
 
 def _sqlalchemy_url(dsn: str) -> str:
-    """psycopg3 lives behind the custom driver name.
+    """psycopg3 藏在自定义驱动名后面。
 
-    SQLAlchemy maps `postgresql://` to psycopg2, which is not installed (the app
-    uses psycopg 3). `postgresql+psycopg://` selects the v3 dialect.
+    SQLAlchemy 会把 `postgresql://` 映射到 psycopg2，但项目没装（应用用的是
+    psycopg 3）。`postgresql+psycopg://` 才会选 v3 方言。
     """
     if dsn.startswith("postgresql://"):
         return "postgresql+psycopg://" + dsn[len("postgresql://"):]
@@ -80,7 +76,7 @@ def _sqlalchemy_url(dsn: str) -> str:
 
 
 def current_revision(admin_dsn: str) -> str:
-    """Revision recorded in the database ('' when never migrated)."""
+    """数据库里记录的 revision（从未迁移时为 ''）。"""
     with psycopg.connect(admin_dsn, autocommit=True) as conn:
         try:
             row = conn.execute("SELECT version_num FROM alembic_version").fetchone()

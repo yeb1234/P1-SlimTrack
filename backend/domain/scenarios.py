@@ -1,13 +1,11 @@
-"""Modern demo scenarios — real data, not a frontend mock.
+"""现代演示场景——真实数据，不是前端 mock。
 
-Each scenario writes a profile, 14 days of meals, sleep, weight and domain
-events (medication / CGM / training / HRV) into the actual store, so the MCP
-tools and the report generator can reason over it. The old demos lived only in
-app.js, which meant the agent could not see them at all.
+每个场景都会把档案、14 天饮食/睡眠/体重以及领域事件（用药 / CGM / 训练 /
+HRV）写进真实存储，MCP 工具和报告生成器才能基于它推理。旧 demo 只存在
+app.js 里，Agent 根本看不到。
 
-Design intent: four scenarios that cover the dimensions a 2026 user actually
-brings up — medication, continuous monitoring, resistance training, recovery.
-Overlap was deliberately avoided; each one has a single dominant diagnosis.
+设计意图：四个场景覆盖 2026 年用户真正会提的维度——用药、连续监测、抗阻
+训练、恢复。刻意避免重叠，每个场景只有一个主诊断。
 """
 
 import random
@@ -21,7 +19,7 @@ def _date(days_back: int) -> str:
 
 
 def _date_range(n: int) -> list[str]:
-    """Oldest first, ending today."""
+    """从最旧到最新，截止今天。"""
     return [_date(i) for i in reversed(range(n))]
 
 
@@ -382,9 +380,9 @@ def _scenario_demo1() -> dict:
     water_values = [2400, 2500, 2300, 2600, 2450]
     sleep_values = [7.5, 7.2, 8.0, 7.4, 7.6, 7.1, 7.8, 7.3, 8.1, 7.0, 7.5, 7.2, 7.6, 7.4]
     for idx, day in enumerate(days):
-        # Today (idx = 13) must land on the same Day A menu as the frontend
-        # Demo1, so the dashboard reads 1,770 kcal / 2,400 ml, not an off-by-one
-        # alternate day.
+        # 今天（idx = 13）必须落在和前端 Demo1 相同的 Day A 菜单上，
+        # 这样仪表盘读到的是 1,770 kcal / 2,400 ml，而不是差一天的
+        # 交替日。
         menu = day_b if idx % 2 == 0 else day_a
         for meal_type, foods in menu:
             meals.append(_meal(day, meal_type, foods))
@@ -510,7 +508,7 @@ SCENARIOS: dict[str, dict] = {
 
 
 def list_scenarios() -> list[dict]:
-    """Metadata for the picker (no payload). Admin seed scenarios are hidden."""
+    """给选择器的元数据（不含 payload）。管理员 seed 场景会隐藏。"""
     return [
         {k: v for k, v in s.items() if k != "build"}
         for s in SCENARIOS.values()
@@ -525,7 +523,7 @@ def build_scenario(demo_id: str) -> dict:
 
 
 def load_scenario(demo_id: str, user_id: str) -> dict:
-    """Replace this tenant's data with the scenario, then return a summary."""
+    """用场景替换当前租户数据，然后返回摘要。"""
     from backend.core import cache
     from backend.db.data_store import append_events_batch
     from backend.db.storage import get_storage
@@ -534,14 +532,14 @@ def load_scenario(demo_id: str, user_id: str) -> dict:
     data = build_scenario(demo_id)
     storage = get_storage()
 
-    # 1) profile: overwrite the meaningful fields, keep the schema complete
+    # 1) 档案：覆盖有意义的字段，保持 schema 完整
     profile = {**DEFAULT_PROFILE, **data["profile"]}
     profile["conversation_history"] = []
     profile["demo_scenario"] = demo_id
     storage.profiles.merge(user_id, profile)
     cache.delete(cache.profile_key(user_id))
 
-    # 2) wipe previous logs for this tenant so the scenario is self-consistent
+    # 2) 清掉该租户之前的日志，让场景自洽
     storage.nutrition.clear(user_id)
     storage.sleep.clear(user_id)
     storage.events.replace(user_id, [])
@@ -549,7 +547,7 @@ def load_scenario(demo_id: str, user_id: str) -> dict:
     cache.delete(cache.events_key(user_id))
     cache.delete(cache.snapshot_key(user_id))
 
-    # 3) write meals / sleep / events
+    # 3) 写入饮食 / 睡眠 / 事件
     for meal in data["meals"]:
         storage.nutrition.append(user_id, meal)
     for night in data["sleeps"]:

@@ -13,8 +13,8 @@ from .context import resolve_days, resolve_user_id, today
 from .schemas import AIResult
 from .server import mcp
 
-# Calls an external model and writes conversation history -> not read-only,
-# not idempotent (asking twice produces two exchanges), but not destructive.
+# 调用外部模型并写对话历史 -> 不是只读，
+# 也不是幂等（问两次产生两轮对话），但不是破坏性操作。
 AI = ToolAnnotations(
     readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
 )
@@ -66,8 +66,8 @@ def generate_health_report(detailed: bool = True, days: int = 7,
     if not data.get("success") or not report:
         raise RuntimeError("报告生成失败：模型返回为空，请稍后重试")
 
-    # The API already appends this; the helper is idempotent, so an older API
-    # version or a client-side caller still gets the footer.
+    # API 已经会追加这段；这个 helper 是幂等的，所以旧版 API
+    # 或客户端直调仍能拿到免责声明。
     from backend.core.disclaimer import append_report_disclaimer
     report = append_report_disclaimer(report)
 

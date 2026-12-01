@@ -1,11 +1,10 @@
-"""Security middleware — interview-demo grade hardening.
+"""安全中间件：按面试演示标准做的基础加固。
 
-- Rate limiting: sliding window, per client IP. Uses Redis when available so
-  the quota is shared across replicas; falls back to an in-process deque for
-  L1-only mode (single node). Auth endpoints get a stricter quota.
-- Security response headers (nosniff, DENY framing, HSTS, etc.).
-- Structured audit logging for auth & tenant actions.
-- CORS is tightened at the gateway (Nginx / CLB) in production.
+- 限流：滑动窗口，按客户端 IP。有 Redis 时额度跨副本共享；只有 L1 时
+  回退到进程内 deque（单节点）。认证端点用更严格的额度。
+- 安全响应头（nosniff、DENY 嵌入、HSTS 等）。
+- 认证与租户操作的结构化审计日志。
+- 生产环境在网关（Nginx / CLB）再收紧 CORS。
 """
 
 import logging
@@ -21,18 +20,17 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-# No basicConfig here: it runs at import time and would race uvicorn's own
-# logging setup. backend.core.logging owns the root configuration.
+# 这里不调 basicConfig：它在 import 时执行，会和 uvicorn 自己的日志配置抢跑。
+# root logger 由 backend.core.logging 统一负责。
 audit_log = logging.getLogger("slimtrack.audit")
 
 
 def client_ip(request) -> str:
-    """Resolve the caller's IP, honouring X-Forwarded-For only when configured.
+    """解析调用方 IP；只有显式开启时才信任 X-Forwarded-For。
 
-    In production the socket peer is always the gateway, so using
-    `request.client.host` directly gives one shared bucket for the whole site
-    and writes the gateway's address into the audit log. XFF is settable by any
-    client, hence the opt-in flag — and only the leftmost entry is taken.
+    生产环境 socket 对端永远是网关，直接用 `request.client.host` 会让全站
+    共用一个限流桶，审计日志也只会记网关地址。XFF 任何客户端都能伪造，
+    所以必须显式开启，而且只取最左边一项。
     """
     if TRUST_PROXY_HEADERS:
         forwarded = request.headers.get("x-forwarded-for", "")
@@ -42,19 +40,16 @@ def client_ip(request) -> str:
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Per-IP sliding window.
+    """按 IP 的滑动窗口。
 
-    120/min used to be the limit, which a normal session can exceed: a page load
-    fires 6-8 API calls and three open tabs triple that. 600 keeps the shape of
-    the protection while not punishing ordinary use; /auth stays at 10 because
-    that one is about credential stuffing.
+    以前限制 120/分钟，正常会话就能超：一次页面加载打 6-8 个 API，开三个
+    标签页就三倍。600 保留了防护形状，又不惩罚正常使用；/auth 仍保持 10，
+    因为那里面对的是撞库。
 
-    Two costs are avoided on the rejection path. A local deque rejects anything
-    past 2x the limit without touching Redis, and Redis itself is a ZSET
-    transaction (4 commands) per *admitted* request, run in a worker thread. At
-    100 concurrent requests the thread pool is the bottleneck: p99 was 380ms,
-    almost all of it queueing behind limiter calls for requests that were going
-    to be rejected anyway.
+    拒绝路径省掉两笔开销：本地 deque 直接把超过 2 倍额度的调用拒掉，不碰
+    Redis；Redis 本身对每个 *放行* 请求跑一次 ZSET 事务（4 条命令），放在
+    worker 线程里。100 并发时线程池是瓶颈：p99 380ms，几乎都耗在那些本来
+    就要被拒的请求排队等 limiter 上。
     """
 
     def __init__(self, app, max_requests: int = 600, window_seconds: int = 60,
@@ -65,8 +60,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.auth_max = auth_max
         self.remote_limiter = remote_limiter
         self._hits: dict[str, Deque[float]] = defaultdict(deque)
-        # Separate bucket from _hits: this one only answers "is this caller so
-        # far past the limit that asking Redis is pointless".
+        # 和 _hits 分开的桶：这里只回答“这个调用方是不是已经超得太多，
+        # 再去问 Redis 也没意义”。
         self._guard: dict[str, Deque[float]] = defaultdict(deque)
 
     def _allow_local(self, key: str, limit: int, bucket_map=None) -> bool:
@@ -82,7 +77,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path
-        # /metrics is scraped every few seconds by monitoring — never throttle it.
+        # /metrics 每隔几秒就被监控抓一次，绝不限流。
         if path in ("/health", "/ready", "/metrics", "/favicon.ico", "/") or not path.startswith("/api/"):
             return await call_next(request)
 
@@ -91,9 +86,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         limit = self.auth_max if is_auth else self.max_requests
         key = f"{caller_ip}:{'auth' if is_auth else 'api'}"
 
-        # Cheap local screen first: a caller at 2x the limit is rejected here,
-        # which keeps a burst from spending a thread-pool slot and a Redis
-        # transaction each just to be told 429.
+        # 先做便宜的本地筛选：超过 2 倍额度的调用方直接在这里拒掉，
+        # 避免一阵突发请求每个都去占线程池、跑 Redis 事务，最后只为拿一个 429。
         if not self._allow_local(key, limit * 2, self._guard):
             allowed = False
         elif self.remote_limiter is not None:
@@ -130,11 +124,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 class StaticCacheMiddleware:
-    """Cache policy for the frontend assets.
+    """前端静态资源的缓存策略。
 
-    Assets are served by name (no content hash), so they get a short TTL plus
-    mandatory revalidation instead of a long immutable cache — otherwise a
-    deploy would leave users on stale JS. HTML must never be cached.
+    资源按文件名提供（没有内容哈希），所以用短 TTL + 强制再验证，而不是
+    长期 immutable 缓存；否则一次部署会让用户继续用旧 JS。HTML 绝不能缓存。
     """
 
     ASSET_PREFIX = "/SlimTrack_files/"
@@ -149,9 +142,8 @@ class StaticCacheMiddleware:
 
         path = scope.get("path", "")
         if path.startswith(self.ASSET_PREFIX):
-            # stale-while-revalidate instead of must-revalidate: after 5 minutes
-            # the browser serves the cached copy instantly and refreshes in the
-            # background, so a deploy never blocks a page load on a round trip.
+            # 用 stale-while-revalidate 而不是 must-revalidate：5 分钟后浏览器
+            # 先秒出缓存副本，再后台刷新；部署不会让页面加载卡在一次往返上。
             cache_control = "public, max-age=300, stale-while-revalidate=86400"
         elif path in self.HTML_PATHS:
             cache_control = "no-cache"
@@ -168,6 +160,6 @@ class StaticCacheMiddleware:
 
 
 def audit(action: str, user_id: str = "-", **extra) -> None:
-    """Emit a structured audit line."""
+    """输出一条结构化审计日志。"""
     kv = " ".join(f"{k}={v}" for k, v in extra.items())
     audit_log.info("action=%s user_id=%s %s", action, user_id, kv)

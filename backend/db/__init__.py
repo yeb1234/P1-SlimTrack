@@ -1,1 +1,1 @@
-"""Persistence layer: repositories, storage backends and migrations."""
+"""持久化层：仓储、存储后端和迁移。"""
