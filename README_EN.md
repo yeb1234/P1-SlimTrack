@@ -188,7 +188,8 @@ See [docs/mcp-tools.md](docs/mcp-tools.md), [docs/DEVICE_API.md](docs/DEVICE_API
 ## Documentation
 
 Architecture · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)  
-Index · [docs/README.md](docs/README.md)  
+Doc map · [docs/README.md](docs/README.md)<br>
+Pitfalls · [docs/PITFALLS.md](docs/PITFALLS.md)<br>
 Database and cache · [docs/DATABASE_AND_CACHE.md](docs/DATABASE_AND_CACHE.md)  
 Performance · [docs/PERFORMANCE.md](docs/PERFORMANCE.md)  
 Logging · [docs/LOGGING.md](docs/LOGGING.md)  

@@ -1,51 +1,94 @@
-# SlimTrack 文档索引
+# SlimTrack 文档地图
 
-## 项目与架构
+> 当前版本、在办事项和最近验证看 [PROJECT_STATUS](../PROJECT_STATUS.md)；产品概览和启动方式看 [根 README](../README.md)。
+> 本页按**用途**分类，不按文件新旧。一个文档放一个主分类，需要时只做交叉链接。
+
+## 四类文档
+
+| 类别 | 回答的问题 | 维护方式 |
+|---|---|---|
+| [功能与实现](#功能与实现) | 现在的系统怎么工作、怎么部署、接口是什么 | 跟代码同步；行为变了就改 |
+| [测试与评估](#测试与评估) | 当时测了什么、结果如何、证据在哪 | 带日期追加；不回写旧数字 |
+| [长周期记录](#长周期记录) | 哪个版本、哪次交付发生了什么 | 只追加；保留历史原貌 |
+| [坑点与复盘](#坑点与复盘) | 踩过什么坑、根因是什么、怎么防回归 | 一事一条；链到证据 |
+
+### 快速阅读路径
+
+- **5 分钟了解项目**：根 [README](../README.md) → [ARCHITECTURE](ARCHITECTURE.md) → [mcp-tools](mcp-tools.md)
+- **面试 / 评审**：[ARCHITECTURE](ARCHITECTURE.md) → [MULTI_TENANT](MULTI_TENANT.md) → [AUDIT_AND_FIXES](AUDIT_AND_FIXES.md) → [PITFALLS](PITFALLS.md)
+- **接手运行**：[PORTS_AND_TRUST_DOMAIN](PORTS_AND_TRUST_DOMAIN.md) → [LOGGING](LOGGING.md) / [OBSERVABILITY](OBSERVABILITY.md) → [SHARED_DB_CUTOVER](SHARED_DB_CUTOVER.md) → [部署教程](deploy/SlimTrack-IP演示部署教程.html)
+- **做复盘**：[PITFALLS](PITFALLS.md) → [发布记录](releases/) → [PROJECT_STATUS](../PROJECT_STATUS.md)
+
+## 功能与实现
+
+描述**当前行为**的文档。改动对应模块时，这些文档要和代码一起改；与代码冲突时，以代码和测试为准。
+
+| 文档 | 内容 | 时效 |
+|---|---|---|
+| [架构说明](ARCHITECTURE.md) | 组件边界、请求链路、数据模型、缓存与部署形态 | 现行 |
+| [MCP Server 设计](mcp-tools.md) | 业务问题到数据映射，28 个工具 / 1 资源 + 6 模板 / 4 Prompt | 现行 |
+| [多租户与权限](MULTI_TENANT.md) | JWT、身份派生、RLS、租户配额和两阶段删除 | 现行 |
+| [数据库与缓存](DATABASE_AND_CACHE.md) | PG/JSONB 选型、RLS、L1/L2 缓存、并发与迁移复盘 | 现行（含迁移史） |
+| [数据库迁移](MIGRATIONS.md) | Alembic 版本、启动检查和迁移操作 | 现行 |
+| [日志](LOGGING.md) | 结构化日志、`request_id`、轮转和常用排查命令 | 现行 |
+| [Langfuse v4 可观测](OBSERVABILITY.md) | chat / report / web_search 的 trace、generation、token 与降级 | 现行 |
+| [敏感问题 HITL](HITL.md) | 敏感健康问题的确定性反问、pending 状态与接口字段 | 现行 |
+| [设备接入接口](DEVICE_API.md) | 电子秤、手环等设备上传契约、幂等与认证边界 | 现行 |
+| [端口与信任域](PORTS_AND_TRUST_DOMAIN.md) | 宿主端口、容器网络、访问边界 | 现行 |
+| [共享 PG / Redis 切换](SHARED_DB_CUTOVER.md) | 同机共享数据层的切换、迁移与回滚 runbook | 现行 |
+| [版本与发布规则](VERSIONING.md) | SemVer 判定、版本来源、发布流程与 tag 约定 | 现行 |
+| [内容与提示词版本](../content/README.md) | `content_versions`、发布/回滚与运行时回退 | 现行 |
+| [IP 演示部署教程](deploy/SlimTrack-IP演示部署教程.html) | 本机 / CVM 的部署步骤、端口和排障 | 现行 |
+| [路线图](ROADMAP.md) | 下一阶段产品与工程方向 | 规划 |
+| [云版本方案](DEPLOY_TENCENT_CLOUD.md) | 腾讯云部署设想 | 未执行 |
+| [未来工具方向](FUTURE_TOOLS.md) | 尚未落地的工具与集成设想 | 设想 |
+
+## 测试与评估
+
+回答“当时测了什么、结果如何”。这里的数字是**带日期的快照**，不要直接当成当前版本的性能或覆盖率；当前回归入口是 `run_tests.py`。
+
+| 文档 / 入口 | 内容 | 时效 |
+|---|---|---|
+| [性能与容量](PERFORMANCE.md) | 本机压测口径、延迟、并发与容量边界 | 单机实测快照 |
+| [1.2 全链路审计](AUDIT_AND_FIXES.md) | 1.2 现场审计、12 个问题、第二轮 8 个问题及修复证据 | 2026-11-15 历史 |
+| [上云前验收清单](release/2026-11-16-acceptance-checklist.md) | 2026-11-16 交付线的验收项与证据要求 | 历史；云未执行 |
+| [测试隔离线验收](release/2026-11-16-test-isolation.md) | 独立测试栈、端口隔离、夹具和清理证据 | 2026-11-16 历史 |
+| [1.2 健康聊天评估](../backend/eval/health_chat/P1D健康聊天评估报告.html) | 25 个独立租户的真实 `/chat` 评估、原始结果与复现脚本 | 1.2 历史 |
+| [`run_tests.py`](../run_tests.py) + [`docker-compose.test.yml`](../deploy/compose/docker-compose.test.yml) | 当前非 LLM / 真实 LLM 回归入口，测试栈在 `12491` | 现行 |
+| [`backend/tests/`](../backend/tests/) | 存储、RLS、缓存、并发、多租户、MCP、端到端与请求边界测试 | 现行 |
+
+## 长周期记录
+
+按时间追加，保留当时路径、端口和测试数字。历史记录不改写成“现在时”；最新状态看 [PROJECT_STATUS](../PROJECT_STATUS.md)。
+
+| 时间 | 文档 | 内容 |
+|---|---|---|
+| 2026-05-04 | [1.0](releases/v1.0.md) / [1.1](releases/v1.1.md) | 早期本地版：文件/SQLite、`8000` 端口 |
+| 2026-06-03 | [1.2](releases/v1.2.md)、[MCP 配置与测试记录](2026-06-03-mcp-codex-claude-setup.md) | 单端口合体时代、Claude Desktop / Codex 接入 |
+| 2026-11-16 | [交付线索引](release/README.md)、[数据治理](release/2026-11-16-data-and-registration.md)、[可观测性](release/2026-11-16-observability.md) | 上云前四条交付线的原始记录；验收与测试两条见上一节 |
+| 2026-12-01 | [1.3.0](releases/v1.3.md)、[CHANGELOG](../CHANGELOG.md) | HITL、内容版本化、后端分层、Langfuse v4、目录收紧 |
+| 滚动更新 | [PROJECT_STATUS](../PROJECT_STATUS.md) | 当前版本、在办事项、最近验证；状态页，不是历史归档 |
+
+## 坑点与复盘
+
+把“踩过的坑”从审计、事故和设计复盘中提炼出来，按根因归类。新坑先补 [PITFALLS](PITFALLS.md)，再链到原始证据；不要只写一句“注意一下”。
 
 | 文档 | 内容 |
 |---|---|
-| [项目主页](../README.md) | 产品概览、功能、快速开始、端口与目录结构 |
-| [English README](../README_EN.md) | English overview and quick start |
-| [架构说明](ARCHITECTURE.md) | 组件边界、请求链路、数据模型、缓存与部署形态 |
-| [工程演进与设计复盘](ENGINEERING_NOTES.md) | 1.1 → 1.3 的改进、关键设计问题、已知局限和后续优先级 |
-| [1.2 全链路审计报告](AUDIT_AND_FIXES.md) | 1.2 现场的真实问题、证据与修复；文首注明后续变化 |
+| [PITFALLS](PITFALLS.md) | 跨版本坑点索引：并发丢数据、RLS 绕过、LLM 空回复、缓存串号、编码损坏、测试启动竞态、文档漂移 |
+| [编码事故记录](ENCODING_INCIDENT.md) | 中文 HTML 整文件重写导致编码损坏的完整事故与安全编辑规则 |
+| [工程演进与设计复盘](ENGINEERING_NOTES.md) | 1.1 → 1.3 的工程改进、关键设计问题、已知局限和后续优先级 |
 
-## 数据与运行时
+具体证据主要在 [AUDIT_AND_FIXES](AUDIT_AND_FIXES.md)（测试与评估）和 [DATABASE_AND_CACHE](DATABASE_AND_CACHE.md)（功能与实现）里；`PITFALLS` 按条目直接链过去，不重复抄全文。
 
-| 文档 | 内容 |
-|---|---|
-| [数据库与缓存](DATABASE_AND_CACHE.md) | 存储选型、JSONB、RLS、L1/L2 缓存、并发问题和迁移过程 |
-| [数据库迁移](MIGRATIONS.md) | Alembic 版本、启动检查和迁移操作 |
-| [多租户与权限](MULTI_TENANT.md) | JWT、身份派生、租户隔离和 RLS |
-| [性能与容量](PERFORMANCE.md) | 压测口径、延迟、并发和容量边界 |
-| [日志与排障](LOGGING.md) | 结构化日志、请求 ID、日志轮转和常用排查命令 |
-| [Langfuse v4 可观测](OBSERVABILITY.md) | chat / report / web_search 的 trace、generation、token 与降级 |
-| [共享 PG / Redis 切换](SHARED_DB_CUTOVER.md) | 同机共享数据层：口令对齐、切换、数据迁移与回滚 |
-| [端口与信任域](PORTS_AND_TRUST_DOMAIN.md) | 宿主端口、容器网络和信任边界 |
-| [内容与提示词版本](../content/README.md) | `content_versions`、发布/回滚与运行时回退 |
+## 维护规则
 
-## 接口与集成
-
-| 文档 | 内容 |
-|---|---|
-| [MCP Server 设计](mcp-tools.md) | 业务问题到数据映射、工具 / 资源 / Prompt 清单 |
-| [敏感问题 HITL](HITL.md) | 敏感健康问题的确定性反问、pending 状态与接口字段 |
-| [设备接入接口](DEVICE_API.md) | 电子秤、手环等设备上传契约、幂等与认证边界 |
-| [MCP 配置与测试记录（历史）](2026-06-03-mcp-codex-claude-setup.md) | Claude Desktop / Codex 的本地接入记录；路径已校正，工具数按当时记录 |
-| [未来工具方向](FUTURE_TOOLS.md) | 尚未落地的工具与集成设想 |
-
-## 发布与路线
-
-| 文档 | 内容 |
-|---|---|
-| [1.0 发布记录](releases/v1.0.md) | 初始版本范围与验证 |
-| [1.1 发布记录](releases/v1.1.md) | 数据接口、MCP 与前端整理 |
-| [1.2 发布记录](releases/v1.2.md) | 多租户、PostgreSQL、Redis、网关与安全收口 |
-| [1.3.0 发布记录](releases/v1.3.md) | HITL、内容版本化、后端分层与交付结构 |
-| [版本与发布规则](VERSIONING.md) | SemVer 判定、版本来源、发布流程与 tag 约定 |
-| [历史健康聊天评估（1.2）](../backend/eval/health_chat/P1D健康聊天评估报告.html) | 25 个独立租户的真实 `/chat` 评估、原始结果与复现脚本 |
-| [路线图](ROADMAP.md) | 下一阶段产品与工程方向 |
-| [编码事故记录](ENCODING_INCIDENT.md) | 中文 HTML 整文件重写的风险与安全编辑规则 |
+1. **功能文档**只写当前行为；行为变更时同一个提交里更新，不把历史口径混进来。
+2. **测试 / 评估**按次记录，文件名或正文带日期；旧数字保留，新结论另起一节或新文件。
+3. **长周期记录**只追加，不改写当时的端口、路径和结果；需要说明变化时加“历史口径说明”横幅。
+4. **坑点**必须写清：现象、根因、修法、防回归；能链到测试或事故记录就链。
+5. 新增文档后，回到本页加一行；没有归类的文档，视为还没写完。
+6. 暂不做物理目录搬迁：这些文档已被根 README、面试页和发布记录大量引用，先以本页作为唯一分类入口；以后要分目录，按这四类一次性搬迁并统一改链接。
 
 ## 当前运行状态
 
@@ -66,3 +109,9 @@ docker exec slimtrack-mcp python run_tests.py --llm   # 追加真实 LLM 用例
 ```
 
 依赖装在应用镜像里。宿主机没有虚拟环境时直接运行 `python run_tests.py` 可能因缺少 `psycopg` / `redis` 在环境检查阶段退出，不是产品逻辑错误。
+
+## 非文档资产
+
+- `assets/`：架构图、品牌标识和页面截图。
+- `deploy/_preview/`：部署教程的桌面 / 移动端预览图。
+- `qa/`：页面验收截图，不是测试结论本身。

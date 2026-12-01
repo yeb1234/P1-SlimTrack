@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  中文 · <a href="README_EN.md">English</a> · <a href="docs/ARCHITECTURE.md">架构说明</a> · <a href="docs/README.md">文档索引</a>
+  中文 · <a href="README_EN.md">English</a> · <a href="docs/ARCHITECTURE.md">架构说明</a> · <a href="docs/README.md">文档地图</a>
 </p>
 
 ![SlimTrack 系统架构](docs/assets/architecture.svg)
@@ -229,7 +229,8 @@ MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)�
 ## 文档
 
 - [架构说明](docs/ARCHITECTURE.md)
-- [文档索引](docs/README.md)
+- [文档地图](docs/README.md)
+- [坑点集合](docs/PITFALLS.md)
 - [版本与发布规则](docs/VERSIONING.md)
 - [数据库与缓存](docs/DATABASE_AND_CACHE.md)
 - [MCP 工具](docs/mcp-tools.md)
