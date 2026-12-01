@@ -3,6 +3,10 @@
 interview/
 archive/
 
+# Product demo page, its build source and screenshot archive. Local review
+# material; the served page is rebuilt by demo/_src/build_demo.py.
+demo/
+
 # Database dumps / pre-cleanup backups (large binary-ish SQL, never commit)
 backups/
 

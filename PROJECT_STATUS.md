@@ -8,10 +8,11 @@
 | 项目 | SlimTrack / P1FSlimTrack |
 | 产品版本 | `1.3.0`（工作树含 v1 JWT 统一 + MCP 内部 JWT） |
 | Git 分支 | `refactor/backend-layout` |
-| 基线提交 | `9600fc9`（JWT 统一 + MCP 内部 JWT） |
+| 基线提交 | `9600fc9`（JWT 统一 + MCP 内部 JWT），当前工作树含 demo 目录调整 |
 | 状态 | **ACTIVE**：唯一开发与交付目录 |
-| 当前在办 | v1 账号级接口统一 Bearer JWT；demo 用 demo-scoped JWT；MCP 内部按租户签发 300s `scope=mcp` JWT；生产按本目录重建 |
-| 最近验证 | 2026-12-01：测试栈 27/27；严格 JWT 下 MCP 读写工具全通过；GitHub Actions [46575218859](https://github.com/yeb1234/P1-SlimTrack/actions/runs/46575218859) 成功；生产 `/interview`、`/demo.html`、`/version`、`/ready` 均 200 |
+| 当前在办 | v1 账号级接口统一 Bearer JWT；demo 用 demo-scoped JWT；MCP 内部按租户签发 300s `scope=mcp` JWT；演示页集中到 `demo/` |
+| 演示页 | `demo/demo.html`（构建脚本 `demo/_src/build_demo.py`；服务入口 `/demo.html` 不变） |
+| 最近验证 | 2026-12-01：测试栈 27/27；严格 JWT 下 MCP 读写工具全通过；GitHub Actions [46575218859](https://github.com/yeb1234/P1-SlimTrack/actions/runs/46575218859) 成功；生产 `/demo.html`、`/demo/demo.html`、`/interview/demo.html`、`/interview`、`/version`、`/ready` 均 200 |
 
 ## 版本与路径规则
 
@@ -19,4 +20,4 @@
 - 本目录是唯一活跃版本；`C:\ProjectYeb\P1D` 已冻结为旧工作副本。
 - 以后每次说明版本、交付文件或变更结果时，先写明：
   `最新版本路径：C:\FinalProjectYeb\P1FSlimTrack`
-- 在该目录提交前，先确认 `.env`、`interview/` 等本地资产是否属于未跟踪文件，不要把本机密钥或演示产物误提交。
+- 在该目录提交前，先确认 `.env`、`interview/`、`demo/` 等本地资产是否属于未跟踪文件，不要把本机密钥或演示产物误提交。

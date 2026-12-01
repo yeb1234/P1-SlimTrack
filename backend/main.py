@@ -903,6 +903,7 @@ def serve_interview_showcase():
 
 
 @app.api_route("/demo.html", methods=["GET", "HEAD"])
+@app.api_route("/demo/demo.html", methods=["GET", "HEAD"])
 @app.api_route("/interview/demo.html", methods=["GET", "HEAD"])
 def serve_demo_page():
     """Serve the optional product-demo page when it ships with this build.
@@ -911,6 +912,8 @@ def serve_demo_page():
     it. Return 404 rather than letting ``FileResponse`` raise a 500.
     """
     candidates = (
+        os.path.join(PROJECT_ROOT, "demo", "demo.html"),
+        # Backward-compatible fallback for a local copy made before the move.
         os.path.join(PROJECT_ROOT, "interview", "demo.html"),
         os.path.join(PROJECT_ROOT, "demo.html"),
     )
