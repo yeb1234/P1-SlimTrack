@@ -1,10 +1,76 @@
+# Keep the runtime image limited to application code and runtime assets.
+# The test stack shares this Dockerfile, so run_tests.py, backend/tests and
+# backend/eval stay in the context.
+
+# VCS / local tooling
 .git
+.gitignore
+.dockerignore
+.github/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets and local environment files (compose injects runtime values)
 .env
+.env.*
 backend/.env
-backend/__pycache__/
-var/
-docs/chat_log_*.md
-*.pyc
+backend/.env.*
+
+# Local-only material and non-runtime trees
+archive/
+demo/_shots/
+demo/_src/
+demo/README.md
+interview/_src/
+interview/docs/
+interview/history/
+interview/showcase/
+interview/README.md
+docs/
+deploy/
+logs/
+README.md
+README_EN.md
+CHANGELOG.md
+PROJECT_STATUS.md
+start_all.bat
+start_mcp.bat
 .mcp.json
 mcp_claude_desktop_config.json
-.claude/
+
+# Python caches and test artifacts
+**/__pycache__/
+**/*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.tox/
+.venv/
+venv/
+
+# Mutable runtime data and legacy file/SQLite storage
+var/
+backend/auth_db/
+backend/data_api/
+backend/nutrition_logs/
+backend/profiles/
+backend/sleep_logs/
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.log
+
+# Backups and temporary files
+*.bak
+*.bak2
+*.bak-*
+*.pre-move
+*.tmp
+*.temp

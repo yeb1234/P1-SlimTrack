@@ -46,8 +46,17 @@ redisdata/
 # Keep mutable files out of backend/ so the source tree stays deployable.
 var/
 
+# Legacy file/SQLite storage snapshots. PostgreSQL is the only active backend;
+# these directories are kept locally for reference and must not be committed.
+backend/auth_db/
+backend/data_api/
+backend/nutrition_logs/
+backend/profiles/
+backend/sleep_logs/
+
 # Application logs (bind-mounted from the app container, rotated at 10MB x 3)
 logs/
+*.log
 
 # Secrets and local environment
 .env
@@ -65,11 +74,21 @@ mcp_claude_desktop_config.json
 # Python
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.tox/
+.venv/
+venv/
 
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/
 
 # 本地改文件前留的备份，不参与版本控制
 *.bak
