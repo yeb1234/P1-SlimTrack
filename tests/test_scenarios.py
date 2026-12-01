@@ -54,6 +54,23 @@ def test_catalog():
     check("every scenario has insights", all(d.get("insights") for d in demos))
 
 
+def test_demo1_window_is_rolling():
+    """The admin Demo1 story must not freeze on the day it was authored."""
+    from datetime import datetime, timedelta, timezone
+    from backend.demo_scenarios import build_scenario
+
+    today = datetime.now(timezone(timedelta(hours=8))).date()
+    data = build_scenario("demo1")
+    weights = data["weights"]
+
+    check("demo1 has 20 weekly points", len(weights) == 20, len(weights))
+    check("demo1 latest weight is today", weights[-1][0] == today.isoformat(),
+          weights[-1][0])
+    check("demo1 oldest weight is 19 weeks back",
+          weights[0][0] == (today - timedelta(days=19 * 7)).isoformat(),
+          weights[0][0])
+
+
 def test_guards():
     status, _ = request("/api/v1/demos/glp1/load", "POST", {"user_id": "guard_probe"})
     check("load requires confirm=true", status == 400, status)
@@ -125,6 +142,7 @@ def test_insights():
 
 if __name__ == "__main__":
     test_catalog()
+    test_demo1_window_is_rolling()
     test_guards()
     test_loads()
     test_insights()

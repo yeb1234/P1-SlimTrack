@@ -129,6 +129,60 @@ function demoWeeklyWeights(values) {
   const n = values.length;
   return values.map((w, i) => ({ date: getRelativeLocalDate(-(n - 1 - i) * 7), w }));
 }
+
+// Demo weight stories are the source of truth. Keeping the values here means
+// a demo reload and a page reload both rebuild the same shape instead of
+// inheriting whatever dates happened to be saved last week.
+const DEMO_WEIGHT_SERIES = {
+  demo1: [96.8, 96.1, 95.2, 94.4, 93.8, 93.0, 92.4, 91.2, 90.6, 89.4,
+          88.6, 87.9, 86.8, 85.9, 84.7, 83.6, 82.1, 80.2, 79.1, 78.6],
+  demo2: [83.6, 83.4, 83.8, 83.3, 83.5, 83.2, 83.6, 83.1, 83.0, 82.8],
+};
+
+function buildDemoWeightLog(demoId) {
+  const values = DEMO_WEIGHT_SERIES[demoId] || DEMO_WEIGHT_SERIES.demo1;
+  return demoWeeklyWeights(values);
+}
+
+function shiftLocalDate(dateStr, deltaDays) {
+  const date = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  date.setDate(date.getDate() + deltaDays);
+  return formatLocalDate(date);
+}
+
+// A demo is a rolling sample. If it was loaded days ago, its last weight is
+// also days ago, which leaves the actual line short of today while the
+// prediction line continues into the future. Rebase the saved demo history
+// whenever the demo is reopened so "nearby" weights are near today again.
+function shiftWeightLogToToday(log) {
+  if (!Array.isArray(log) || !log.length) return false;
+  const today = getTodayLocalDate();
+  const last = log[log.length - 1];
+  if (!last || !last.date || last.date >= today) return false;
+  const lastDate = new Date(`${last.date}T12:00:00`);
+  const todayDate = new Date(`${today}T12:00:00`);
+  if (Number.isNaN(lastDate.getTime()) || Number.isNaN(todayDate.getTime())) return false;
+  const deltaDays = Math.round((todayDate - lastDate) / 86400000);
+  if (deltaDays <= 0) return false;
+  log.forEach((row) => {
+    if (row && row.date) row.date = shiftLocalDate(row.date, deltaDays);
+  });
+  log.sort((a, b) => a.date.localeCompare(b.date));
+  return true;
+}
+
+function refreshDemoWeightWindow(demoId = getDemoFlag()) {
+  if (demoId !== 'true' && demoId !== 'demo1' && demoId !== 'demo2') return false;
+  if (!weightLog.length) {
+    weightLog.push(...buildDemoWeightLog(demoId === 'demo2' ? 'demo2' : 'demo1'));
+    normalizeWeightLog();
+    return true;
+  }
+  if (!shiftWeightLogToToday(weightLog)) return false;
+  normalizeWeightLog();
+  return true;
+}
 function demoIsWeekend(date) {
   const day = new Date(`${date}T12:00:00`).getDay();
   return day === 0 || day === 6;
@@ -265,10 +319,7 @@ function getDemoScenarioData() {
       waterGoal: 2400,
       isEmptyProfile: false
     },
-    weightLog: demoWeeklyWeights([
-      96.8, 96.1, 95.2, 94.4, 93.8, 93.0, 92.4, 91.2, 90.6, 89.4,
-      88.6, 87.9, 86.8, 85.9, 84.7, 83.6, 82.1, 80.2, 79.1, 78.6
-    ]),
+    weightLog: buildDemoWeightLog('demo1'),
     waterLog: demo1WaterLog,
     sleepLog: demo1SleepLog,
     dietLog: demo1DietLog
@@ -311,7 +362,7 @@ function getDemoScenarioData2() {
       waterGoal: 2200,
       isEmptyProfile: false
     },
-    weightLog: demoWeeklyWeights([83.6, 83.4, 83.8, 83.3, 83.5, 83.2, 83.6, 83.1, 83.0, 82.8]),
+    weightLog: buildDemoWeightLog('demo2'),
     waterLog: demo2WaterLog,
     sleepLog: demo2SleepLog,
     dietLog: demo2DietLog
@@ -407,6 +458,9 @@ async function loadDemoScenario2(opts) {
 async function applyDemoScenarioToAccount(snapshot, demoId) {
   applyDataSnapshot(snapshot, { syncBackend: false, resetReport: true, persist: true });
   setDemoFlag(demoId);
+  // The snapshot is generated relative to today; this no-ops on the first
+  // click and repairs a stale local cache if one is still around.
+  refreshDemoWeightWindow(demoId);
 
   if (authState.token) {
     try {
@@ -1206,7 +1260,22 @@ async function hydrateAccountData() {
       waterLog: data.waterLog || {},
       sleepLog: data.sleepLog || {}
     }, { syncBackend: false, persist: true, resetReport: false });
-    if (data.demoId) setDemoFlag(data.demoId);
+    if (data.demoId) {
+      setDemoFlag(data.demoId);
+      // A demo account can come back after days/weeks. Move its saved weight
+      // window forward before the chart is built, then persist the same shift
+      // to the tenant so another device sees recent weights too.
+      if (refreshDemoWeightWindow(data.demoId)) {
+        try {
+          await restoreBackupToBackend({
+            weightLog: weightLog, waterLog: waterLog,
+            dietLog: dietLog, sleepLog: sleepLog
+          });
+        } catch (err) {
+          console.warn('Demo weight refresh sync failed:', err);
+        }
+      }
+    }
     return true;
   } catch (err) {
     console.warn('Account hydration skipped:', err);
@@ -2736,23 +2805,45 @@ function addWeight() {
 let predChartInst = null;
 
 function buildPredData() {
-  const labels = [], actual = [], predicted = [];
+  const labels = [], actual = [], predicted = [], dates = [];
   const startW = getStartWeight();
-  const startDate = weightLog[0] ? new Date(weightLog[0].date) : new Date('2025-12-20');
+  const startDate = weightLog[0]
+    ? new Date(`${weightLog[0].date}T12:00:00`)
+    : new Date('2025-12-20T12:00:00');
   const weeklyLoss = getWeeklyLossTarget();
   const totalDays = Math.ceil((startW - state.goalWeight) / weeklyLoss) * 7 + 28;
   const totalPts = Math.min(Math.round(totalDays / 3), 60);
+  const today = getTodayLocalDate();
 
   for (let i = 0; i <= totalPts; i++) {
     const d = new Date(startDate); d.setDate(d.getDate() + i*3);
+    const dateStr = formatLocalDate(d);
     labels.push((d.getMonth()+1)+'/'+d.getDate());
+    dates.push(dateStr);
     const pval = Math.max(state.goalWeight, startW - i * (weeklyLoss * 3/7));
     predicted.push(+pval.toFixed(1));
 
-    // match actual log data
-    const dateStr = d.toISOString().slice(0,10);
+    // match actual log data. Compare calendar strings, not a noon timestamp:
+    // before noon, `d <= new Date()` would hide today's weigh-in.
     const latest = weightLog.filter(r => r.date <= dateStr).pop();
-    actual.push(latest && d <= new Date() ? latest.w : null);
+    actual.push(latest && dateStr <= today ? latest.w : null);
+  }
+
+  // The 3-day sampling grid can miss the newest weigh-in by a day or two.
+  // Insert it at its chronological slot so the actual line reaches today
+  // without moving the prediction horizon.
+  const latest = weightLog[weightLog.length - 1];
+  if (latest && latest.date && latest.date <= today && !dates.includes(latest.date)) {
+    let insertAt = dates.findIndex((day) => day > latest.date);
+    if (insertAt === -1) insertAt = labels.length;
+    const latestDay = new Date(`${latest.date}T12:00:00`);
+    const daysFromStart = Math.max(0, Math.round((latestDay - startDate) / 86400000));
+    labels.splice(insertAt, 0, `${latestDay.getMonth()+1}/${latestDay.getDate()}`);
+    dates.splice(insertAt, 0, latest.date);
+    actual.splice(insertAt, 0, latest.w);
+    predicted.splice(insertAt, 0, +Math.max(
+      state.goalWeight, startW - daysFromStart * (weeklyLoss / 7)
+    ).toFixed(1));
   }
   return { labels, actual, predicted };
 }
@@ -5397,6 +5488,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.documentElement.removeAttribute('data-init-page');
     return;
   }
+  // Demo data is a rolling window: a sample saved last week would otherwise
+  // draw its actual line only up to last week. Rebase it to today on reopen.
+  if (refreshDemoWeightWindow()) persistData();
   // 没有任何数据：首页就是欢迎页，由用户自己选择「开始设置 / 载入 Demo / 登录」。
   // 不再自动灌 Demo1 —— 自动灌会让人以为「这账号本来就有数据」，
   // 也分不清自己到底是登录了还是只是在看演示。
