@@ -29,7 +29,7 @@ The current release is **1.3.0**. It is a single repository with a static single
 - Structured APIs: snapshots, profile, body state, habits, dietary preferences and event streams.
 - Multi-tenant security: JWT authentication, server-derived identity, PostgreSQL RLS and audit logs.
 - MCP integration: business tools, resources and prompts for Claude Desktop, Codex and IDE agents.
-- Operations: rate limits, LLM concurrency gate, per-tenant token budget, structured logs and read-only probes.
+- Operations: rate limits, a bounded 2+32 report queue, a per-tenant daily LLM call quota, structured logs and read-only probes.
 - Cache and degradation: in-process L1 plus Redis L2; the app falls back to single-node mode if Redis is unavailable.
 
 ## Screens
@@ -55,10 +55,10 @@ The browser talks only to the Nginx entry point. Static assets and API calls sha
 
 | Layer | Component | Responsibility |
 |---|---|---|
-| Edge | `slimtrack-web` (Nginx) | Static assets, same-origin proxy, request limits and security headers |
+| Edge | `slimtrack-web` (Nginx) | Static assets, same-origin proxy and request-body limit; rate limits and security headers live in the app middleware |
 | Application | `slimtrack-mcp` (FastAPI) | Auth, health APIs, assistant and report jobs, MCP tools, audit and quotas |
 | Data | PostgreSQL | Profiles, event streams, conversations, audit records and migration state |
-| Cache | Redis | L1/L2 cache, distributed limits, JWT denylist and token budget |
+| Cache | Redis | L1/L2 cache, distributed limits, JWT denylist and quota cache |
 | External | LLM provider | Chat, exercise advice and health reports |
 | Operations | `slimtrack-monitor` | Read-only `/health`, `/ready` and `/metrics` |
 

@@ -60,7 +60,7 @@
     <rect x="302" y="250" width="210" height="6" rx="3" fill="#38BDF8"/>
     <text x="324" y="288" font-size="16" font-weight="700" fill="#0F172A">Nginx Edge</text>
     <text x="324" y="316" font-size="12" fill="#475569">Static assets + same-origin proxy</text>
-    <text x="324" y="338" font-size="12" fill="#475569">Request limits · security headers</text>
+    <text x="324" y="338" font-size="12" fill="#475569">Body limit · same-origin proxy</text>
     <text x="324" y="360" font-size="12" fill="#475569">Single public entry point</text>
     <rect x="324" y="376" width="86" height="8" rx="4" fill="#CFFAFE"/>
 
@@ -95,7 +95,7 @@
     </g>
     <text x="902" y="374" font-size="15" font-weight="700" fill="#0F172A">Redis</text>
     <text x="902" y="398" font-size="11.5" fill="#334155">L1/L2 cache · singleflight · warmup</text>
-    <text x="902" y="418" font-size="11.5" fill="#334155">Sliding-window limits · token budget</text>
+    <text x="902" y="418" font-size="11.5" fill="#334155">Sliding limits · daily quota</text>
     <text x="902" y="438" font-size="11.5" fill="#9A3412">JWT denylist · Redis DB 0</text>
 
     <!-- AI -->
@@ -105,7 +105,7 @@
     <text x="586" y="508" font-size="15" font-weight="700" fill="#0F172A">LLM Provider</text>
     <text x="586" y="532" font-size="11.5" fill="#334155">OpenAI-compatible chat / report calls</text>
     <text x="586" y="552" font-size="11.5" fill="#334155">Timeout · short retry · degradation</text>
-    <text x="586" y="572" font-size="11.5" fill="#6D28D9">Prompt budget · per-tenant token quota</text>
+    <text x="586" y="572" font-size="11.5" fill="#6D28D9">Prompt cap · 300/day/tenant</text>
 
     <!-- MCP clients -->
     <g filter="url(#shadow)">
@@ -150,7 +150,7 @@
     <line x1="300" y1="438" x2="300" y2="400" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
     <text x="308" y="424" font-size="10.5" fill="#B45309">probes</text>
 
-    <text x="42" y="690" font-size="12.5" fill="#475569">Request path: browser → edge → FastAPI → PostgreSQL / Redis. LLM calls sit behind explicit timeout, concurrency, rate-limit and token-budget gates.</text>
+    <text x="42" y="690" font-size="12.5" fill="#475569">Request path: browser → edge → FastAPI → PostgreSQL / Redis. LLM calls sit behind explicit timeout, retry, rate-limit and per-tenant daily-call quotas; reports add a bounded 2+32 queue.</text>
     <text x="42" y="714" font-size="11" fill="#94A3B8">The shared data plane is optional: a single-host deployment may use its own PostgreSQL and Redis containers without changing the application code.</text>
   </g>
 </svg>
