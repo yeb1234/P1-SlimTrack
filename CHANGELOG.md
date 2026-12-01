@@ -11,6 +11,7 @@
 - `GET /version`：返回产品版本和当前 API 版本，供部署冒烟和发布核对。
 - v1 账号接口统一 Bearer JWT：与 v2 共用 `backend/core/identity.py`，客户端 `user_id` 不参与授权；路径 ID 不一致返回 403，无 token 的账号请求返回 401。
 - 匿名演示改用 `POST /api/v2/auth/demo` 签发的 `scope=demo` 短期 JWT：只允许 v1 的 `default` 演示租户，v2 账号面拒绝该 token。
+- MCP 内部工具调用改为按租户即时签发 300 秒 `scope=mcp` JWT；工具不再依赖无 token 的 legacy 路径，外部客户端也无法伪造该 scope。
 - 后端按交付分层：`agent/`、`api/`、`core/`、`db/`、`domain/`；测试按环节归入 `backend/tests/`，离线评测与探针归入 `backend/eval/`。
 
 ### Changed

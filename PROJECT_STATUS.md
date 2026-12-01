@@ -8,10 +8,10 @@
 | 项目 | SlimTrack / P1FSlimTrack |
 | 产品版本 | `1.3.0`（工作树含 v1 JWT 统一 + MCP 内部 JWT） |
 | Git 分支 | `refactor/backend-layout` |
-| 基线提交 | `21ea434`（JWT 统一），MCP 补丁在其后 |
+| 基线提交 | `9600fc9`（JWT 统一 + MCP 内部 JWT） |
 | 状态 | **ACTIVE**：唯一开发与交付目录 |
 | 当前在办 | v1 账号级接口统一 Bearer JWT；demo 用 demo-scoped JWT；MCP 内部按租户签发 300s `scope=mcp` JWT；生产按本目录重建 |
-| 最近验证 | 2026-12-01：测试栈 27/27；严格 JWT 下 MCP 读写工具全通过；生产 `/interview`、`/demo.html`、`/version`、`/ready` 均 200 |
+| 最近验证 | 2026-12-01：测试栈 27/27；严格 JWT 下 MCP 读写工具全通过；GitHub Actions [46575218859](https://github.com/yeb1234/P1-SlimTrack/actions/runs/46575218859) 成功；生产 `/interview`、`/demo.html`、`/version`、`/ready` 均 200 |
 
 ## 版本与路径规则
 
