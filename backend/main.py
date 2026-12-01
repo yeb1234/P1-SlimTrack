@@ -544,7 +544,7 @@ def exercise_advice(req: ExerciseRequest):
     require_llm_quota(req.user_id)
     agent = get_agent(req.user_id)
     
-    prompt = "请根据我的身体数据和运动喜好，生成一份专业的运动方案建议。包括：本周运动计划、推荐运动类型、强度建议、卡路里消耗预估和注意事项。同时考虑我的活动水平和减重速度目标。"
+    prompt = "请按我的身体数据和运动喜好，排一份这周能照着做的运动计划。写清楚每天做什么、做多久、强度大概多少，以及哪些情况要先停。别写泛泛的“适量运动”。"
 
     result = agent.chat(prompt, detailed=True, trace_route="exercise-advice")
     reply = (result.get("reply") or "").strip()

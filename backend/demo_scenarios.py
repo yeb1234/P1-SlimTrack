@@ -421,10 +421,10 @@ def _scenario_demo1() -> dict:
 SCENARIOS: dict[str, dict] = {
     "demo1": {
         "id": "demo1",
-        "title": "Demo1 · 陈明减重轨迹",
-        "subtitle": "从 96.8kg 到 78.6kg，14 天完整饮食、睡眠、饮水与体重记录",
-        "one_liner": "成功减重案例，用于演示首页、睡眠、饮食、报告与聊天。",
-        "tags": ["成功减重", "完整记录", "admin"],
+        "title": "Demo 1 · 陈明",
+        "subtitle": "96.8 → 78.6 kg，20 周记录；最近两周饮食、睡眠和饮水都比较规律",
+        "one_liner": "减重 18.2 kg 的长期记录，适合看趋势和习惯变化。",
+        "tags": ["减重示例", "长期记录", "admin"],
         "admin_only": True,
         "hooks": [],
         "insights": [],
@@ -452,7 +452,7 @@ SCENARIOS: dict[str, dict] = {
     "cgm": {
         "id": "cgm",
         "title": "CGM 代谢视角",
-        "subtitle": "午餐后血糖冲到 9.8，下午三点必然犯困",
+        "subtitle": "午餐后血糖冲到 9.8，下午两三点容易犯困",
         "one_liner": "戴了 CGM 才发现，问题不在吃多少，在午餐的碳水结构。",
         "tags": ["连续血糖", "餐后反应", "食物顺序"],
         "hooks": [
@@ -490,7 +490,7 @@ SCENARIOS: dict[str, dict] = {
     "sleep_stress": {
         "id": "sleep_stress",
         "title": "睡眠压力型平台期",
-        "subtitle": "吃得很少还是不掉秤，问题在睡眠和周末失控",
+        "subtitle": "吃得很少还是不掉秤：睡得少，周末又吃回来",
         "one_liner": "不是代谢坏了：工作日饿着，周末补回来，平均下来没有缺口。",
         "tags": ["睡眠", "HRV", "情绪性进食"],
         "hooks": [
@@ -502,7 +502,7 @@ SCENARIOS: dict[str, dict] = {
             "平均睡眠 5.5h，夜醒 2-3 次；HRV 均值 31ms 偏低",
             "工作日约 1200kcal，周末约 2600kcal，周均约 1600 ≈ TDEE",
             "体重 6 周波动 ±0.35kg，无趋势 —— 是真平台期",
-            "缺的不是意志力，是睡眠不足导致的饥饿素升高",
+            "睡得少时更容易饿，周末多吃一点就把缺口抹平了",
         ],
         "build": _scenario_sleep_stress,
     },

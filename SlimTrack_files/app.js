@@ -401,22 +401,22 @@ function showDemoLoadedChat(demoId) {
   if (demoId === 'demo2') {
     chatMessages.innerHTML = `
       <div class="chat-msg bot">
-        Demo2 已加载：李娜两个月体重从 83.6kg 到 82.8kg，整体几乎停滞，并存在饮水不足、奶茶零食、外卖油脂和运动频率不足的问题。<br><br>
-        你可以演示这几句：<br>
+        李娜的示例已经载入：两个月从 83.6kg 到 82.8kg，基本没动。饮水偏少，奶茶、外卖和运动量也都能对得上。<br><br>
+        可以接着问：<br>
         • 为什么我两个月没怎么瘦<br>
-        • 帮我找出体重停滞的主要原因<br>
-        • 给我一份不极端但能重新启动减脂的计划<br>
-        • 生成一份健康报告看看问题在哪里
+        • 帮我找出体重卡住的主要原因<br>
+        • 给我一份不极端、能重新开始的计划<br>
+        • 生成一份健康报告看看问题在哪
         <span class="time">刚刚</span>
       </div>`;
   } else {
     chatMessages.innerHTML = `
       <div class="chat-msg bot">
-        Demo 已加载：陈明从 96.8kg 到 78.6kg，累计下降 18.2kg。<br><br>
-        你可以演示这几句：<br>
+        陈明的示例已经载入：96.8kg → 78.6kg，20 周降了 18.2kg。记录比较完整，适合看长期趋势。<br><br>
+        可以接着问：<br>
         • 根据我这几个月的数据，帮我总结为什么瘦下来了<br>
-        • 今天体重涨了2斤，帮我判断要不要担心<br>
-        • 给我一份下周继续减脂的饮食和运动安排<br>
+        • 今天体重涨了2斤，要不要担心<br>
+        • 给我一份下周的饮食和运动安排<br>
         • 生成一份适合给教练看的健康报告
         <span class="time">刚刚</span>
       </div>`;
@@ -437,7 +437,7 @@ function startDemoFromOnboarding(which) {
 
 async function loadDemoScenario(opts) {
   if (!(opts && opts.skipConfirm)) {
-    const ok = confirm('加载 Demo 场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
+    const ok = confirm('载入陈明的减重示例会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
     if (!ok) return;
   }
   return applyDemoScenarioToAccount(getDemoScenarioData(), 'demo1');
@@ -445,7 +445,7 @@ async function loadDemoScenario(opts) {
 
 async function loadDemoScenario2(opts) {
   if (!(opts && opts.skipConfirm)) {
-    const ok = confirm('加载 Demo2 停滞场景会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
+    const ok = confirm('载入李娜的平台期示例会覆盖当前浏览器里的本地数据。建议先导出备份。确定继续吗？');
     if (!ok) return;
   }
   return applyDemoScenarioToAccount(getDemoScenarioData2(), 'demo2');
@@ -481,7 +481,7 @@ async function applyDemoScenarioToAccount(snapshot, demoId) {
   try { await appendStructuredEvent('demo_loaded', { demo_id: demoId, ...meta }); } catch (e) {}
 
   try { sessionStorage.setItem('slimtrack.demo.pendingChat', demoId); } catch (e) {}
-  toast(demoId === 'demo2' ? 'Demo2 已加载：体重停滞与执行问题场景' : 'Demo 场景已加载：从胖到瘦完整轨迹');
+  toast(demoId === 'demo2' ? '已切换到李娜的示例' : '已切换到陈明的示例');
   showPage('dashboard', true);
   setTimeout(() => location.reload(), 800);
 }
@@ -595,11 +595,11 @@ function getWeeklyLossDisplay() {
     return {
       value: weeklyLoss,
       cls: weeklyLoss >= target ? 'good' : 'warn',
-      text: weeklyLoss >= target ? '达到当前周目标' : '还可再稳一点'
+      text: weeklyLoss >= target ? '按计划在走' : '比目标慢一点'
     };
   }
-  if (weeklyLoss < 0) return { value: weeklyLoss, cls: 'bad', text: '本周出现回升' };
-  return { value: 0, cls: 'neutral', text: '本周基本持平' };
+  if (weeklyLoss < 0) return { value: weeklyLoss, cls: 'bad', text: '比上周重了' };
+  return { value: 0, cls: 'neutral', text: '和上周差不多' };
 }
 
 function getTodayLocalDate() {
@@ -928,50 +928,50 @@ const I18N = {
     'nav.diet': '饮食', 'nav.exercise': '运动', 'nav.products': '产品', 'nav.report': '健康报告',
     'nav.scenarios': '场景', 'nav.login': '登录', 'nav.home': '首页', 'nav.logout': '注销',
     'theme.toDark': '深色', 'theme.toLight': '浅色', 'lang.toZh': '中文', 'lang.toEn': 'EN',
-    'ob.demoLabel': '或直接看两条完整病例',
-    'ob.welcomeTitle': '你好，欢迎使用',
-    'ob.welcomeSub': 'SlimTrack 是你的智能健康管理伙伴，帮助你科学减重、追踪进度、制定饮食和运动方案。只需 2 分钟完成设置，让我们开始吧！',
-    'ob.startSetup': '开始设置 →',
+    'ob.demoLabel': '或者直接看两个示例',
+    'ob.welcomeTitle': '先填一下基本情况',
+    'ob.welcomeSub': 'SlimTrack 会按你的体重、饮食和睡眠记录，估算每天能吃多少、大概多久到目标。填完大约 2 分钟。',
+    'ob.startSetup': '开始填写 →',
     'ob.skip': '已有账号，直接进入',
     'ob.accountTitle': '登录演示账号',
-    'ob.accountDemo1': '陈明，96.8 → 78.6 kg 完整减重轨迹',
-    'ob.accountDemo2': '李娜，82.8 kg 两个月停滞',
+    'ob.accountDemo1': '陈明，96.8 → 78.6 kg，20 周记录',
+    'ob.accountDemo2': '李娜，82.8 kg 卡了两个月',
     'ob.accountNote': '用户名与密码同名。也可以点右上角「登录」注册自己的账号，注册后会预置一份 Demo1 数据。',
-    'ob.demo1Name': '载入 Demo 1 · 陈明',
-    'ob.demo2Name': '载入 Demo 2 · 李娜',
-    'ob.demo2Desc': '82.8 kg 停滞',
+    'ob.demo1Name': '查看 Demo 1 · 陈明',
+    'ob.demo2Name': '查看 Demo 2 · 李娜',
+    'ob.demo2Desc': '82.8 kg 卡了两个月',
     'auth.demoTitle': '现成演示账号',
-    'auth.demo1': '陈明（成功减重）',
-    'auth.demo2': '李娜（体重停滞）',
+    'auth.demo1': '陈明（减重示例）',
+    'auth.demo2': '李娜（平台期示例）',
     'auth.demoNote': '用户名和密码同名。新注册账号自动预置一份 Demo1 数据。',
     'auth.login': '登录', 'auth.register': '注册新账号', 'auth.cancel': '取消',
-    'auth.title': '登录，或先看演示',
-    'auth.sub': '登录后你的记录只归属自己的账号。没有账号直接注册，注册完带你走一遍设置。'
+    'auth.title': '登录，或先看示例',
+    'auth.sub': '登录后记录只在自己的账号里。没有账号就注册，注册完会带你填一遍基础信息。'
   },
   en: {
     'nav.dashboard': 'Overview', 'nav.profile': 'Profile', 'nav.log': 'Records', 'nav.sleep': 'Sleep',
     'nav.diet': 'Diet', 'nav.exercise': 'Exercise', 'nav.products': 'Products', 'nav.report': 'Report',
     'nav.scenarios': 'Scenarios', 'nav.login': 'Sign in', 'nav.home': 'Home', 'nav.logout': 'Sign out',
     'theme.toDark': 'Dark', 'theme.toLight': 'Light', 'lang.toZh': '中文', 'lang.toEn': 'EN',
-    'ob.demoLabel': 'Or jump straight into two full cases',
-    'ob.welcomeTitle': 'Welcome',
-    'ob.welcomeSub': 'SlimTrack is your health-management partner for losing weight with a plan: track progress, log diet, and follow exercise routines. Setup takes about two minutes.',
-    'ob.startSetup': 'Get started →',
+    'ob.demoLabel': 'Or skip ahead and open a sample',
+    'ob.welcomeTitle': 'A few basics first',
+    'ob.welcomeSub': 'SlimTrack uses your weight, meals and sleep to estimate a daily calorie target and a rough timeline. About two minutes.',
+    'ob.startSetup': 'Start →',
     'ob.skip': 'I already have an account',
     'ob.accountTitle': 'Demo accounts',
-    'ob.accountDemo1': 'Chen Ming — 96.8 → 78.6 kg, full weight-loss trajectory',
-    'ob.accountDemo2': 'Li Na — 82.8 kg, two-month plateau',
+    'ob.accountDemo1': 'Chen Ming — 96.8 → 78.6 kg over 20 weeks',
+    'ob.accountDemo2': 'Li Na — stuck at 82.8 kg for two months',
     'ob.accountNote': 'Username equals password. You can also register your own account from "Sign in"; it comes preloaded with Demo1 data.',
-    'ob.demo1Name': 'Load Demo 1 · Chen Ming',
-    'ob.demo2Name': 'Load Demo 2 · Li Na',
-    'ob.demo2Desc': '82.8 kg plateau',
+    'ob.demo1Name': 'View Demo 1 · Chen Ming',
+    'ob.demo2Name': 'View Demo 2 · Li Na',
+    'ob.demo2Desc': 'Stuck at 82.8 kg for two months',
     'auth.demoTitle': 'Demo accounts',
-    'auth.demo1': 'Chen Ming (successful loss)',
-    'auth.demo2': 'Li Na (plateau)',
+    'auth.demo1': 'Chen Ming (weight-loss sample)',
+    'auth.demo2': 'Li Na (plateau sample)',
     'auth.demoNote': 'Username equals password. A newly registered account is preloaded with Demo1 data.',
     'auth.login': 'Sign in', 'auth.register': 'Create account', 'auth.cancel': 'Cancel',
-    'auth.title': 'Sign in, or take a look first',
-    'auth.sub': 'Your records stay in your own account. No account yet? Register and you will be walked through setup.'
+    'auth.title': 'Sign in, or look at a sample',
+    'auth.sub': 'Your records stay in your own account. New here? Register and we will walk you through the basics.'
   }
 };
 
@@ -1298,16 +1298,16 @@ async function openScenarioPicker() {
     const data = await res.json();
     const demos = data.demos || [];
     if (!demos.length) {
-      list.innerHTML = '<div class="auth-sub">没有可用场景</div>';
+      list.innerHTML = '<div class="auth-sub">暂时没有可用的示例</div>';
       return;
     }
     const localDemos = [
-      { key: 'demo1', title: 'Demo 1 · 陈明（从胖到瘦完整轨迹）',
-        one_liner: '96.8 → 78.6 kg，20 周稳定掉秤；睡眠 7.4h、饮水 2.4L，执行到位。',
-        tags: ['本地', '完整轨迹', '正样本'] },
-      { key: 'demo2', title: 'Demo 2 · 李娜（停滞与执行崩塌）',
-        one_liner: '82.8 kg 卡了 6 周；睡眠 5.5h、饮水 900ml，记录断续。',
-        tags: ['本地', '平台期', '负样本'] }
+      { key: 'demo1', title: 'Demo 1 · 陈明',
+        one_liner: '96.8 → 78.6 kg，20 周慢慢降下来；最近两周睡眠 7.4h、饮水 2.4L，记录比较完整。',
+        tags: ['本地', '长期记录', '减重示例'] },
+      { key: 'demo2', title: 'Demo 2 · 李娜',
+        one_liner: '82.8 kg，两个月只掉了 0.8 kg；睡眠大多 6 小时出头、饮水 1.2L 左右，记录断断续续。',
+        tags: ['本地', '平台期', '记录偏少'] }
     ];
     const localHtml = localDemos.map((d) => `
       <div class="scenario-item" onclick="loadScenarioLocal('${d.key}')">
@@ -1597,7 +1597,7 @@ function resetReportView() {
   setAiReportState(false);
   setReportStaleBanner(false);
   const statusEl = document.getElementById('reportGenStatus');
-  if (statusEl) statusEl.textContent = '深度服务不可用时会自动使用本地专属版';
+  if (statusEl) statusEl.textContent = '详细服务不可用时会自动生成本地版';
   updateReportButtons('initial');
 }
 
@@ -1630,7 +1630,7 @@ function restoreReportView() {
   if (statusEl) {
     statusEl.textContent = cache.stale
       ? '数据已变更，建议重新生成下方报告'
-      : '当前展示今日专属报告';
+      : '当前展示本月报告';
   }
 }
 
@@ -1716,7 +1716,7 @@ function updateNutritionSummary(tdee, intake, dailyDeficit) {
     ? `今日已摄入 ${actualKcal.toLocaleString()} kcal`
     : '填写档案后生成建议摄入';
   document.getElementById('dash_deficit').innerHTML = `${dailyDeficit.toLocaleString()}<span class="unit">kcal</span>`;
-  document.getElementById('dash_deficit_sub').textContent = dailyDeficit >= 700 ? '节奏偏快，注意恢复' : dailyDeficit >= 400 ? '节奏稳妥' : '更容易长期坚持';
+  document.getElementById('dash_deficit_sub').textContent = dailyDeficit >= 700 ? '缺口偏大，留意恢复' : dailyDeficit >= 400 ? '缺口合适' : '缺口偏小，进度会慢些';
   document.getElementById('dash_deficit_sub').className = `metric-sub ${dailyDeficit >= 700 ? 'warn' : 'good'}`;
   document.getElementById('dash_bmi_sub').textContent = bmiMeta.label;
   document.getElementById('dash_bmi_sub').className = `metric-sub ${bmiMeta.cls}`;
@@ -3038,53 +3038,53 @@ function filterProducts(cat, btn) {
 /* ─── MEAL PLAN DATA ─── */
 const mealPlans = [
   { // 周一
-    label: "周一 · 中式高蛋白启动日",
+    label: "周一 · 家常高蛋白",
     breakfast: { name:"豆浆鸡蛋杂粮早餐", kcal:430, items:["无糖豆浆 300ml","水煮蛋 2个（蛋白质约13g）","玉米/红薯 150g（二选一）","无糖酸奶 100g","黄瓜或小番茄 1份"] },
     lunch: { name:"食堂鸡腿杂粮定食", kcal:590, items:["杂粮饭/半份米饭 120g","去皮鸡腿或鸡胸 150g","清炒绿叶菜 250g（少油）","番茄蛋花汤 1碗","酱汁另放，少喝汤底"] },
     dinner: { name:"清蒸鱼豆腐晚餐", kcal:450, items:["清蒸鱼 150g（少酱油）","嫩豆腐 150g","蒜蓉娃娃菜/菠菜 250g","紫薯 80g 或玉米半根","晚餐建议 17:00-19:00 完成"] },
-    snack: { name:"无糖酸奶/蛋白棒二选一", kcal:160, tip:"10:30 或 16:00 加餐，避免奶茶和甜食" },
+    snack: { name:"无糖酸奶/蛋白棒二选一", kcal:160, tip:"十点半或下午四点饿的时候吃；奶茶和甜食尽量别放在这个位置" },
   },
   { // 周二
-    label: "周二 · 力量训练日",
+    label: "周二 · 练力量",
     breakfast: { name:"训练前中式早餐", kcal:470, items:["全麦馒头 1个或全麦吐司 2片","鸡蛋 2个","无糖豆浆 300ml","香蕉半根","训练前 1-2 小时吃完"] },
     lunch: { name:"瘦牛肉双菜午餐", kcal:620, items:["杂粮饭 100g","瘦牛肉 120g","凉拌黄瓜 + 生菜 2份","豆腐汤/紫菜汤 1碗","少油少酱"] },
     dinner: { name:"训练后恢复晚餐", kcal:450, items:["虾仁/鸡胸 140g","蒸红薯 100g","清炒菠菜或西兰花 250g","番茄豆腐汤","训练后 1-2 小时内进食"] },
-    snack: { name:"牛奶/乳清蛋白", kcal:150, tip:"训练后补充蛋白质即可，不必额外叠加多份零食" },
+    snack: { name:"牛奶/乳清蛋白", kcal:150, tip:"练完补一份就够，不用再叠零食" },
   },
   { // 周三
-    label: "周三 · HIIT 燃脂日",
+    label: "周三 · HIIT 日",
     breakfast: { name:"轻量控糖早餐", kcal:380, items:["燕麦粥 50g","水煮蛋 1个","低脂牛奶 200ml","草莓/苹果 1份"] },
     lunch: { name:"麻辣烫清汤版", kcal:540, items:["清汤底 + 绿叶菜/菌菇/海带","豆腐 150g + 虾/鸡肉 120g","粉面减半或不加","少蘸料，避免麻酱和宽粉"] },
     dinner: { name:"清淡收口晚餐", kcal:430, items:["清炒虾仁 100g","杂粮饭 80g","蒸西葫芦+香菇","冬瓜汤或番茄汤"] },
-    snack: { name:"代餐奶昔（HIIT 前可选）", kcal:200, tip:"只有空腹且确实要练时再补，不必每次都喝" },
+    snack: { name:"代餐奶昔（HIIT 前可选）", kcal:200, tip:"空腹练才需要，别把它当成每次训练前的固定动作" },
   },
   { // 周四
-    label: "周四 · 有氧恢复日",
+    label: "周四 · 有氧后",
     breakfast: { name:"燕麦牛奶早餐", kcal:430, items:["燕麦 40g","低脂牛奶 250ml","鸡蛋 2个","小番茄 1份","黑咖啡/清茶可选"] },
     lunch: { name:"三文鱼或鳕鱼套餐", kcal:600, items:["清蒸三文鱼/鳕鱼 130g","杂粮饭 100g","西兰花 + 胡萝卜 250g","清汤 1碗"] },
     dinner: { name:"豆腐虾仁轻食", kcal:420, items:["嫩豆腐 200g","白灼虾仁 80g","蒜蓉菠菜 200g","萝卜或冬瓜清汤"] },
-    snack: { name:"无糖酸奶 + 坚果", kcal:180, tip:"下午 3:30 左右，坚果控制在 10g 左右" },
+    snack: { name:"无糖酸奶 + 坚果", kcal:180, tip:"下午三四点吃，坚果抓一小把就停" },
   },
   { // 周五
-    label: "周五 · 第二次力量日",
+    label: "周五 · 再练一次力量",
     breakfast: { name:"高蛋白卷饼早餐", kcal:460, items:["鸡蛋卷 2个蛋 + 全麦饼 1张","无糖豆浆 250ml","黄瓜条/生菜","低脂奶酪少量"] },
     lunch: { name:"鸡腿米饭双菜餐", kcal:590, items:["去皮鸡腿肉 130g","糙米饭 100g","凉拌木耳 + 青菜","紫菜蛋花汤"] },
     dinner: { name:"鱼类清淡晚餐", kcal:450, items:["清蒸鱼 150g","玉米 100g","炒西兰花+蘑菇","豆腐汤"] },
-    snack: { name:"蛋白棒/牛奶二选一", kcal:180, tip:"训练前后按饥饿程度补，不要因为“健康”就多吃" },
+    snack: { name:"蛋白棒/牛奶二选一", kcal:180, tip:"饿了再补；别因为写着高蛋白就多吃一根" },
   },
   { // 周六 弹性日
-    label: "周六 · 弹性调整日（+200 kcal）",
+    label: "周六 · 外食留点余地（+200 kcal）",
     breakfast: { name:"周末家常早餐", kcal:520, items:["全麦面包/馒头 2份","鸡蛋 2个","牛奶 250ml","水果 1份","坚果少量"] },
     lunch: { name:"聚餐/外卖应对方案", kcal:700, items:["先点鱼虾、鸡肉、豆腐和青菜","主食半份即可，不抢第一口","火锅优先清汤、瘦肉、豆制品","避免油炸甜口和酒精叠加","吃到七八分饱就停"] },
     dinner: { name:"轻补晚餐", kcal:380, items:["若午餐超标，晚餐回到豆腐+蔬菜+汤","可以用代餐替换其中一餐","温水 500ml，少喝含糖饮料"] },
-    snack: { name:"水果 200g（低糖优先）", kcal:100, tip:"草莓、蓝莓、苹果优先，榴莲、荔枝、奶茶类少碰" },
+    snack: { name:"水果 200g（低糖优先）", kcal:100, tip:"优先草莓、蓝莓、苹果；榴莲、荔枝尝两口就行" },
   },
   { // 周日
-    label: "周日 · 休整恢复日",
+    label: "周日 · 收一收",
     breakfast: { name:"温和恢复早餐", kcal:400, items:["燕麦粥 60g","低脂牛奶 200ml","鸡蛋 1个","苹果/橙子 1份"] },
     lunch: { name:"家常均衡午餐", kcal:560, items:["杂粮饭 100g","清炒豆角+瘦肉片 80g","凉拌黄瓜","蛋花汤"] },
     dinner: { name:"轻量恢复晚餐", kcal:400, items:["蔬菜豆腐汤（大量）","荞麦面 60g","蒸鸡蛋羹 1个","清炒绿叶菜"] },
-    snack: { name:"代餐奶昔（可选）", kcal:200, tip:"休息日不是必须代餐，优先保证全天不过量即可" },
+    snack: { name:"代餐奶昔（可选）", kcal:200, tip:"休息日不用非得喝代餐，全天别吃超就行" },
   },
 ];
 
@@ -3224,13 +3224,13 @@ function setReportSource(mode, fallbackUsed = false) {
   if (monthEl) {
     const month = new Date().getMonth() + 1;
     monthEl.textContent = mode === 'llm'
-      ? `${month}月专属报告${fallbackUsed ? ' · 本地版' : ''}`
-      : `${month}月普通报告`;
+      ? `${month}月报告${fallbackUsed ? ' · 本地版' : ''}`
+      : `${month}月本地版`;
   }
   if (statusEl) {
     statusEl.textContent = mode === 'llm'
-      ? (fallbackUsed ? '深度服务暂不可用，当前展示本地专属报告' : '当前展示专属报告')
-      : '当前展示普通报告';
+      ? (fallbackUsed ? '详细服务暂不可用，先看本地版' : '当前展示本月报告')
+      : '当前展示本地版';
   }
 }
 
@@ -3256,32 +3256,32 @@ function updateReportButtons(mode = 'initial', fallbackUsed = false) {
   const hasCache = !!loadCachedAiReport(signature);
 
   if (mode === 'llm_ready') {
-    primaryBtn.textContent = '查看你的专属报告';
+    primaryBtn.textContent = '查看本月报告';
     primaryBtn.onclick = () => viewCurrentReport();
-    secondaryBtn.textContent = '生成普通报告';
+    secondaryBtn.textContent = '快速生成本地版';
     secondaryBtn.onclick = () => generateReport('local');
     return;
   }
 
   if (mode === 'llm_fallback') {
-    primaryBtn.textContent = '查看你的专属报告';
+    primaryBtn.textContent = '查看本月报告';
     primaryBtn.onclick = () => viewCurrentReport();
-    secondaryBtn.textContent = '生成普通报告';
+    secondaryBtn.textContent = '快速生成本地版';
     secondaryBtn.onclick = () => generateReport('local');
     return;
   }
 
   if (mode === 'local_ready') {
-    primaryBtn.textContent = hasCache ? '查看你的专属报告' : '生成专属报告';
+    primaryBtn.textContent = hasCache ? '查看本月报告' : '生成报告';
     primaryBtn.onclick = () => generateReport('llm');
-    secondaryBtn.textContent = '查看普通报告';
+    secondaryBtn.textContent = '查看本地版';
     secondaryBtn.onclick = () => viewCurrentReport();
     return;
   }
 
-  primaryBtn.textContent = hasCache ? '查看你的专属报告' : '生成专属报告';
+  primaryBtn.textContent = hasCache ? '查看本月报告' : '生成报告';
   primaryBtn.onclick = () => generateReport('llm');
-  secondaryBtn.textContent = '生成普通报告';
+  secondaryBtn.textContent = '快速生成本地版';
   secondaryBtn.onclick = () => generateReport('local');
 }
 
@@ -3317,35 +3317,35 @@ function buildLocalDeepReportText(errorMessage = '') {
   const isDemo2 = demoMode === 'demo2';
   const productPrefs = (state.productPreferences || []).slice(0, 4);
   const productLine = productPrefs.length
-    ? productPrefs.map((name, index) => `${index + 1}. ${name}：优先按用户已选择的偏好做场景适配，不做快速减重承诺；适合用来补足蛋白、替代临时外卖或提高记录便利性。`).join('\n')
-    : '1. 高蛋白正餐补充：优先选择鸡胸肉、鱼虾、鸡蛋、豆腐、无糖酸奶。\n2. 代餐/奶昔：只建议在早餐或加班晚餐缺口明显时替换，不建议连续多餐依赖。\n3. 记录工具：继续用饮食、饮水和体重记录校准真实执行，而不是只看单日体重。';
+    ? `你之前勾选过：${productPrefs.join('、')}。这些东西只解决“忙的时候怎么吃”，不负责让你掉秤。先挑一个最常出问题的场景用起来，比如早餐来不及、下午总想点奶茶，或外卖缺蛋白。`
+    : '1. 正餐先补蛋白：鸡胸肉、鱼虾、鸡蛋、豆腐、无糖酸奶。\n2. 代餐只替一餐：早餐或加班晚餐缺口明显时再用，别连续几餐都靠它。\n3. 记录比产品重要：饮食、饮水和体重记清楚，才知道问题出在哪。';
   const demoLine = isDemo2
-    ? '这是 Demo2 停滞场景：用户两个月体重几乎没有下降，重点展示平台期识别、执行漏洞定位和温和重启方案。'
+    ? '这是一份平台期复盘：两个月体重基本没动，先看饮料、周末外卖、蛋白质和运动量这几个地方。'
     : isDemo
-    ? '这是 Demo 用户从 96.8kg 逐步降到当前体重的阶段性复盘，重点展示长期趋势、习惯执行和下一阶段塑形。'
-    : '这是基于当前本地数据生成的深度解读，适合在服务不可用时继续查看核心结论。';
+    ? '这是一份 20 周的减重复盘，重点看长期趋势和习惯能不能维持。'
+    : '下面是根据你目前记录生成的分析。数据不多的地方，我会说得保守一些。';
   const stateTone = isDemo2
-    ? '当前更像执行停滞而非生理平台，下一阶段重点是找出高热量饮料、周末外卖、蛋白不足和运动频率不足这些可改变量。'
-    : '整体方向积极，下一阶段更适合把关注点放到体脂、腰围、体能和力量表现。';
+    ? '更像执行上的停滞，不像生理平台。下一阶段先抓饮料、周末外卖、蛋白和运动频率。'
+    : '方向没问题，下一步把注意力放到体脂、腰围、体能和力量。';
 
   return [
-    '# 专属健康报告',
-    '## 当前状态总结',
+    '# 本月健康报告',
+    '## 当前状态',
     `${demoLine} 当前体重 **${curW.toFixed(1)}kg**，BMI **${bmi}**，累计下降 **${lost}kg**，距离目标还差 **${remaining.toFixed(1)}kg**。${stateTone}`,
-    '## 体重趋势判断',
+    '## 体重趋势',
     lost > 0
-      ? `- 过去记录显示体重整体呈下降趋势。\n- 单日上升 1-2kg 多数与盐分、碳水、睡眠和水分有关，不建议因为一天波动就大幅节食。\n- 更应关注 7 日均值，而不是单点数字。`
-      : `- 目前下降趋势还不明显。\n- 建议先把称重、饮食和运动记录连续做满 7 天，再判断真实变化。`,
+      ? `- 从记录看，体重整体在往下走。\n- 单日涨 1–2kg 多半和盐分、碳水、睡眠、水分有关，不用因为一天的数字就大幅节食。\n- 看 7 日均值，比盯单点更准。`
+      : `- 目前下降趋势还不明显。\n- 先把称重、饮食和运动记录连续做满 7 天，再判断真实变化。`,
     '## 饮食与饮水',
-    `- 今日已记录 **${todayTotals.kcal.toLocaleString()} kcal**。\n- 蛋白质 **${todayTotals.protein}g / ${targets.protein}g**。\n- 饮水 **${todayTotals.water}ml / ${targets.water}ml**（${waterPct}%）。\n- ${proteinGap > 0 ? `还差约 **${proteinGap}g** 蛋白质，可用鸡蛋、鱼虾、豆腐、牛奶或即食鸡胸肉补足。` : '蛋白质完成度不错，晚餐注意少油少盐即可。'}`,
+    `- 今天记了 **${todayTotals.kcal.toLocaleString()} kcal**。\n- 蛋白质 **${todayTotals.protein}g / ${targets.protein}g**。\n- 饮水 **${todayTotals.water}ml / ${targets.water}ml**（${waterPct}%）。\n- ${proteinGap > 0 ? `还差约 **${proteinGap}g** 蛋白质，可以用鸡蛋、鱼虾、豆腐、牛奶或即食鸡胸肉补上。` : '蛋白质完成得不错，晚餐少油少盐就行。'}`,
     '## 运动与恢复',
-    '- 建议保持每周 150-300 分钟中等强度活动，并安排 2-3 次抗阻训练。\n- 大体重或膝踝不适时，优先快走、骑行、椭圆机、游泳和弹力带训练。\n- 低冲击比硬撑跑跳更可持续。',
-    '## 产品与工具建议',
+    '- 每周 150–300 分钟中等强度活动，再加 2–3 次力量训练。\n- 体重较大或膝踝不舒服时，优先快走、骑行、椭圆机、游泳和弹力带。\n- 低冲击能坚持，比硬撑着跑跳更有用。',
+    '## 产品怎么用',
     productLine,
-    '## 下阶段 3 个动作',
-    '1. 工作日午餐固定成“半份主食 + 一掌心蛋白 + 双份蔬菜”。\n2. 每周两次力量训练，记录深蹲、推、拉和核心动作完成度。\n3. 每天同一时间称重，看 7 日均值，不用被单日波动带节奏。',
+    '## 接下来先做 3 件事',
+    '1. 工作日午餐固定成“半份主食 + 一掌心蛋白 + 两份蔬菜”。\n2. 每周两次力量训练，记一下深蹲、推、拉和核心做了多少。\n3. 每天同一时间称重，看 7 日均值，别被单日波动带跑。',
     '## 风险提醒',
-    errorMessage ? `> 本次专属报告使用本地规则增强，原因：${errorMessage}` : '> 当前报告基于本地记录生成，如出现快速涨重、浮肿、气短、胸闷等情况，先复核记录并及时咨询医生。'
+    errorMessage ? `> 这次报告用了本地规则增强，原因：${errorMessage}` : '> 报告基于本地记录生成。如果出现快速涨重、浮肿、气短、胸闷，先复核记录，并及时咨询医生。'
   ].filter(Boolean).join('\n');
 }
 
@@ -3361,7 +3361,7 @@ function buildBaseReportContext() {
     return title ? `${title}${desc ? '：' + desc : ''}` : '';
   }).filter(Boolean);
 
-  return `【普通报告基底，请保持同等信息密度并优化表达，不要遗漏关键事实】
+  return `【本地报告基础，事实和数字都要保留】
 报告标题：${getPlainTextById('reportName')}
 综合评分：${getPlainTextById('scoreNum')}；评分结论：${getPlainTextById('scoreTitle')}；说明：${getPlainTextById('scoreText')}
 累计减重：${getPlainTextById('rpt_lost')}（${getPlainTextById('rpt_lost_sub')}）
@@ -3369,15 +3369,15 @@ function buildBaseReportContext() {
 记录次数：${getPlainTextById('rpt_days')}
 预计还需：${getPlainTextById('rpt_weeks')}（${getPlainTextById('rpt_weeks_sub')}）
 目标进度：起始 ${getPlainTextById('rpt_start_w')}kg；当前 ${getPlainTextById('rpt_cur_w')}kg；目标 ${getPlainTextById('rpt_goal_w')}kg；已完成 ${getPlainTextById('rpt_pct')}；还差 ${getPlainTextById('rpt_remaining')}kg
-体重趋势普通解读：${getPlainTextById('insightWeight')}
-营养饮食普通解读：${getPlainTextById('insightNutrition')}
+体重趋势：${getPlainTextById('insightWeight')}
+饮食与营养：${getPlainTextById('insightNutrition')}
 下月行动建议：守住蛋白质底线；从减重转向塑形；稳定称重和水分
 产品推荐：${productCards.join('；') || '暂无'}
 
-【增强要求】
-1. 基于上面的普通报告基底扩写和润色，信息密度要高于普通版，不要只写概括。
-2. 可合并重复表达，但必须覆盖评分、体重趋势、BMI、记录次数、目标进度、营养饮水、行动建议和产品建议。
-3. 输出为 Markdown 二级标题分区，前端会把内容填回普通报告同款板式，作为更华丽、更充实的增强版。`;
+【改写要求】
+1. 以本地报告为基础扩写，不要改数字、日期和结论，也不要编造没记录过的数据。
+2. 可以合并重复表达，但要覆盖评分、体重趋势、BMI、记录次数、目标进度、饮食饮水、行动建议和产品建议。
+3. 按 Markdown 二级标题分区。写得具体、平实，像给本人做复盘；少用口号、排比和“显著提升”“全面改善”这类词。`;
 }
 
 function normalizeMarkdownLine(line) {
@@ -3536,15 +3536,15 @@ function calculateHealthScore({ lost, pct, bmi, todayTotals, targets }) {
 
 function getScoreCopy(score, { lost, pct, bmi, bmiLabel }) {
   if (score >= 85) {
-    return ['表现优秀，持续保持！', `你已累计减重 ${lost}kg，BMI 降至 ${bmi}（${bmiLabel}），减重进度达到总目标的 ${pct}%，近期趋势和执行质量都不错，继续保持当前节奏。`];
+    return ['这段时间做得不错', `累计减了 ${lost}kg，BMI 到 ${bmi}（${bmiLabel}），总进度 ${pct}%。接下来别急着加码，把现在的吃、练、睡守住。`];
   }
   if (score >= 70) {
-    return ['状态良好，仍有优化空间', `累计减重 ${lost}kg，BMI ${bmi}（${bmiLabel}），进度达 ${pct}%。整体方向可行，但仍建议继续稳定饮食记录、运动频率和饮水执行。`];
+    return ['整体在往好的方向走', `累计减重 ${lost}kg，BMI ${bmi}（${bmiLabel}），进度 ${pct}%。还能再稳一点：饮食记录别断，每周保住两次力量，水喝够。`];
   }
   if (score >= 55) {
-    return ['进展偏慢，需要调整策略', `目前累计减重 ${lost}kg，进度 ${pct}%。近期趋势不够理想，建议优先排查外卖油脂、饮料零食、周末放松和运动频率，而不是直接极端节食。`];
+    return ['进度有点慢', `目前减了 ${lost}kg，进度 ${pct}%。先别极端节食，查一下外卖的油、饮料零食、周末吃多和运动次数，通常问题在这几个地方。`];
   }
-  return ['状态预警，建议重新启动计划', `目前减重效果较弱，BMI ${bmi}（${bmiLabel}）。建议先把 7 天饮食、饮水、运动和体重记录做完整，再按可执行的小目标重新启动。`];
+  return ['先重新开始，不用推倒重来', `目前减重效果还不明显，BMI ${bmi}（${bmiLabel}）。先把 7 天的饮食、饮水、运动和体重记完整，再定一个小目标。`];
 }
 
 function getDefaultReportActionCards() {
@@ -3552,20 +3552,20 @@ function getDefaultReportActionCards() {
     {
       icon: '🥗',
       background: 'var(--blue-xlight)',
-      title: '守住蛋白质底线',
-      text: '工作日优先保证鸡胸肉、鱼、蛋、豆腐，晚餐清淡但不空腹，维持减脂期肌肉量。'
+      title: '先把蛋白质吃够',
+      text: '工作日优先保证鸡胸肉、鱼、蛋、豆腐，晚餐清淡但别空腹，减脂期先保住肌肉。'
     },
     {
       icon: '🏃',
       background: 'var(--sky-light)',
-      title: '从减重转向塑形',
-      text: '继续每周 3 次有氧，加入 2 次力量训练，下一阶段重点从体重下降转向腰围和体能改善。'
+      title: '加一点力量训练',
+      text: '每周 3 次有氧，再加 2 次力量；下一阶段看腰围和体能，不只看体重。'
     },
     {
       icon: '😴',
       background: '#eaf3ff',
-      title: '稳定称重和水分',
-      text: '每天早起空腹称重；基础饮水 1500–1700ml，运动或天气热再提高到约 2000–2400ml；单日 1–2kg 波动先看水分和盐分。'
+      title: '称重和喝水固定下来',
+      text: '每天早起空腹称重；平时喝水 1500–1700ml，运动或天热到 2000–2400ml；单日 1–2kg 波动先看水分和盐分。'
     }
   ];
 }
@@ -3575,22 +3575,22 @@ function getDefaultReportProductCards() {
     {
       icon: '🥤',
       title: 'Optislim VLCD Classic 奶昔',
-      text: '进口代餐感强 · 适合早餐/晚餐替换'
+      text: '一袋 165 kcal，适合固定早餐或晚餐'
     },
     {
       icon: '💊',
       title: '薄荷健康 每日燃代餐奶昔',
-      text: '适合边记录边控热量的长期管理用户'
+      text: '先记录，再决定要不要替一餐'
     },
     {
       icon: '🍗',
       title: '鲨鱼菲特 即食鸡胸肉',
-      text: '正餐补蛋白更实用 · 食堂外卖友好'
+      text: '食堂外卖缺蛋白时补一包'
     },
     {
       icon: '🌿',
       title: 'OPTIFAST VLCD ProteinPlus 奶昔',
-      text: '高蛋白临床定位 · 适合结构化替餐'
+      text: '蛋白 28g；严格替餐前先问医生'
     }
   ];
 }
@@ -3691,7 +3691,7 @@ function applyEnhancedReportToBase(text) {
         icon: '🧭',
         iconBg: 'var(--blue-light)',
         background: 'var(--blue-xlight)',
-        title: '专属趋势补充',
+        title: '趋势明细',
         lines: weightLines
       }),
       buildReportInsightBlock({
@@ -3712,7 +3712,7 @@ function applyEnhancedReportToBase(text) {
         icon: '🥗',
         iconBg: '#dbeafe',
         background: '#eaf3ff',
-        title: '专属饮食补充',
+        title: '饮食明细',
         lines: dietLines
       }),
       buildReportInsightBlock({
@@ -3804,7 +3804,7 @@ function showReportNotReadyMessage(readiness) {
   if (statusEl) {
     statusEl.innerHTML = `
       <div style="max-width:520px;margin:0 auto;line-height:1.7;color:var(--text2);">
-        <strong style="color:var(--text);">先坚持记录满 7 天，再生成报告。</strong><br>
+        <strong style="color:var(--text);">先记满 7 天，再生成报告。</strong><br>
         当前有效数据周期约 <strong>${days}</strong> 天，还差 <strong>${missing}</strong> 天。7 天内才能看到基础趋势，避免把盐分、饮水、睡眠或单次称重误差当成真实变化。
         <br>这几天可以继续记录体重、饮食、饮水和运动；满 7 天后再生成，报告会更准确也更像一份真正的健康总结。
       </div>`;
@@ -3857,14 +3857,16 @@ function renderBaseReport(options = {}) {
   const waterPct = targets.water ? Math.round(todayTotals.water / targets.water * 100) : 0;
   const proteinPct = targets.protein ? Math.min(140, Math.round(todayTotals.protein / targets.protein * 100)) : 0;
   const calorieGap = Math.max(0, (intake || 0) - todayTotals.kcal);
-  const favoriteFoodText = state.favoriteFoods ? `偏好食物可继续围绕 ${escapeHtml(state.favoriteFoods)} 做低油低糖组合。` : '建议把鸡蛋、鱼虾、鸡胸肉、牛肉、豆腐、无糖酸奶等作为高频蛋白来源。';
-  const dietaryText = state.dietaryPreferences ? `已记录饮食偏好：${escapeHtml(state.dietaryPreferences)}。` : '暂未填写特殊饮食限制，可在资料里补充忌口、口味和外卖习惯。';
+  const favoriteFoodText = state.favoriteFoods ? `常吃的有 ${escapeHtml(state.favoriteFoods)}。做法上少油少糖，先把蛋白质吃够。` : '鸡蛋、鱼虾、鸡胸肉、牛肉、豆腐、无糖酸奶，挑几样常备。';
+  const dietaryText = state.dietaryPreferences ? `你填过的饮食偏好：${escapeHtml(state.dietaryPreferences)}。` : '还没填忌口和外卖习惯，可以到档案里补一下。';
   const productText = state.productPreferences?.length
-    ? `产品偏好可优先参考 ${escapeHtml(state.productPreferences.slice(0, 4).join('、'))}，作为控热量或补蛋白工具。`
-    : '如需要代餐或轻食，可优先选择高蛋白、低添加糖、标签清楚的产品。';
+    ? `你勾过 ${escapeHtml(state.productPreferences.slice(0, 4).join('、'))}。它们只解决忙的时候怎么吃，不负责让你掉秤。`
+    : '要买代餐或轻食，先看蛋白质、糖和份量，别只看包装上的“低脂”。';
 
   document.getElementById('rpt_lost').innerHTML = lost + '<span class="unit">kg</span>';
-  document.getElementById('rpt_lost_sub').textContent = lost >= 2 ? '优秀进度 🎉' : lost > 0 ? '稳步减重中' : '需要加把劲';
+  document.getElementById('rpt_lost_sub').textContent = lost > 0
+    ? `比起点少了 ${lost.toFixed(1)}kg`
+    : lost < 0 ? `比起点重了 ${Math.abs(lost).toFixed(1)}kg` : '和起点差不多';
   document.getElementById('rpt_bmi').textContent = bmi;
   document.getElementById('rpt_bmi_sub').textContent = bmiLabel;
   document.getElementById('rpt_days').innerHTML = weightLog.length + '<span class="unit">次</span>';
@@ -3896,46 +3898,57 @@ function renderBaseReport(options = {}) {
     const weeks = Math.max(1, (last - first) / (7 * 86400000));
     avgWeekly = lost / weeks;
   }
+  const trendTitle = lost <= 0
+    ? '基本没动'
+    : avgWeekly < weeklyLoss * 0.5 ? '掉得有点慢' : '在按计划往下走';
+  const trendText = lost <= 0
+    ? `共记录 ${weightLog.length} 次，体重和起点差不多。先别急着节食，把最近两周的饮食和饮水记完整，再看问题出在哪。`
+    : avgWeekly < weeklyLoss * 0.5
+      ? `共记录 ${weightLog.length} 次，累计减重 ${lost}kg，平均每周约 ${avgWeekly.toFixed(2)}kg，低于目标的 ${weeklyLoss}kg。先查饮食记录有没有漏、周末有没有吃超，再决定要不要加运动。`
+      : `共记录 ${weightLog.length} 次，累计减重 ${lost}kg，平均每周约 ${avgWeekly.toFixed(2)}kg，接近目标的 ${weeklyLoss}kg。按这个节奏走就行，不用再加码。`;
   document.getElementById('insightWeight').innerHTML = `
     <div class="report-insight-row">
       <div class="report-insight" style="background:var(--blue-xlight);">
         <div class="insight-icon" style="background:var(--blue-light);">📉</div>
         <div class="insight-body">
-          <div class="insight-title">减重趋势${lost > 0 ? '良好' : '需改善'}</div>
-          <div class="insight-text">共记录 ${weightLog.length} 次，累计减重 ${lost}kg，平均每周约 ${avgWeekly.toFixed(2)}kg，${lost >= weeklyLoss ? '处于当前目标节奏内' : '速度偏慢，建议检查热量赤字执行情况'}。</div>
+          <div class="insight-title">${trendTitle}</div>
+          <div class="insight-text">${trendText}</div>
         </div>
       </div>
-      ${hasRebound ? '<div class="report-insight" style="background:#eef5ff;"><div class="insight-icon" style="background:#dbeafe;">⚠️</div><div class="insight-body"><div class="insight-title">检测到体重反弹</div><div class="insight-text">记录中出现体重回升，可能与周末饮食放松或水分波动有关。建议周末保持记录习惯，避免暴食。</div></div></div>' : '<div class="report-insight" style="background:#eaf3ff;"><div class="insight-icon" style="background:#dbeafe;">✅</div><div class="insight-body"><div class="insight-title">体重无明显反弹</div><div class="insight-text">记录期间体重稳定下降，无明显波动，说明饮食和运动计划执行稳定，继续保持！</div></div></div>'}
+      ${hasRebound ? '<div class="report-insight" style="background:#eef5ff;"><div class="insight-icon" style="background:#dbeafe;">⚠️</div><div class="insight-body"><div class="insight-title">中间有回升</div><div class="insight-text">记录里体重有回升，先看是不是周末吃多、盐分或水分；继续记，别因为一两天的数字就大幅节食。</div></div></div>' : '<div class="report-insight" style="background:#eaf3ff;"><div class="insight-icon" style="background:#dbeafe;">✅</div><div class="insight-body"><div class="insight-title">没有明显回升</div><div class="insight-text">整段记录基本在往下走。继续保持称重和记录，不用天天盯小数点。</div></div></div>'}
     </div>
   `;
 
+  const calorieLine = calorieGap > 0
+    ? `今天还能安排约 ${calorieGap.toLocaleString()} kcal`
+    : `今天已经超出约 ${Math.abs((intake || 0) - todayTotals.kcal).toLocaleString()} kcal`;
   document.getElementById('insightNutrition').innerHTML = `
     <div class="report-insight" style="background:#eaf3ff;">
       <div class="insight-icon" style="background:#dbeafe;">✅</div>
       <div class="insight-body">
-        <div class="insight-title">热量与宏量营养</div>
-        <div class="insight-text">当前每日推荐摄入约 ${intake.toLocaleString()} kcal，赤字约 ${deficit.toLocaleString()} kcal。今日已记录 ${todayTotals.kcal.toLocaleString()} kcal，还可安排约 ${calorieGap.toLocaleString()} kcal；蛋白质 ${todayTotals.protein}g / ${targets.protein}g（${proteinPct}%），碳水 ${todayTotals.carbs}g / ${targets.carbs}g，脂肪 ${todayTotals.fat}g / ${targets.fat}g。</div>
+        <div class="insight-title">热量和三大营养素</div>
+        <div class="insight-text">每日推荐摄入约 ${intake.toLocaleString()} kcal，赤字约 ${deficit.toLocaleString()} kcal。今天记了 ${todayTotals.kcal.toLocaleString()} kcal，${calorieLine}；蛋白质 ${todayTotals.protein}g / ${targets.protein}g（${proteinPct}%），碳水 ${todayTotals.carbs}g / ${targets.carbs}g，脂肪 ${todayTotals.fat}g / ${targets.fat}g。</div>
       </div>
     </div>
     <div class="report-insight" style="background:var(--blue-xlight);margin-bottom:10px;">
       <div class="insight-icon" style="background:var(--blue-light);">🍱</div>
       <div class="insight-body">
-        <div class="insight-title">餐次结构与个人偏好</div>
-        <div class="insight-text">${dietaryText} ${favoriteFoodText} 早餐守住蛋白质，午餐控制主食和油脂，晚餐以蔬菜+优质蛋白收口，避免用极低热量硬扛导致夜间补偿性进食。</div>
+        <div class="insight-title">吃了什么，偏好是什么</div>
+        <div class="insight-text">${dietaryText} ${favoriteFoodText} 早餐先把蛋白质吃够；午餐主食半份、少油；晚餐用蔬菜和蛋白收口，别白天饿着、晚上补回来。</div>
       </div>
     </div>
     <div class="report-insight" style="background:#eef5ff;margin-bottom:10px;">
       <div class="insight-icon" style="background:#dbeafe;">💧</div>
       <div class="insight-body">
-        <div class="insight-title">水分摄入${waterPct >= 90 ? '已接近达标' : '建议加强'}</div>
-        <div class="insight-text">今日饮水 ${todayTotals.water}ml / ${targets.water}ml（${waterPct}%）。若当天运动、出汗、外卖偏咸或体重短期上浮，优先复核盐分、饮水、睡眠和排便，不要立刻用断食或过量运动补偿。</div>
+        <div class="insight-title">水喝得${waterPct >= 90 ? '差不多' : '少了点'}</div>
+        <div class="insight-text">今天饮水 ${todayTotals.water}ml / ${targets.water}ml（${waterPct}%）。如果运动、出汗、外卖偏咸，或者体重短期上浮，先看盐分、饮水、睡眠和排便，别立刻断食或加练补回来。</div>
       </div>
     </div>
     <div class="report-insight" style="background:#eaf3ff;">
       <div class="insight-icon" style="background:#dbeafe;">🛒</div>
       <div class="insight-body">
-        <div class="insight-title">产品与执行补充</div>
-        <div class="insight-text">${productText} 它们更适合作为早餐、加班晚餐、运动后补给或外卖日的结构化替代，不应替代长期正餐能力。</div>
+        <div class="insight-title">产品怎么用</div>
+        <div class="insight-text">${productText}</div>
       </div>
     </div>
   `;
@@ -4043,7 +4056,7 @@ async function pollReportJob(reportId, useV2, statusEl) {
     if (statusEl) {
       statusEl.textContent = job.status === 'queued'
         ? `已进入队列${job.position ? `，前面还有 ${job.position} 份` : ''}，请稍候…`
-        : '正在生成专属报告…';
+        : '正在生成报告…';
     }
   }
   throw new Error('报告生成超时（240秒）');
@@ -4076,7 +4089,7 @@ async function requestDeepReport(payload, statusEl) {
     if (statusEl) {
       statusEl.textContent = data.status === 'queued'
         ? `已进入队列${data.position ? `，前面还有 ${data.position} 份` : ''}，请稍候…`
-        : '正在生成专属报告…';
+        : '正在生成报告…';
     }
     return await pollReportJob(data.report_id, useV2, statusEl);
   }
@@ -4102,9 +4115,9 @@ async function generateReport(mode = 'llm') {
 
   aiBtn.disabled = true;
   localBtn.disabled = true;
-  aiBtn.textContent = mode === 'llm' ? '正在生成专属报告…' : '生成专属报告';
-  localBtn.textContent = mode === 'local' ? '正在生成普通报告…' : '生成普通报告';
-  if (statusEl) statusEl.textContent = mode === 'llm' ? '正在分析最新健康数据…' : '正在生成普通报告…';
+  aiBtn.textContent = mode === 'llm' ? '正在生成报告…' : '生成报告';
+  localBtn.textContent = mode === 'local' ? '正在生成本地版…' : '快速生成本地版';
+  if (statusEl) statusEl.textContent = mode === 'llm' ? '正在整理最新数据…' : '正在生成本地版…';
   if (mode === 'llm') refreshReportQueueStatus();
 
   let cacheSignature;
@@ -4119,7 +4132,7 @@ async function generateReport(mode = 'llm') {
       setReportSource('local');
       updateReportButtons('local_ready');
       appendStructuredEvent('report_generated', { mode: 'local', readiness_days: readiness.days, cached: false, fallback_used: false });
-      toast('普通健康报告已生成 📊');
+      toast('本地版报告生成好了');
       return;
     }
 
@@ -4137,9 +4150,9 @@ async function generateReport(mode = 'llm') {
       updateReportButtons(cachedReport.fallbackUsed ? 'llm_fallback' : 'llm_ready', cachedReport.fallbackUsed);
       if (statusEl) statusEl.textContent = cachedReport.stale
         ? '数据已变更，建议重新生成下方报告'
-        : '当前展示今日专属报告';
+        : '当前展示本月报告';
       appendStructuredEvent('report_generated', { mode: 'llm', readiness_days: readiness.days, cached: true, fallback_used: !!cachedReport.fallbackUsed });
-      toast(cachedReport.stale ? '已加载当日旧报告，数据已变更' : '已加载今日专属报告');
+      toast(cachedReport.stale ? '已加载旧报告，数据有更新' : '已加载今天生成的报告');
       return;
     }
 
@@ -4166,7 +4179,7 @@ async function generateReport(mode = 'llm') {
     setReportSource('llm');
     updateReportButtons('llm_ready');
     appendStructuredEvent('report_generated', { mode: 'llm', readiness_days: readiness.days, cached: !!data.cached, fallback_used: false });
-    toast(data.cached ? '已加载服务端缓存报告' : '专属健康报告已生成 🧠');
+    toast(data.cached ? '已加载上次生成的报告' : '报告生成好了');
   } catch (err) {
     const isTimeout = err.name === 'AbortError' || err.message.includes('超时');
     console.warn('Deep report unavailable, falling back to local report:', err.message);
@@ -4182,7 +4195,7 @@ async function generateReport(mode = 'llm') {
     localBtn.disabled = false;
     updateReportButtons('llm_fallback', true);
     appendStructuredEvent('report_generated', { mode: 'llm', readiness_days: readiness.days, cached: false, fallback_used: true });
-    toast(isTimeout ? 'AI 响应超时，已生成本地报告 ⏱️' : '已生成本地专属报告');
+    toast(isTimeout ? '详细分析等太久了，先给你本地版' : '已生成本地版');
   } finally {
     aiBtn.disabled = false;
     localBtn.disabled = false;
@@ -4238,7 +4251,7 @@ function resetReport() {
   setAiReportState(false);
   setReportStaleBanner(false);
   const statusEl = document.getElementById('reportGenStatus');
-  if (statusEl) statusEl.textContent = '深度服务不可用时会自动使用本地专属版';
+  if (statusEl) statusEl.textContent = '详细服务不可用时会自动生成本地版';
   updateReportButtons('initial');
 }
 
@@ -4335,38 +4348,38 @@ function getLocalResponse(userText) {
   }
 
   if (isDemo2 && (text.includes('为什么') || text.includes('停滞') || text.includes('没怎么减') || text.includes('找出') || text.includes('问题'))) {
-    return `📉 <b>Demo2 停滞原因复盘</b><br><br>
-李娜两个月从 ${getStartWeight().toFixed(1)}kg 到 ${w.toFixed(1)}kg，几乎没有实质下降。更像是 <b>执行漏洞叠加</b>，不是神秘代谢坏掉：<br><br>
-1️⃣ <b>热量缺口不稳定</b>：工作日外卖、晚餐偏多、奶茶和零食把本来不大的热量赤字吃回去了。<br>
-2️⃣ <b>蛋白质和饮水执行一般</b>：饱腹感和恢复不够稳，更容易晚上补偿性进食。<br>
-3️⃣ <b>运动频率偏低</b>：活动量不足，周末放松后体重容易来回波动。<br><br>
-建议先别极端节食，先把饮料、外卖油脂、晚餐份量和每周运动频率这几个关键点收紧。`;
+    return `📉 <b>李娜的停滞复盘</b><br><br>
+李娜两个月从 ${getStartWeight().toFixed(1)}kg 到 ${w.toFixed(1)}kg，基本没动。看起来不是代谢突然坏了，更像是几个小口子一起漏：<br><br>
+1️⃣ <b>热量缺口不稳定</b>：工作日能控制，晚上和周末又吃回来，平均下来缺口很小。<br>
+2️⃣ <b>蛋白质和饮水不够</b>：饱腹感差，晚上更容易补一顿。<br>
+3️⃣ <b>活动量偏少</b>：周末吃多后体重来回晃，很难形成下降趋势。<br><br>
+先别急着极端节食。把饮料、外卖油、晚餐份量和每周运动次数这几件事收紧，观察两周。`;
   }
 
   if (!isDemo2 && isDemo && (text.includes('为什么瘦') || text.includes('总结') || text.includes('复盘') || text.includes('瘦下来'))) {
     const lost = (getStartWeight() - w).toFixed(1);
-    return `📉 <b>Demo 复盘：从胖到瘦的关键路径</b><br><br>
-陈明从 ${getStartWeight().toFixed(1)}kg 降到 ${w.toFixed(1)}kg，累计下降 <b>${lost}kg</b>。真正起作用的不是单点技巧，而是三件事持续联动：<br><br>
-1️⃣ <b>热量赤字稳定</b>：没有极端节食，而是把每日摄入稳定在可坚持区间。<br>
-2️⃣ <b>蛋白质足够</b>：鸡胸肉、鱼、蛋、豆腐和蛋白棒支撑饱腹感，也保护肌肉。<br>
-3️⃣ <b>运动从消耗转向习惯</b>：先有氧建立消耗，再加入力量训练，让后期更不容易反弹。<br><br>
-下一阶段建议不只盯体重，开始看腰围、体能和力量表现。`;
+    return `📉 <b>陈明的减重复盘</b><br><br>
+陈明从 ${getStartWeight().toFixed(1)}kg 降到 ${w.toFixed(1)}kg，累计下降 <b>${lost}kg</b>。能降下来，靠的不是某个技巧，主要是三件事一直没断：<br><br>
+1️⃣ <b>每天留一点缺口</b>：大概 500–700 kcal，没有饿到失控。<br>
+2️⃣ <b>蛋白质吃够</b>：鸡胸肉、鱼、蛋、豆腐轮着来，饱腹感稳。<br>
+3️⃣ <b>运动变成习惯</b>：先快走，后来加力量，慢慢不用靠意志力硬撑。<br><br>
+下一阶段别只盯体重，腰围、体能和力量都值得记。`;
   }
 
   if (isDemo && (text.includes('下周') || text.includes('继续减脂') || text.includes('安排'))) {
-    return `🗓️ <b>Demo 下周执行方案</b><br><br>
-目标：继续从 ${w.toFixed(1)}kg 向 ${goal.toFixed(1)}kg 走，但节奏从“快速下降”切到“稳住体脂、保肌肉”。<br><br>
-🥗 <b>饮食</b>：工作日保持 1800-1900 kcal；每餐先定蛋白质，午餐外卖选择鸡胸/牛肉/鱼 + 半份主食 + 双份蔬菜，麻辣烫选清汤少酱。<br>
-🏋️ <b>运动</b>：周一/三力量训练，周二/五骑行或快走 40 分钟，周末一次长距离低强度有氧或 8000 步城市步行。<br>
-💧 <b>习惯</b>：基础饮水 1500-1700ml，运动日提高到约 2000-2400ml；早起空腹称重，看到 1-2kg 波动先看盐分、碳水和睡眠。`;
+    return `🗓️ <b>陈明下周的安排</b><br><br>
+目标还是从 ${w.toFixed(1)}kg 往 ${goal.toFixed(1)}kg 走，但节奏放稳一点，先把体脂和力量守住。<br><br>
+🥗 <b>吃</b>：工作日 1800–1900 kcal。每餐先定蛋白质，外卖选鸡胸、牛肉或鱼，主食半份，蔬菜两份；麻辣烫选清汤、少酱。<br>
+🏋️ <b>练</b>：周一、周三力量；周二、周五骑行或快走 40 分钟；周末挑一天走够 8000 步。<br>
+💧 <b>习惯</b>：平时喝水 1500–1700ml，运动日到 2000–2400ml。早起空腹称重，看到 1–2kg 波动先看盐、碳水和睡眠。`;
   }
 
   // 饮食评估
   if (text.includes('吃了') || text.includes('吃') || text.includes('早餐') || text.includes('午餐') || text.includes('晚餐') || text.includes('喝')) {
-    let reply = `🥗 <b>饮食评估 & 建议</b><br><br>`;
-    if (text.includes('沙拉')) reply += `✅ 沙拉是很好的选择！建议搭配优质蛋白（鸡胸肉/鸡蛋/豆腐），主食改为杂粮饭。`;
-    if (text.includes('鸡胸肉')) reply += `✅ 鸡胸肉是低脂高蛋白的优质选择，约 100g 含 22g 蛋白质，仅 100 kcal。`;
-    if (text.includes('米饭') || text.includes('米')) reply += `✅ 米饭可以吃，建议控制在 100g（一拳头大小），优先选择杂粮饭。`;
+    let reply = `🥗 <b>这顿吃得怎么样</b><br><br>`;
+    if (text.includes('沙拉')) reply += `沙拉可以，但别只吃草。加一份鸡胸、鸡蛋或豆腐，主食来半份杂粮饭，晚上不容易饿。<br>`;
+    if (text.includes('鸡胸肉')) reply += `鸡胸肉没问题，100g 大约 22g 蛋白质、100 kcal；别煎得太油，酱汁另放。<br>`;
+    if (text.includes('米饭') || text.includes('米')) reply += `米饭不用戒，先盛半碗；能换杂粮饭更好。<br>`;
     if (text.includes('水')) {
       const match = text.match(/([\d.]+)\s*l/);
       if (match) {
@@ -4387,46 +4400,46 @@ function getLocalResponse(userText) {
     const bmiFloat = parseFloat(bmi);
     let exerciseNote = '';
     if (bmiFloat >= 28) {
-      exerciseNote = '⚠️ 当前 BMI 较高，建议从快走、游泳、骑行、椭圆机等低冲击运动开始，先避免跑步、跳绳和高跳跃 HIIT。';
+      exerciseNote = '⚠️ 这个 BMI 先别急着跑跳。快走、游泳、骑行、椭圆机更稳，等体重下来一点再加跑步和 HIIT。';
     } else {
-      exerciseNote = '✅ 当前 BMI 适合多种运动，有氧+力量结合效果更稳，居家弹力带训练也可以算数。';
+      exerciseNote = '✅ 这个体重可以练的项目不少。有氧加力量，比只跑步更稳；在家用弹力带也算。';
     }
-    return `🏃 <b>今日运动推荐</b><br><br>
+    return `🏃 <b>今天怎么练</b><br><br>
 ${exerciseNote}<br><br>
-📋 <b>推荐方案：</b><br>
-• 🔥 热身 5-10 分钟（动态拉伸）<br>
-• 🏋️ 力量训练 20-30 分钟（深蹲/椅子起立 + 俯卧撑 + 弹力带划船）<br>
-• 🏃 有氧 30 分钟（快走/骑行/椭圆机，心率 125-140）<br>
-• 🧘 拉伸 5-10 分钟<br><br>
-📊 你的数据：体重 ${w.toFixed(1)} kg · BMI ${bmi} · 目标每周减 ${getWeeklyLossTarget().toFixed(1)} kg`;
+📋 <b>可以照这个来：</b><br>
+• 🔥 热身 5–10 分钟（动态拉伸）<br>
+• 🏋️ 力量 20–30 分钟（深蹲/椅子起立 + 俯卧撑 + 弹力带划船）<br>
+• 🏃 有氧 30 分钟（快走/骑行/椭圆机，心率 125–140）<br>
+• 🧘 拉伸 5–10 分钟<br><br>
+📊 你现在的数据：体重 ${w.toFixed(1)} kg · BMI ${bmi} · 每周目标减 ${getWeeklyLossTarget().toFixed(1)} kg`;
   }
 
   // 产品/代餐推荐
   if (text.includes('代餐') || text.includes('产品') || text.includes('奶昔') || text.includes('蛋白') || text.includes('推荐') || text.includes('买')) {
-    return `🛒 <b>食品 & 代餐推荐</b><br><br>
-根据你的情况（目标减至 ${goal} kg），推荐以下产品：<br><br>
-<b>🥤 代餐奶昔</b><br>
-• Optislim VLCD Classic — 进口代餐感强，适合早餐/晚餐标准化替换<br>
-• OPTIFAST VLCD ProteinPlus — 高蛋白、临床定位更强，适合结构化替餐人群<br>
-• WonderLab/薄荷健康 — 口味更贴近中国用户，适合从奶茶甜品过渡<br><br>
-<b>🍫 代餐棒</b><br>
-• ffit8 蛋白棒 — 下午加餐替代饼干蛋糕，不建议额外叠加<br>
-• OPTIFAST/Optislim 代餐棒 — 出差、开会、通勤时更便携<br><br>
-<b>🍗 即食蛋白质</b><br>
-• 鲨鱼菲特即食鸡胸肉 — 食堂外卖补蛋白，搭配半份主食和双份蔬菜<br>
-• 王饱饱/燕麦类 — 早餐主食升级，注意控制份量和添加糖<br><br>
-💡 建议前往「产品」页面查看更多详情！`;
+    return `🛒 <b>代餐和食品，怎么选</b><br><br>
+你现在目标是 ${goal} kg。先说结论：代餐只是替一餐，不是额外加餐，也别天天三顿都靠它。<br><br>
+<b>🥤 想替早餐或晚餐</b><br>
+• Optislim Classic — 一袋 165 kcal，便宜、分量固定，口味多<br>
+• OPTIFAST ProteinPlus — 蛋白 28g，热量固定；BMI 较高或有慢病先问医生<br>
+• WonderLab / 薄荷健康 — 口味更像奶茶，适合从甜饮料过渡<br><br>
+<b>🍫 下午饿了或出差</b><br>
+• ffit8 蛋白棒 — 替饼干蛋糕可以，一天最多一根<br>
+• Optislim / OPTIFAST 代餐棒 — 带着方便，一条就是一餐的量<br><br>
+<b>🍗 正餐补蛋白</b><br>
+• 鲨鱼菲特鸡胸肉 — 食堂外卖缺蛋白时补一包<br>
+• 王饱饱燕麦 — 当早餐主食，抓一小把，别当零食吃<br><br>
+💡 详细价格和份量在「产品」页。`;
   }
 
   // 注意事项/安全提醒
   if (text.includes('注意') || text.includes('安全') || text.includes('健康') || text.includes('反弹') || text.includes('平台')) {
-    return `⚠️ <b>减重注意事项</b><br><br>
-1️⃣ <b>合理速度</b>：每周减重 0.5-1.0 kg 为安全范围，过快可能流失肌肉<br>
-2️⃣ <b>蛋白质充足</b>：每日至少 1.2g/kg 体重，保护减脂期肌肉<br>
-3️⃣ <b>饮水充足</b>：基础 1500-1700ml，运动和出汗日提高到约 2000ml 以上<br>
-4️⃣ <b>睡眠重要</b>：23点前入睡，7-8 小时，睡眠不足会升高皮质醇阻碍减脂<br>
-5️⃣ <b>避免极端</b>：不要低于 1200 kcal/天，会造成代谢适应性降低<br>
-6️⃣ <b>平台期</b>：正常现象，可尝试调整饮食结构或增加运动强度<br><br>
+    return `⚠️ <b>减重时先守住这几条</b><br><br>
+1️⃣ <b>速度</b>：每周 0.5–1.0 kg 比较稳，掉太快容易掉肌肉。<br>
+2️⃣ <b>蛋白质</b>：每天大约 1.2g/kg 体重，肉、蛋、奶、豆换着吃。<br>
+3️⃣ <b>水</b>：平时 1500–1700ml，运动或出汗多时到 2000ml 左右。<br>
+4️⃣ <b>睡眠</b>：尽量睡 7–8 小时。睡不够，第二天更容易饿，也更难坚持。<br>
+5️⃣ <b>别压太低</b>：不要长期低于 1200 kcal/天，容易反弹，也可能影响身体状态。<br>
+6️⃣ <b>平台期</b>：先看两周趋势，再决定要不要调饮食或运动。<br><br>
 📊 当前：体重 ${w.toFixed(1)} kg · 目标 ${goal} kg · 还需减 ${diff.toFixed(1)} kg`;
   }
 
@@ -4435,40 +4448,38 @@ ${exerciseNote}<br><br>
     const lost = (getStartWeight() - w).toFixed(1);
     const bmiLabel = bmiMeta.label;
     let status = '';
-    if (parseFloat(bmi) < 24) status = '✅ 体重管理效果良好！';
-    else if (parseFloat(bmi) < 28) status = '📈 正在稳步下降中，继续坚持！';
-    else status = '💪 已开始行动就是胜利，保持节奏！';
-    return `📊 <b>个人健康综合分析</b><br><br>
+    if (parseFloat(bmi) < 24) status = '体重在正常范围内，接下来重点是稳住。';
+    else if (parseFloat(bmi) < 28) status = '体重在往下走，先把现在的节奏守住。';
+    else status = '先把能做的做起来：吃够蛋白质、少喝含糖饮料、每天走一走。';
+    return `📊 <b>你现在的状态</b><br><br>
 ${status}<br><br>
-<b>核心指标：</b><br>
+<b>几个数字：</b><br>
 • 体重：${w.toFixed(1)} kg<br>
 • BMI：${bmi}（${bmiLabel}）<br>
 • 目标：${goal} kg<br>
 • 已减：${lost} kg<br>
 • 还需：${diff.toFixed(1)} kg<br>
-• 预计还需 ${Math.ceil(diff / getWeeklyLossTarget())} 周<br><br>
-<b>建议：</b><br>
-🥗 增加蔬菜至 500g/天，全谷物占主食 50%<br>
-🏃 每周运动 4-5 次，有氧+力量结合<br>
-💧 基础饮水 1500-1700ml，运动日约 2000ml<br>
-😴 保证 7-8 小时睡眠<br><br>
-💡 你也可以到「健康报告」页面生成本月详细报告！`;
+• 按现在的速度，大约还要 ${Math.ceil(diff / getWeeklyLossTarget())} 周<br><br>
+<b>接下来先做这几件：</b><br>
+🥗 每天蔬菜吃到 500g 左右，主食里有一半换成全谷物<br>
+🏃 每周动 4–5 次，有氧加两次力量<br>
+💧 平时喝水 1500–1700ml，运动日加到 2000ml 左右<br>
+😴 尽量睡 7–8 小时<br><br>
+💡 想看完整分析，去「健康报告」生成本月报告。`;
   }
 
   // 默认回复
-  return `你好！我是你的 SlimTrack 健康助手 🧠<br><br>
-我可以帮你：<br>
-🥗 <b>饮食评估</b> — 告诉我你今天吃了什么，我会分析热量和建议<br>
-🏃 <b>运动推荐</b> — 根据你的身体数据推荐运动方案<br>
-🍽️ <b>代餐指导</b> — 推荐适合的代餐产品和使用方法<br>
-🛒 <b>食品推荐</b> — 推荐健康食品/代餐产品<br>
-⚠️ <b>注意事项</b> — 减重健康提醒<br>
-📊 <b>健康分析</b> — 综合分析当前状态<br><br>
-💡 <b>试试问我：</b><br>
+  return `你好，我是 SlimTrack 的健康助手。<br><br>
+你可以直接问我：<br>
+🥗 <b>这顿吃得怎么样</b> — 告诉我今天吃了什么，我帮你看看热量和蛋白质够不够<br>
+🏃 <b>今天怎么练</b> — 按你的体重和 BMI 给一个能做的方案<br>
+🍽️ <b>代餐怎么选</b> — 什么时候替、替哪一餐、别怎么吃<br>
+📊 <b>看看最近状态</b> — 体重、BMI、进度一起过一遍<br><br>
+💡 <b>不知道怎么问，可以试试：</b><br>
 • "我今天吃了沙拉和鸡胸肉，喝了1.5L水"<br>
-• "给我一个运动计划"<br>
-• "我适合用什么代餐产品？"<br>
-• "帮我分析一下我的状态"`;
+• "给我一个今天能做完的运动计划"<br>
+• "代餐替哪一餐比较合适"<br>
+• "帮我看看这个月的状态"`;
 }
 
 
@@ -4715,7 +4726,7 @@ function applyBackendAction(action) {
   if (action.type === 'set_goal' && value >= 40 && value <= 200) {
     state.goalWeight = Math.round(value * 10) / 10;
     refreshAllDerivedUI({ syncBackend: true });
-    toast(`智能建议已应用：目标体重 ${state.goalWeight.toFixed(1)} kg`);
+    toast(`已把目标体重改成 ${state.goalWeight.toFixed(1)} kg`);
     return true;
   }
 
@@ -4724,7 +4735,7 @@ function applyBackendAction(action) {
     recalcTDEE();
     persistData();
     queueProfileSync();
-    toast(`智能建议已应用：每日摄入 ${state.manualDailyIntake.toLocaleString()} kcal`);
+    toast(`已把每日摄入改成 ${state.manualDailyIntake.toLocaleString()} kcal`);
     return true;
   }
 
@@ -5436,7 +5447,7 @@ function importBackup(event) {
 async function clearAllData() {
   const firstConfirm = window.confirm('这会清除当前浏览器里的档案、体重记录、饮食记录、饮水记录、睡眠记录和报告缓存。此操作不可撤销，确定继续吗？');
   if (!firstConfirm) return;
-  const secondConfirm = window.confirm('请再次确认：清除后会回到初始设置页，Demo 场景、专属报告缓存和本地聊天尺寸设置也会被清空。确定彻底重置吗？');
+  const secondConfirm = window.confirm('请再次确认：清除后会回到初始设置页，Demo 场景、报告缓存和本地聊天尺寸设置也会被清空。确定彻底重置吗？');
   if (!secondConfirm) return;
 
   // A signed-in account hydrates from the backend on the next refresh. Reset
