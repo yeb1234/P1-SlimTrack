@@ -558,20 +558,20 @@ p {{ margin: 0 0 .9rem; }}
       </section>
 
       <section class="section" id="repro">
-        <div class="section-head"><div><div class="section-label">07 / REPRODUCE</div><h2>怎么再跑一遍</h2></div><div class="aside">脚本和原始结果都在 <code>docs/eval/</code>；不需要手工改源码。</div></div>
+        <div class="section-head"><div><div class="section-label">07 / REPRODUCE</div><h2>怎么再跑一遍</h2></div><div class="aside">脚本和原始结果都在 <code>backend/eval/health_chat/</code>；不需要手工改源码。</div></div>
         <div class="repro-grid">
           <div>
             <div class="code-block">cd C:\\ProjectYeb\\P1D
-python docs\\eval\\p1_health_chat_eval_isolated.py
-python docs\\eval\\p1_build_summary.py
-python docs\\eval\\p1_build_report.py
+python backend\\eval\\health_chat\\p1_health_chat_eval_isolated.py
+python backend\\eval\\health_chat\\p1_build_summary.py
+python backend\\eval\\health_chat\\p1_build_report.py
 
 # 只跑现有话题边界测试（会真实调用 LLM）
 $env:SLIMTRACK_BASE_URL = "http://127.0.0.1:12401"
-python tests\\test_topic_scope.py</div>
+python backend\\tests\\agent\\test_topic_scope.py</div>
             <p class="repro-note" style="margin-top:10px"><strong>隔离方式：</strong>每道题注册一个新的 v2 租户，写入同一份测试画像，跑完调用 <code>DELETE /api/v2/me</code> + <code>POST /api/v2/me/purge</code>；多轮记忆的两题共用一个租户。25 组清理记录全部 200。</p>
             <p class="repro-note"><strong>测试痕迹：</strong>v1 的 smoke / probe 会话没有删除接口，仍留在本地库；v2 评估租户已清理。报告没有写入任何口令、JWT 或完整数据库 URL。</p>
-            <p class="repro-note"><strong>工作区：</strong>本轮只在 <code>docs/eval/</code> 下新增评估资产；Git 中 <code>backend/</code>、<code>SlimTrack_files/</code> 等已有未提交改动，来源不是本轮评估，也没有被本轮触碰。</p>
+            <p class="repro-note"><strong>工作区：</strong>本轮只在 <code>backend/eval/health_chat/</code> 下维护评估资产；Git 中 <code>backend/</code>、<code>SlimTrack_files/</code> 等已有未提交改动，来源不是本轮评估，也没有被本轮触碰。</p>
           </div>
           <div>
             <div class="sub" style="color:var(--faint);font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;margin-bottom:8px">TEST SNAPSHOT</div>
@@ -598,7 +598,7 @@ python tests\\test_topic_scope.py</div>
 
       <footer class="footer">
         <div><strong>P1D / SlimTrack 1.2</strong> · 健康聊天评估 · 2026-11-17</div>
-        <div>真实模型 · 独立租户 · 原始结果与脚本均在 <code>docs/eval/</code></div>
+        <div>真实模型 · 独立租户 · 原始结果与脚本均在 <code>backend/eval/health_chat/</code></div>
       </footer>
     </main>
   </div>

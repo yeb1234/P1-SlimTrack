@@ -60,7 +60,7 @@ SUITES = [
     ("注册空白档案", "backend/tests/db/test_registration_blank.py", True, False, 180),
     ("MCP 工具调用日志", "backend/tests/integration/test_mcp_tool_logging.py", True, False, 180),
     # Needs a live model for the chat step -> only runs with --llm.
-    ("前端登录流程", "backend/tests/api/test_frontend_auth_flow.py", True, True, 400),
+    ("前端登录流程", "backend/tests/frontend/test_frontend_auth_flow.py", True, True, 400),
     ("话题边界", "backend/tests/agent/test_topic_scope.py", True, True, 600),
     ("真实 LLM 全功能", "backend/tests/agent/test_llm_live.py", True, True, 900),
 ]

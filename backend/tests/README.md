@@ -7,6 +7,7 @@ backend/tests/
   agent/        对话、HITL、报告、联网搜索、LLM 端到端
   db/           存储抽象、PostgreSQL/RLS、Redis、迁移、对话日志
   api/          鉴权、租户隔离、管理端、安全中间件、端到端 API
+  frontend/     前端契约测试（走真实 HTTP，不启动浏览器）
   domain/       食物/运动参考数据、天气、免责声明、演示场景
   core/         日志、Langfuse tracing
   integration/  MCP、并发、性能、容器级联调

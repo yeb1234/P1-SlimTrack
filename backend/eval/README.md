@@ -4,6 +4,7 @@
 
 - `run_hitl_eval.py`：对敏感问题路由做确定性评测，不调用 LLM。
 - `cases/`：人工审核过的评测样例，可按版本迭代。
+- `health_chat/`：P1D 健康聊天历史评估脚本、25 个案例、原始结果和 HTML 报告；从原 `docs/eval/` 迁入。
 - `probes/`：需要真实服务/网络/LLM 的验收探针，失败不阻塞默认 CI。
 
 和 `backend/tests/` 的区别：

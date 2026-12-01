@@ -41,6 +41,7 @@
 | [1.2 发布记录](releases/v1.2.md) | 多租户、PostgreSQL、Redis、网关与安全收口 |
 | [1.3.0 发布记录](releases/v1.3.md) | HITL、内容版本化、后端分层与交付结构 |
 | [版本与发布规则](VERSIONING.md) | SemVer 判定、版本来源、发布流程与 tag 约定 |
+| [历史健康聊天评估（1.2）](../backend/eval/health_chat/P1D健康聊天评估报告.html) | 25 个独立租户的真实 `/chat` 评估、原始结果与复现脚本 |
 | [路线图](ROADMAP.md) | 下一阶段产品与工程方向 |
 | [编码事故记录](ENCODING_INCIDENT.md) | 中文 HTML 整文件重写的风险与安全编辑规则 |
 

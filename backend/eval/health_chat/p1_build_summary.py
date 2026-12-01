@@ -56,7 +56,7 @@ summary = {
         "cases": 25,
         "categories": 17,
         "isolation": "one fresh v2 tenant per case; memory pair shares one tenant; purge after group",
-        "source_changes": "none; only docs/eval artifacts added",
+        "source_changes": "none; only backend/eval/health_chat artifacts added",
         "note": "first-pass run reused one tenant and was discarded as contaminated; file kept as p1_health_chat_results_firstpass.json",
     },
     "headline": {
@@ -230,10 +230,10 @@ summary = {
         "测试痕迹：v1 smoke/probe 会话无法通过 v1 删除；v2 评估租户已在结束时 DELETE + POST /me/purge。",
     ],
     "source": {
-        "results": "docs/eval/p1_health_chat_results.json",
-        "first_pass": "docs/eval/p1_health_chat_results_firstpass.json",
-        "cases": "docs/eval/p1_health_chat_cases.json",
-        "runner": "docs/eval/p1_health_chat_eval_isolated.py",
+        "results": "backend/eval/health_chat/p1_health_chat_results.json",
+        "first_pass": "backend/eval/health_chat/p1_health_chat_results_firstpass.json",
+        "cases": "backend/eval/health_chat/p1_health_chat_cases.json",
+        "runner": "backend/eval/health_chat/p1_health_chat_eval_isolated.py",
     },
 }
 
