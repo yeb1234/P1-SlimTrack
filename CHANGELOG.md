@@ -14,6 +14,7 @@
 ### Changed
 
 - 运行时数据从 `backend/` 移到仓库根目录 `var/`，源码目录只保留代码和配置模板。
+- 根目录只保留默认 `docker-compose.yml`；测试、共享和生产 overlay 收进 `deploy/compose/`，并新增 `start_all.bat` 一键启动前后端；演示播种脚本移入 `scripts/`。
 - 测试入口、演示数据脚本、README、架构与迁移文档同步到新目录。
 
 ### Fixed

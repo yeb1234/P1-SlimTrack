@@ -1,5 +1,5 @@
 # Production overlay: adds Nginx gateway in front of the app.
-# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Usage: docker compose --project-directory . -f docker-compose.yml -f deploy/compose/docker-compose.prod.yml up -d --build
 services:
   slimtrack-mcp:
     # Do not publish app port directly in production; only gateway is exposed.

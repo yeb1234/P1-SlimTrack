@@ -18,7 +18,7 @@
 
 ## 口令对齐
 
-复制 P1 的 `docker-compose.shared.yml` 同目录模板：
+复制 P1 的 `deploy/compose/docker-compose.shared.yml` 模板：
 
 ```bash
 cp .env.shared.example .env.shared
@@ -39,7 +39,7 @@ cp .env.shared.example .env.shared
 docker compose -f docker-compose.yml down
 
 # 2. 用共享底座起 P1（不再起自己的 PG / Redis）
-docker compose --env-file .env.shared -f docker-compose.shared.yml up -d --build
+docker compose --project-directory . --env-file .env.shared -f deploy/compose/docker-compose.shared.yml up -d --build
 
 # 3. 验证
 curl -fsS http://127.0.0.1:12401/ready
@@ -73,7 +73,7 @@ docker exec -e P1_APP_PASSWORD=<P1_APP_PASSWORD> shared-postgres \
 ## 回滚
 
 ```bash
-docker compose --env-file .env.shared -f docker-compose.shared.yml down
+docker compose --project-directory . --env-file .env.shared -f deploy/compose/docker-compose.shared.yml down
 docker compose -f docker-compose.yml up -d
 ```
 

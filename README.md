@@ -100,6 +100,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
+Windows 本机也可以直接双击根目录 `start_all.bat`：脚本会启动 Docker Desktop、执行 compose、等待 `/ready` 和前端首页，再打开浏览器。
+
 启动后访问：
 
 - Web 工作台：<http://127.0.0.1:12301/>
@@ -126,7 +128,7 @@ docker compose up -d --build
 ```bash
 cp .env.shared.example .env.shared
 # 填入 P1_DB_PASSWORD、P1_APP_PASSWORD、SHARED_REDIS_PASSWORD
-docker compose --env-file .env.shared -f docker-compose.shared.yml up -d --build
+docker compose --project-directory . --env-file .env.shared -f deploy/compose/docker-compose.shared.yml up -d --build
 ```
 
 共享模式下：
@@ -164,9 +166,9 @@ docker exec slimtrack-mcp python run_tests.py --llm
 也可以使用隔离测试栈，避免污染业务库：
 
 ```bash
-docker compose -f docker-compose.test.yml up -d --build
-docker compose -f docker-compose.test.yml exec test-app python run_tests.py
-docker compose -f docker-compose.test.yml down -v
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml up -d --build
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml exec test-app python run_tests.py
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml down -v
 ```
 
 ## 目录结构
@@ -183,17 +185,20 @@ backend/
   db/                      存储抽象、PostgreSQL/RLS、Alembic 迁移
   domain/                  食物/运动参考数据、天气、演示场景、内容版本
   mcp_server/              MCP 工具、资源与提示词
-  tests/                   按环节分组的测试（agent/db/api/domain/core/integration）
+  tests/                   按环节分组的测试（agent/db/api/frontend/domain/core/integration）
   eval/                    离线评测集、评测 runner 与验收探针
 var/                        运行时数据（auth_db、profiles、日志、API 快照）
 nginx/                      Web 入口与只读监控配置
 gateway/                    独立网关配置参考
+deploy/compose/             测试、共享与生产 overlay 的 compose 变体
 scripts/                    迁移、基准、演示数据脚本
 docs/                       架构、部署、MCP、性能与运维文档
 docs/assets/                README 架构图、Logo 与界面截图
 docker-compose.yml          自带 PG / Redis 的完整栈
-docker-compose.shared.yml   接共享 PG / Redis 的部署方式
-docker-compose.test.yml     隔离测试栈
+start_all.bat              一键启动前端、后端与依赖
+start_mcp.bat              MCP stdio 启动入口
+deploy/compose/docker-compose.shared.yml  接共享 PG / Redis 的部署方式
+deploy/compose/docker-compose.test.yml    隔离测试栈
 ```
 
 仓库只保留产品源码、公开文档、配置模板和测试资产。本地演示素材、演示录像、旧原型、日志、数据库快照和向量索引均被忽略，不随仓库发布。

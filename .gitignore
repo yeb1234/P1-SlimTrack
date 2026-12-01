@@ -38,7 +38,7 @@ weaviate/
 pgdata/
 redisdata/
 
-# Runtime data (rebuild via seed_demo.py / frontend actions)
+# Runtime data (rebuild via scripts/seed_demo.py / frontend actions)
 # Keep mutable files out of backend/ so the source tree stays deployable.
 var/
 

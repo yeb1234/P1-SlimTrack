@@ -125,19 +125,19 @@ def check_environment(base_url: str) -> list[str]:
     except Exception as exc:
         problems.append(f"PostgreSQL 不可用（{DATABASE_URL}）：{str(exc)[:120]}")
     if not db_ok:
-        print("  提示：docker compose -f docker-compose.test.yml up -d --build")
+        print("  提示：docker compose --project-directory . -f deploy/compose/docker-compose.test.yml up -d --build")
 
     try:
         import redis
         redis.from_url(REDIS_URL, socket_connect_timeout=2).ping()
     except Exception as exc:
         problems.append(f"Redis 不可用（{REDIS_URL}）：{str(exc)[:120]}")
-        print("  提示：docker compose -f docker-compose.test.yml up -d redis")
+        print("  提示：docker compose --project-directory . -f deploy/compose/docker-compose.test.yml up -d redis")
 
     host, port, _ = _split_url(base_url)
     if not port or not _tcp_open(host or "127.0.0.1", port):
         problems.append(f"后端未监听 {base_url}")
-        print("  提示：docker compose -f docker-compose.test.yml up -d --build")
+        print("  提示：docker compose --project-directory . -f deploy/compose/docker-compose.test.yml up -d --build")
 
     return problems
 

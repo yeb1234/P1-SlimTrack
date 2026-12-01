@@ -55,8 +55,8 @@ pending 存在现有的缓存抽象里（key：`slimtrack:hitl:<user_id>`），L
 
 ```bash
 # 测试栈
-docker compose -f docker-compose.test.yml exec test-app python backend/tests/agent/test_hitl.py
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml exec test-app python backend/tests/agent/test_hitl.py
 
 # 全量非 LLM
-docker compose -f docker-compose.test.yml exec test-app python run_tests.py
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml exec test-app python run_tests.py
 ```

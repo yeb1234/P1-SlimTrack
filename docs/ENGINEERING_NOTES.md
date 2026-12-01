@@ -11,7 +11,7 @@
 | `feature/gateway-security` | 双层限流、安全响应头、审计日志、CORS 白名单、Nginx 网关 | 安全中间件测试 |
 | `feature/postgres-backend` | PostgreSQL 存储、JSONB、RLS、迁移与文件后端切换 | PG / RLS 回归 |
 | `feature/redis-cache` | L1 + Redis L2、singleflight、分布式限流、JWT 吊销 | 缓存与 Redis 三角色测试 |
-| 共享数据层 | `docker-compose.shared.yml`、共享角色与数据库初始化、回滚文档 | `db_p1` 上的 `/ready` 与迁移回归 |
+| 共享数据层 | `deploy/compose/docker-compose.shared.yml`、共享角色与数据库初始化、回滚文档 | `db_p1` 上的 `/ready` 与迁移回归 |
 
 工程约定：功能分支开发、`--no-ff` 合并、密钥零入库、`.env` 与代码分离、测试先行。
 

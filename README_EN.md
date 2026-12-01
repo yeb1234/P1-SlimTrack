@@ -94,6 +94,8 @@ Fill in at least:
 docker compose up -d --build
 ```
 
+On Windows, double-click `start_all.bat` in the repo root: it starts Docker Desktop, runs compose, waits for `/ready` and the web entry, then opens the browser.
+
 Open:
 
 - Web workspace: <http://127.0.0.1:12301/>
@@ -120,7 +122,7 @@ The default compose file starts its own PostgreSQL and Redis. To join an existin
 ```bash
 cp .env.shared.example .env.shared
 # Fill P1_DB_PASSWORD, P1_APP_PASSWORD and SHARED_REDIS_PASSWORD
-docker compose --env-file .env.shared -f docker-compose.shared.yml up -d --build
+docker compose --project-directory . --env-file .env.shared -f deploy/compose/docker-compose.shared.yml up -d --build
 ```
 
 In shared mode, P1 uses `db_p1` on `shared-postgres` and Redis DB 0. The original compose file remains available for rollback. See [docs/SHARED_DB_CUTOVER.md](docs/SHARED_DB_CUTOVER.md).
@@ -145,9 +147,9 @@ docker exec slimtrack-mcp python run_tests.py --llm
 Or use the isolated test stack:
 
 ```bash
-docker compose -f docker-compose.test.yml up -d --build
-docker compose -f docker-compose.test.yml exec test-app python run_tests.py
-docker compose -f docker-compose.test.yml down -v
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml up -d --build
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml exec test-app python run_tests.py
+docker compose --project-directory . -f deploy/compose/docker-compose.test.yml down -v
 ```
 
 ## Repository layout
@@ -167,9 +169,13 @@ var/                       runtime data: auth DB, profiles, logs, API snapshots
 content/                   versioned prompts, copy and fixed messages
 nginx/                     web and monitor configuration
 gateway/                   standalone gateway reference
+deploy/compose/            test/shared/prod compose variants
 scripts/                   migration, benchmark and demo-data utilities
 docs/                      architecture, deployment, MCP, performance and operations
 docs/assets/               README diagrams, brand mark and screenshots
+docker-compose.yml         default full stack (web, API, PG, Redis, monitor)
+start_all.bat              one-click frontend + backend startup
+start_mcp.bat              MCP stdio entry
 ```
 
 Only product source, public documentation, configuration templates and test assets are tracked. Private demo material, recordings, old prototypes, logs, database snapshots and vector indexes stay local and are ignored.

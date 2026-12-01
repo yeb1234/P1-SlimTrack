@@ -10,7 +10,7 @@
 #
 # 用法（在 P1 仓库根目录）：
 #   cp .env.shared.example .env.shared   # 填 3 个共享口令
-#   docker compose --env-file .env.shared -f docker-compose.shared.yml up -d
+#   docker compose --project-directory . --env-file .env.shared -f deploy/compose/docker-compose.shared.yml up -d
 #
 # 首次切换前，P2 仓库的 infra/shared/init-shared-databases.sh 必须已经
 # 建好 db_p1 / u_p1 / slimtrack_app，并授予 CRUD。

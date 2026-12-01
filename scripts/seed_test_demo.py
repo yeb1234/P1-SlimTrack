@@ -18,7 +18,7 @@ come from the fixture.
 
 Run inside the test-app container:
 
-    docker compose -f docker-compose.test.yml exec test-app python scripts/seed_test_demo.py
+    docker compose --project-directory . -f deploy/compose/docker-compose.test.yml exec test-app python scripts/seed_test_demo.py
 """
 
 import json

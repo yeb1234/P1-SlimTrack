@@ -6,7 +6,8 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from backend.db.profiles import save_profile
 from backend.db.data_store import write_events
@@ -14,9 +15,7 @@ from backend.db.data_store import write_events
 
 # --- Demo user definitions (loaded from JSON to avoid Windows encoding issues) ---
 
-DEMO_USERS_JSON = os.path.join(
-    os.path.dirname(__file__), "scripts", "fixtures", "demo_users.json"
-)
+DEMO_USERS_JSON = os.path.join(ROOT, "scripts", "fixtures", "demo_users.json")
 
 
 def days_ago(n: int) -> str:

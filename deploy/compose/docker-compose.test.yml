@@ -7,12 +7,12 @@
 #   测试应用   slimtrack-test-app    宿主机 12491 -> 容器 8001  (业务实例 12401)
 #   （12391 预留给测试前端 web，当前测试栈由 app 直接托管静态页，未发布）
 #
-# 启动：docker compose -f docker-compose.test.yml up -d --build
-# 跑测：docker compose -f docker-compose.test.yml exec test-app python run_tests.py
-# 清理：docker compose -f docker-compose.test.yml down -v
+# 启动：docker compose --project-directory . -f deploy/compose/docker-compose.test.yml up -d --build
+# 跑测：docker compose --project-directory . -f deploy/compose/docker-compose.test.yml exec test-app python run_tests.py
+# 清理：docker compose --project-directory . -f deploy/compose/docker-compose.test.yml down -v
 
 # 项目名独立：测试栈是"用完就扔"的一次性环境，必须和业务栈分开。
-# 如果共用项目名，`docker compose -f docker-compose.test.yml down`
+# 如果共用项目名，`docker compose --project-directory . -f deploy/compose/docker-compose.test.yml down`
 # 会按 project 标签把业务栈一起端掉。
 name: tmp-p1-test
 
