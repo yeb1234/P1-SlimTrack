@@ -63,11 +63,12 @@ def test_head_support():
         status, _, _ = fetch(path, method="HEAD")
         check(f"HEAD {path} 可用", status == 200, status)
 
-    # /interview is review material and is git-ignored; a clean CI checkout
-    # legitimately has no page. It must answer 200 when shipped or 404 when
-    # absent, never 500.
-    status, _, _ = fetch("/interview", method="HEAD")
-    check("HEAD /interview 不返回 5xx", status in (200, 404), status)
+    # /interview and /demo.html are review material and are git-ignored; a clean
+    # CI checkout legitimately has no page. They must answer 200 when shipped or
+    # 404 when absent, never 500.
+    for path in ("/interview", "/demo.html"):
+        status, _, _ = fetch(path, method="HEAD")
+        check(f"HEAD {path} 不返回 5xx", status in (200, 404), status)
 
 
 def test_ready_latency():

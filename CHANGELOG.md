@@ -25,6 +25,7 @@
 - v1 `/chat` 与 v2 `/api/v2/chat` 统一使用 `CHAT_MESSAGE_MAX_CHARS`（默认 2000）和 `CHAT_CONTEXT_MAX_CHARS`（默认 20000）；空消息、超长消息和超长上下文在进入模型前返回 422。
 - 对齐 GitHub Actions 与测试栈的运行参数：`SLIMTRACK_API_BASE`、`ADMIN_TOKEN` 和 `SLIMTRACK_BASE_URL` 均指向 CI 的 8001 后端，管理端与 MCP 套件不再因默认端口/未启用令牌误失败。
 - `/interview` 页面缺失时返回 404 而不是 500；干净 checkout 的 CI 不再因被忽略的演示页失败。性能套件同时接受 200/404，只禁止 5xx。
+- 产品演示页新增可选路由 `/demo.html` 与 `/interview/demo.html`：按 `interview/demo.html` → 根目录 `demo.html` 查找，缺失返回 404；生产 Web/API 入口的演示页链接不再落到 nginx 静态 404。
 - 修复 CI 内容版本套件的 `check()` 参数不匹配；HITL pending TTL 从模块内 `os.getenv` 收口到 `backend.core.config`，应用参数统一由配置层读取。
 - MCP 日志文件断言只在显式配置 `LOG_FILE` 时执行，避免复用旧 `logs/app.log` 造成假失败。
 

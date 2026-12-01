@@ -857,6 +857,24 @@ def serve_interview_showcase():
     raise HTTPException(status_code=404, detail="面试页未随当前发布包提供")
 
 
+@app.api_route("/demo.html", methods=["GET", "HEAD"])
+@app.api_route("/interview/demo.html", methods=["GET", "HEAD"])
+def serve_demo_page():
+    """Serve the optional product-demo page when it ships with this build.
+
+    The page is git-ignored review material, so a clean checkout may not have
+    it. Return 404 rather than letting ``FileResponse`` raise a 500.
+    """
+    candidates = (
+        os.path.join(PROJECT_ROOT, "interview", "demo.html"),
+        os.path.join(PROJECT_ROOT, "demo.html"),
+    )
+    for path in candidates:
+        if os.path.exists(path):
+            return FileResponse(path, media_type="text/html")
+    raise HTTPException(status_code=404, detail="演示页未随当前发布包提供")
+
+
 @app.get("/favicon.ico")
 def favicon():
     """Suppress browser favicon 404."""
