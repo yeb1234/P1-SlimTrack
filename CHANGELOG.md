@@ -21,6 +21,10 @@
 
 - HITL 用药分类补充常见降压药、降糖药、抗凝药和“自己停”等表达，离线评测从 11/12 提升到 12/12。
 - 修复演示数据脚本对旧 `test/` 路径和已移除文件存储函数的依赖。
+- 修复后端分层后 `content/` 根目录解析错误：全新数据库启动时现在能正确播种全部提示词，平台期等 MCP prompt 不再为空。
+- v1 `/chat` 与 v2 `/api/v2/chat` 统一使用 `CHAT_MESSAGE_MAX_CHARS`（默认 2000）和 `CHAT_CONTEXT_MAX_CHARS`（默认 20000）；空消息、超长消息和超长上下文在进入模型前返回 422。
+- 对齐 GitHub Actions 与测试栈的运行参数：`SLIMTRACK_API_BASE`、`ADMIN_TOKEN` 和 `SLIMTRACK_BASE_URL` 均指向 CI 的 8001 后端，管理端与 MCP 套件不再因默认端口/未启用令牌误失败。
+- MCP 日志文件断言只在显式配置 `LOG_FILE` 时执行，避免复用旧 `logs/app.log` 造成假失败。
 
 ### Compatibility
 

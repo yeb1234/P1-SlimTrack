@@ -16,7 +16,9 @@ from psycopg.rows import dict_row
 sys.path.insert(0, ".")
 
 from backend.domain.content import (  # noqa: E402
+    CONTENT_ROOT,
     clear_cache,
+    discover_files,
     get_active,
     list_versions,
     publish,
@@ -36,9 +38,17 @@ def check(name, condition):
 
 
 def main():
+    repo_content = Path(__file__).resolve().parents[3] / "content"
+    discovered = {item.key for item in discover_files()}
+    check("默认内容根目录指向仓库 content/", CONTENT_ROOT == repo_content)
+    check("默认内容包含平台期模板", "mcp.plateau_breakthrough" in discovered)
+
     if not ADMIN_DSN or not APP_DSN:
         print("SKIP: DATABASE_ADMIN_URL / DATABASE_URL not set")
         return
+
+    plateau = get_active("prompt", "mcp.plateau_breakthrough", dsn=APP_DSN, use_cache=False)
+    check("平台期模板可运行时读取", "平台期" in (plateau or ""), plateau[:80] if plateau else "")
 
     key = "testcase." + uuid.uuid4().hex[:10]
     root = Path(tempfile.mkdtemp(prefix="slimtrack-content-"))

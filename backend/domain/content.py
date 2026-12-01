@@ -30,7 +30,7 @@ from ..core.config import DATABASE_ADMIN_URL, DATABASE_URL
 
 logger = logging.getLogger("slimtrack.content")
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONTENT_ROOT = Path(os.getenv("CONTENT_DIR", str(PROJECT_ROOT / "content")))
 CACHE_TTL_SECONDS = float(os.getenv("CONTENT_CACHE_TTL_SECONDS", "30"))
 KINDS = ("prompt", "copy")

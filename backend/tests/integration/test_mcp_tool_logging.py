@@ -182,7 +182,10 @@ def test_llm_call_format():
 
 
 def test_log_file_lines():
-    """If the mounted log file already has lines, validate their shape."""
+    """If a log file is configured, validate the lines already on disk."""
+    if not os.getenv("LOG_FILE", "").strip():
+        print("SKIP log file not configured")
+        return
     if not os.path.exists(LOG_FILE):
         print(f"SKIP log file not present: {LOG_FILE}")
         return
@@ -331,12 +334,16 @@ def test_stdio_log_routing():
                 check(f"stderr mcp_tool carries {field}", field in line, line)
 
         # (c) when a log file is configured, the audit line lands there too.
-        if os.getenv("LOG_FILE", "").strip() or os.path.exists(LOG_FILE):
+        # A stale ./logs/app.log from an earlier run is not evidence that this
+        # stdio child was configured to write a file; only LOG_FILE is.
+        if os.getenv("LOG_FILE", "").strip():
             time.sleep(0.3)
             with open(LOG_FILE, "r", encoding="utf-8", errors="replace") as fh:
                 on_disk = fh.readlines()
             check("log file carries an mcp_tool= line",
                   any("mcp_tool=" in l for l in on_disk[-200:]), LOG_FILE)
+        else:
+            print("SKIP log file assertion (LOG_FILE not configured)")
     except Exception as exc:
         check(f"stdio routing run completed ({type(exc).__name__})", False, str(exc))
     finally:

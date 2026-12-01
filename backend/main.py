@@ -12,7 +12,8 @@ from pydantic import BaseModel, Field
 from typing import Optional, List
 
 from backend.core.config import (HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE,
-                            AUTH_RATE_LIMIT_PER_MINUTE, REPORT_SYNC_WAIT_SECONDS)
+                            AUTH_RATE_LIMIT_PER_MINUTE, REPORT_SYNC_WAIT_SECONDS,
+                            CHAT_MESSAGE_MAX_CHARS, CHAT_CONTEXT_MAX_CHARS)
 from backend.agent.chat import SlimTrackAgent, LLM_UNAVAILABLE
 from backend.db.profiles import get_profile, save_profile, update_basic_metrics
 from backend.db.data_store import (
@@ -163,11 +164,11 @@ from backend.agent import cache as agent_cache
 
 class ChatRequest(BaseModel):
     user_id: str = "default"
-    message: str
+    message: str = Field(min_length=1, max_length=CHAT_MESSAGE_MAX_CHARS)
     # Optional metrics sync from frontend
     metrics: Optional[dict] = None
     # User context from frontend (profile data, diet logs, water logs)
-    user_context: Optional[str] = None
+    user_context: Optional[str] = Field(default=None, max_length=CHAT_CONTEXT_MAX_CHARS)
 
 
 class ChatResponse(BaseModel):

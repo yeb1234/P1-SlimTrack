@@ -17,7 +17,10 @@ from ..core import auth
 from ..core import cache as cache_mod
 from ..agent.chat import SlimTrackAgent
 from ..core.cache import bootstrap as cache_bootstrap
-from ..core.config import REPORT_SYNC_WAIT_SECONDS
+from ..core.config import (
+    REPORT_SYNC_WAIT_SECONDS,
+    CHAT_MESSAGE_MAX_CHARS,
+)
 from ..db.data_store import (
     append_event,
     append_events_batch,
@@ -131,7 +134,7 @@ class TokenOut(BaseModel):
 
 
 class ChatIn(BaseModel):
-    message: str = Field(min_length=1, max_length=2000)
+    message: str = Field(min_length=1, max_length=CHAT_MESSAGE_MAX_CHARS)
     # Today's diet/water snapshot from the client. Injected into the prompt for
     # this turn only; never stored in history (see agent.chat).
     user_context: Optional[str] = None

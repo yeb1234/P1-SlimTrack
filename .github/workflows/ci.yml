@@ -37,7 +37,13 @@ jobs:
       DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/slimtrack
       DATABASE_URL: postgresql://slimtrack_app:slimtrack_app_pw@localhost:5432/slimtrack
       REDIS_URL: redis://localhost:6379/0
+      # Two clients talk to the API in CI: the test runner and the MCP tools.
+      # Both must use the CI process port, not the host demo port 12401.
       SLIMTRACK_BASE_URL: http://127.0.0.1:8001
+      SLIMTRACK_API_BASE: http://127.0.0.1:8001
+      # Admin tests exercise the enabled surface; the server and test client
+      # must share the same token.
+      ADMIN_TOKEN: dev-admin-token
       JWT_SECRET: ci-only-secret-not-for-production
       # LLM key intentionally absent: the LLM suites are skipped in CI.
       LLM_API_KEY: ""

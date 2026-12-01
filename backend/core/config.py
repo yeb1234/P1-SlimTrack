@@ -71,6 +71,10 @@ LANGFUSE_MAX_TEXT_CHARS = int(os.getenv("LANGFUSE_MAX_TEXT_CHARS", "4000"))
 MAX_TOKENS_DEFAULT = 300       # short reply
 MAX_TOKENS_DETAILED = 1500     # detailed reply
 TEMPERATURE = 0.7
+# One chat turn shares the same limits on /chat (v1) and /api/v2/chat. Keep
+# these here instead of hard-coding a second value in either router.
+CHAT_MESSAGE_MAX_CHARS = int(os.getenv("CHAT_MESSAGE_MAX_CHARS", "2000"))
+CHAT_CONTEXT_MAX_CHARS = int(os.getenv("CHAT_CONTEXT_MAX_CHARS", "20000"))
 LLM_REQUEST_TIMEOUT_SECONDS = float(os.getenv("LLM_REQUEST_TIMEOUT_SECONDS", "90"))
 # OpenAI-compatible clients retry timeouts by themselves. One report already
 # occupies a worker for up to 90s; two hidden retries would occupy it for 270s.

@@ -182,6 +182,29 @@ def test_public_report_error_does_not_leak():
         agent_mod.SlimTrackAgent.chat = original
 
 
+def test_chat_request_boundaries():
+    """v1 and v2 must reject the same empty/oversized chat payloads."""
+    too_long = "x" * 2001
+
+    r = c.post("/chat", json={"user_id": UID, "message": ""})
+    check("v1 chat rejects empty message (422)", r.status_code == 422, r.status_code)
+    r = c.post("/chat", json={"user_id": UID, "message": too_long})
+    check("v1 chat rejects >2000 chars (422)", r.status_code == 422, r.status_code)
+    r = c.post("/chat", json={"user_id": UID, "message": "hi",
+                              "user_context": "y" * 20001})
+    check("v1 chat rejects oversized context (422)", r.status_code == 422, r.status_code)
+
+    username = "bound" + uuid.uuid4().hex[:8]
+    reg = c.post("/api/v2/auth/register", json={"username": username, "password": "secret123"})
+    check("boundary user registered", reg.status_code == 200, reg.text[:120])
+    token = reg.json().get("access_token", "")
+    headers = {"Authorization": "Bearer " + token}
+    r = c.post("/api/v2/chat", json={"message": ""}, headers=headers)
+    check("v2 chat rejects empty message (422)", r.status_code == 422, r.status_code)
+    r = c.post("/api/v2/chat", json={"message": too_long}, headers=headers)
+    check("v2 chat rejects >2000 chars (422)", r.status_code == 422, r.status_code)
+
+
 if __name__ == "__main__":
     test_invalid_date_rejected()
     test_nutrition_roundtrip()
@@ -189,6 +212,7 @@ if __name__ == "__main__":
     test_profile_partial_updates_accumulate()
     test_legacy_string_dislikes_tolerated()
     test_events_batch()
+    test_chat_request_boundaries()
     test_missing_llm_key_degrades_instead_of_crashing()
     test_public_report_error_does_not_leak()
     print("\n%s" % ("ALL DATA-INTEGRITY TESTS PASSED" if not FAILED else f"FAILED: {FAILED}"))
