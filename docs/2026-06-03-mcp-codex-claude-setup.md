@@ -1,6 +1,6 @@
 # 2026-06-03 MCP 配置与测试记录
 
-> **现行口径说明**：本文记录的是 2026-06-03 当时的单端口合体布局（旧 `11111` 时代）。现行拓扑已改为 web `12301` / API `12401` / PG `12501` / Redis `12601` / 探针 `12701`，见 [PORTS_AND_TRUST_DOMAIN.md](PORTS_AND_TRUST_DOMAIN.md)。下文连接地址已按现行端口改写；当时实测的工具数、配置过程等历史事实保留原样。
+> **现行口径说明**：本文源自 2026-06-03 的配置记录；当时的拓扑是单端口合体布局（旧 `11111` 时代）。现行拓扑为 web `12301` / API `12401` / PG `12501` / Redis `12601` / 探针 `12701`，见 [PORTS_AND_TRUST_DOMAIN.md](PORTS_AND_TRUST_DOMAIN.md)。下文路径、入口和工具数已按当前仓库校正；当时的实测过程保留作历史记录。
 
 ## 目标
 
@@ -11,13 +11,13 @@
 当前 MCP 入口脚本：
 
 ```text
-C:\ProjectYeb\P1D\slimtrack_mcp.py
+C:\FinalProjectYeb\P1FSlimTrack\slimtrack_mcp.py
 ```
 
-该脚本会加载：
+该脚本加载的是 MCP 包，而不是单个文件：
 
 ```text
-C:\ProjectYeb\P1D\backend\mcp_server.py
+C:\FinalProjectYeb\P1FSlimTrack\backend\mcp_server\
 ```
 
 后端依赖地址：
@@ -26,7 +26,7 @@ C:\ProjectYeb\P1D\backend\mcp_server.py
 http://127.0.0.1:12401
 ```
 
-`backend/mcp_server.py` 已改为从环境变量读取后端地址：
+MCP 包从环境变量读取后端地址：
 
 ```text
 SLIMTRACK_API_BASE=http://127.0.0.1:12401
@@ -46,7 +46,7 @@ C:\Users\yeb12\.codex\config.toml
 
 ```toml
 [mcp_servers.slimtrack]
-args = ['C:\ProjectYeb\P1D\slimtrack_mcp.py']
+args = ['C:\FinalProjectYeb\P1FSlimTrack\slimtrack_mcp.py']
 command = "python"
 startup_timeout_sec = 30
 
@@ -57,7 +57,7 @@ SLIMTRACK_API_BASE = "http://127.0.0.1:12401"
 项目级配置也已更新：
 
 ```text
-C:\ProjectYeb\P1D\.mcp.json
+C:\FinalProjectYeb\P1FSlimTrack\.mcp.json
 ```
 
 后续为了避免环境差异，项目级配置已同步为绝对 Python 路径。
@@ -82,7 +82,7 @@ C:\Users\yeb12\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Cl
 {
   "command": "C:\\Users\\yeb12\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
   "args": [
-    "C:\\ProjectYeb\\P1D\\slimtrack_mcp.py"
+    "C:\\FinalProjectYeb\\P1FSlimTrack\\slimtrack_mcp.py"
   ],
   "env": {
     "SLIMTRACK_API_BASE": "http://127.0.0.1:12401"
@@ -101,7 +101,9 @@ C:\Users\yeb12\AppData\Roaming\Claude\claude_desktop_config.json
 
 ## MCP 暴露内容
 
-实测 MCP 可枚举 11 个工具：
+当时的 MCP 可枚举 11 个工具；当前版本已扩展为 28 个工具、1 个健康资源 + 6 个用户资源模板和 4 个 Prompt，以 `backend/mcp_server/tools_*.py`、`resources.py`、`prompts.py` 为准。
+
+历史实测（2026-06-03）可枚举的 11 个工具：
 
 ```text
 chat
@@ -139,7 +141,7 @@ slimtrack://health
 前端测试截图：
 
 ```text
-C:\ProjectYeb\P1D\docs\qa\slimtrack-home-2026-06-03.png
+C:\FinalProjectYeb\P1FSlimTrack\docs\qa\slimtrack-home-2026-06-03.png
 ```
 
 ## Claude 聊天窗口测试方式
@@ -174,5 +176,5 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 12401
 ```
 
 - 如果 Claude 显示 `Could not attach to MCP server slimtrack`，优先检查真实配置文件里的 `command` 是否为绝对 Python 路径。
-- `backend/config.py` 目前仍包含硬编码 LLM API Key，后续建议迁移到环境变量，避免密钥泄露。
+- `backend/core/config.py` 统一从环境变量读取配置；密钥放 `.env`，不要再写回代码。历史版本曾在配置里硬编码 LLM key，这是已修复的问题。
 

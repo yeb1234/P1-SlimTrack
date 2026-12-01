@@ -246,7 +246,7 @@
 
   <header class="hero">
     <div>
-      <div class="kicker">MANUAL DEPLOYMENT NOTE · 2026-11-16</div>
+      <div class="kicker">MANUAL DEPLOYMENT NOTE · 2026-12-01</div>
       <h1>把 SlimTrack<br><span class="thin">放到一台机器上</span></h1>
       <p class="hero-lede">这份教程面向 <strong>IP 演示</strong>：本机、局域网或一台腾讯云 CVM 都可以。先把五个端口和 Docker 跑通，再决定要不要挂一个简单域名。不碰宿主 80/443，也不要求你现在理解整套云架构。</p>
       <div class="scenario-bar" role="tablist" aria-label="部署场景">
@@ -327,7 +327,7 @@
             <h3>场景 A · 本机 / 局域网</h3>
             <ul>
               <li>Windows 10/11 + Docker Desktop；WSL2 后端正常。</li>
-              <li>项目目录建议固定在 <code>C:\ProjectYeb\P1D</code>。</li>
+              <li>项目目录建议固定在 <code>C:\FinalProjectYeb\P1FSlimTrack</code>。</li>
               <li>手机和电脑连同一个 Wi-Fi，才叫“局域网演示”。</li>
               <li>需要放行 Windows 防火墙的 TCP 12301；其他端口按 demo 需要放行。</li>
             </ul>
@@ -372,14 +372,15 @@ New-NetFirewallRule -DisplayName "SlimTrack API 12401" -Direction Inbound -Proto
         <div class="cmd" data-label="Windows 本机 · 不移动代码">
           <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">powershell · project root</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
           <pre><span class="c"># 本机演示：直接在项目根启动，不需要 scp</span>
-Set-Location -LiteralPath "C:\ProjectYeb\P1D"
+Set-Location -LiteralPath "C:\FinalProjectYeb\P1FSlimTrack"
 Copy-Item -LiteralPath ".env.example" -Destination ".env" -Force</pre>
         </div>
         <div class="cmd" data-label="Windows → CVM · 上传代码">
           <div class="cmd-head"><span class="cmd-dots"><i></i><i></i><i></i></span><span class="cmd-label">powershell · local</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>复制</button></div>
           <pre><span class="c"># 先在本机项目根打包；[SSH_USER] / [IP] 换成真实值</span>
-Set-Location -LiteralPath "C:\ProjectYeb\P1D"
-tar --exclude=.git --exclude=logs --exclude=.venv -czf slimtrack-p1d.tar.gz .
+Set-Location -LiteralPath "C:\FinalProjectYeb\P1FSlimTrack"
+tar --exclude=.git --exclude=.env --exclude=logs --exclude=.venv --exclude=archive --exclude=demo --exclude=interview -czf slimtrack-p1d.tar.gz .
+<span class="c"># 若要在 CVM 上同时展示 /demo.html 或 /interview，去掉对应的 --exclude=demo / --exclude=interview</span>
 scp .\slimtrack-p1d.tar.gz [SSH_USER]@[IP]:/tmp/
 
 <span class="c"># 登录后解压到 /opt/slimtrack</span>
@@ -604,7 +605,7 @@ docker compose exec -T slimtrack-pg pg_dump -U slimtrack slimtrack &gt; slimtrac
 
       <footer class="footer">
         <div>SlimTrack · P1 手动部署速查<br><span class="tiny">以仓库当前 compose 与端口表为准；命令中的方括号都要替换。</span></div>
-        <div class="meta">2026-11-16 / IP DEMO / 12301 · 12401 · 12501 · 12601 · 12701</div>
+        <div class="meta">2026-12-01 修订 / IP DEMO / 12301 · 12401 · 12501 · 12601 · 12701</div>
       </footer>
     </div>
   </main>

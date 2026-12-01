@@ -25,6 +25,7 @@ SlimTrack 的目标是把一组分散的健康记录能力做成可长期维护�
 | 缓存 | `backend/core/cache/` | L1 TTL + LRU、Redis L2、singleflight、预热 |
 | 报告任务 | `backend/agent/report.py` | 报告排队、并发控制、状态查询与缓存 |
 | MCP | `backend/mcp_server/`、`slimtrack_mcp.py` | 工具、资源、提示词与 stdio 入口 |
+| 可观测 | `backend/agent/tracing.py`、`backend/core/metrics.py` | Langfuse v4 trace / generation、Prometheus 指标与 `/ready` 状态 |
 | 监控 | `deploy/nginx/monitor.conf` | 只读转发 `/health`、`/ready`、`/metrics` |
 | 数据迁移 | `backend/db/alembic/`、`backend/db/migrations.py` | Alembic 版本与启动迁移 |
 
@@ -88,10 +89,13 @@ P1 SlimTrack      ─┐
 
 | 表 / 结构 | 用途 | 关键设计 |
 |---|---|---|
+| `app_users` | 账号、状态与租户配额 | 软删除、`status`、事件/LLM 配额列 |
 | `user_profiles` | 用户档案与偏好 | JSONB，GIN 索引，适合频繁演进的字段 |
 | `health_events` | 体重、饮食、饮水、运动、睡眠事件 | 单行追加，复合索引覆盖租户 + 类型 + 时间 |
+| `nutrition_logs` / `sleep_logs` | 每日营养 / 睡眠明细 | 按天唯一约束 + 更新，供日报与趋势聚合 |
 | `conversation_messages` | 对话历史 | 独立表，追加 + 裁剪，避免整段 JSONB 重写 |
 | `tenant_audit` | 鉴权与租户操作审计 | 带请求 ID，可回溯到结构化日志 |
+| `content_versions` | 提示词/话术版本 | 每个 `kind + content_key` 一个 active 版本，可发布/回滚 |
 | `alembic_version` | 迁移版本 | 启动时检查，缺失时给出明确错误 |
 | `kanban_state` | 可选单用户看板状态 | 单行 JSONB + `rev` 乐观锁 |
 
@@ -126,6 +130,6 @@ P1 SlimTrack      ─┐
 | 共享表还是一租户一库 | 共享表 + RLS | 运维简单，适合当前租户量；更大规模再考虑分区 |
 | 本地缓存还是全 Redis | L1 + L2 | L1 降低延迟，L2 提供跨副本一致性 |
 | 报告同步还是异步 | 异步任务 + 状态查询 | 避免长请求占满 worker，前端可恢复 |
-| 演示素材是否进产品 | 不进入发布链路 | 产品入口只保留真实功能，演示材料本地维护 |
+| 演示素材是否进产品 | 源材料不进镜像；构建后的单页随本地镜像提供 | `demo/_src`、`_shots`、录像和旧原型留在忽略目录；`demo/demo.html`、`interview/index.html` 是后端可选页面路由，缺失时返回 404，不影响产品主链路 |
 
-产品代码和公开文档进入版本控制，演示录像、旧原型与本地准备材料留在忽略目录。
+产品代码和公开文档进入版本控制；演示录像、旧原型与本地准备材料留在忽略目录。构建后的 `demo/demo.html`、`interview/index.html` 是可选页面路由，会随本机镜像提供，但页面源材料和录像不进镜像。

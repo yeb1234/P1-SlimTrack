@@ -16,7 +16,7 @@
 
 ### Changed
 
-- 运行时数据从 `backend/` 移到仓库根目录 `var/`，源码目录只保留代码和配置模板。
+- 运行时数据从源码目录移出并纳入忽略规则；当前命名卷仍挂载到 `backend/nutrition_logs`、`backend/sleep_logs`，`var/` 作为后续统一运行数据目录保留。
 - 根目录只保留默认 `docker-compose.yml`；测试、共享和生产 overlay 收进 `deploy/compose/`，并新增 `start_all.bat` 一键启动前后端；演示播种脚本移入 `scripts/`。
 - 测试入口、演示数据脚本、README、架构与迁移文档同步到新目录。
 - 测试栈保留 `V1_AUTH_MODE=legacy` 兼容旧夹具；`test_v2_auth.py` 显式切到 `jwt` 验证 v1 的生产契约。

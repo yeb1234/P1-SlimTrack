@@ -1,6 +1,6 @@
 # SlimTrack 下一阶段产品改进方向
 
-日期：2026-05-04（2026-11-27 更新）
+日期：2026-05-04（2026-12-01 复核）
 
 ## 当前判断
 
@@ -33,7 +33,7 @@ SlimTrack 1.3.0 已经具备“单健康助手 + 结构化健康数据底座”�
 
 1. 业务边界仍在快速变化，过早拆 Agent 会增加协调成本。
 2. 当前更关键的问题是数据标准化，而不是角色数量。
-3. 一个高质量单健康助手足够支撑 1.1 演示。
+3. 一个高质量单健康助手足够支撑 1.3.0 演示。
 4. 多智能体真正有价值的前提，是底层事件、画像和状态接口稳定。
 
 建议路线：
@@ -74,7 +74,7 @@ API 前缀：
 
 ## MCP 集成（已完成）
 
-1.2 版本新增 MCP Server（`backend/mcp_server.py`），通过 MCP 协议向 Claude Desktop、Codex Desktop 等 AI 代理暴露 18 个工具。详见 [MCP 工具参考](mcp-tools.md)。
+1.2 起新增 MCP Server（`backend/mcp_server/`，入口 `slimtrack_mcp.py`），通过 MCP 协议向 Claude Desktop、Codex Desktop 等 AI 代理暴露工具；1.3 已扩展到 28 个工具、1 个资源 + 6 个资源模板和 4 个 Prompt。详见 [MCP 工具参考](mcp-tools.md)。
 
 ## 数据复用模型
 

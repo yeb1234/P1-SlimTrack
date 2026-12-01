@@ -1,6 +1,6 @@
 # SlimTrack 工程演进与设计复盘
 
-本文记录 SlimTrack 从 1.1 到 1.2 的二次工程化过程，以及当前实现中仍然存在的边界和后续改进方向。
+本文记录 SlimTrack 从 1.1 到 1.3 的工程化过程，以及当前实现中仍然存在的边界和后续改进方向。
 
 ## 一、已完成的工程改进
 
@@ -11,6 +11,8 @@
 | `feature/gateway-security` | 双层限流、安全响应头、审计日志、CORS 白名单、Nginx 网关 | 安全中间件测试 |
 | `feature/postgres-backend` | PostgreSQL 存储、JSONB、RLS、迁移与文件后端切换 | PG / RLS 回归 |
 | `feature/redis-cache` | L1 + Redis L2、singleflight、分布式限流、JWT 吊销 | 缓存与 Redis 三角色测试 |
+| 1.3 HITL / 内容版本化 | 确定性敏感问题反问、`content_versions` 发布/回滚、`/version` | HITL 评测、内容版本套件、`/version` 冒烟 |
+| 1.3 后端分层 / 可观测 | `agent / api / core / db / domain` 分层、Langfuse v4 trace、结构化 MCP 日志 | 27 套回归、Langfuse 契约测试、生产页面冒烟 |
 | 共享数据层 | `deploy/compose/docker-compose.shared.yml`、共享角色与数据库初始化、回滚文档 | `db_p1` 上的 `/ready` 与迁移回归 |
 
 工程约定：功能分支开发、`--no-ff` 合并、密钥零入库、`.env` 与代码分离、测试先行。

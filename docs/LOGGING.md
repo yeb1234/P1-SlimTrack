@@ -105,9 +105,9 @@ JSON 格式示例：
 
 现象：中间件明明执行了（响应头有 `X-Request-ID`），日志一行不出，也没有任何报错。
 
-原因：`backend.request_log` 在 import 时创建了 `slimtrack.request`，随后 uvicorn 配置日志时把它标成 `disabled=True`，之后所有 `info()` 调用被静默丢弃。
+原因：`backend/core/request_log.py` 在 import 时创建了 `slimtrack.request`，随后 uvicorn 配置日志时把它标成 `disabled=True`，之后所有 `info()` 调用被静默丢弃。
 
-修法（在 `logging_setup.setup_logging` 里）：
+修法（在 `backend/core/logging.py` 的 `setup_logging()` 里）：
 
 ```python
 for name in list(logging.root.manager.loggerDict):
@@ -125,6 +125,6 @@ for name in list(logging.root.manager.loggerDict):
 | 项 | 为什么 |
 |---|---|
 | ELK / Loki 集群 | 单机部署，`docker logs` + 文件轮转够用。真要多机再上 Loki（Grafana 一套比 ELK 轻） |
-| 全链路 tracing（OTel） | 有 request_id 已能串起单服务调用；跨服务追踪等有第二个服务再说 |
-| 日志脱敏自动化 | 只对明显的敏感字段名（password/token/...）做遮蔽。全量脱敏容易把排查需要的信息也删掉 |
+| 跨服务 OTel 全链路 | request_id 已能串起单服务调用；Langfuse v4 已覆盖 chat / report / web_search 的 LLM trace，但 HTTP → MCP → LLM 的统一 OTel trace 还没接 |
+| 统一 PII 脱敏层 | MCP 工具日志和 Langfuse 导出有字段级遮蔽（password/token/secret/authorization）；全量 PII 识别与对抗测试还没做 |
 | 按用户维度聚合 | 请求日志有 `user=JWT sub`；更完整的账号动作从审计日志查 |
