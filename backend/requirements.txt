@@ -23,3 +23,6 @@ sqlalchemy==2.0.36
 # Data layer. SQLModel (SQLAlchemy + Pydantic) backs every repository since the
 # storage rewrite; see backend/storage/sqlmodel_store.py for the RLS handling.
 sqlmodel==0.0.50
+# Observability. SDK 5.x sends OTel events and requires a Langfuse v4 server;
+# the local instance is 4.88.0. Tracing is a no-op when keys are absent.
+langfuse==5.2.0

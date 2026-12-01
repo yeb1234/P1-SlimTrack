@@ -26,6 +26,7 @@ from backend.security import (
     RateLimitMiddleware, SecurityHeadersMiddleware, StaticCacheMiddleware,
 )
 from backend import metrics
+from backend import tracing
 from backend.cache.bootstrap import init_cache
 from backend.storage import get_storage
 from datetime import date as _date
@@ -62,6 +63,10 @@ async def lifespan(_app):
     from backend.logging_setup import setup_logging
     setup_logging()
 
+    # Observability is best-effort: a missing key or a stopped Langfuse must
+    # never stop the API from serving health data.
+    tracing.startup()
+
     try:
         from backend.storage import get_storage
         get_storage()
@@ -69,6 +74,7 @@ async def lifespan(_app):
         print(f"[startup] storage warmup failed: {exc}")
 
     yield
+    tracing.shutdown()
     try:
         from backend import cache
         cache.detach_l2()
@@ -231,6 +237,7 @@ def readiness():
         "storage": storage,
         "cache": cache_stats(),
         "redis_roles": cache_bootstrap.snapshot(),
+        "tracing": tracing.status(),
     }
     if not ready:
         return JSONResponse(status_code=503, content=body)
@@ -539,7 +546,7 @@ def exercise_advice(req: ExerciseRequest):
     
     prompt = "请根据我的身体数据和运动喜好，生成一份专业的运动方案建议。包括：本周运动计划、推荐运动类型、强度建议、卡路里消耗预估和注意事项。同时考虑我的活动水平和减重速度目标。"
 
-    result = agent.chat(prompt, detailed=True)
+    result = agent.chat(prompt, detailed=True, trace_route="exercise-advice")
     reply = (result.get("reply") or "").strip()
     if not reply or reply.startswith("抱歉，AI 服务暂时不可用"):
         raise HTTPException(status_code=503, detail="AI service unavailable")
@@ -557,7 +564,7 @@ def chat(req: ChatRequest):
         agent.sync_metrics(req.metrics)
 
     # Context goes to the prompt for this turn only (not into stored history).
-    result = agent.chat(req.message, context=req.user_context)
+    result = agent.chat(req.message, context=req.user_context, trace_route="chat")
     reply = result["reply"]
     return ChatResponse(reply=reply, action=result.get("action"),
                         sources=result.get("sources", []),
@@ -810,7 +817,13 @@ def serve_index():
 @app.api_route("/interview", methods=["GET", "HEAD"])
 def serve_interview_showcase():
     """Serve the interview showcase page."""
-    return FileResponse(os.path.join(PROJECT_ROOT, "interview_showcase.html"), media_type="text/html")
+    # The page lives under interview/ in the source tree; older deployments
+    # also copied it to the project root. Prefer the root copy, then fall back
+    # so a fresh checkout still serves the route instead of raising 500.
+    root_copy = os.path.join(PROJECT_ROOT, "interview_showcase.html")
+    nested_copy = os.path.join(PROJECT_ROOT, "interview", "interview_showcase.html")
+    path = root_copy if os.path.exists(root_copy) else nested_copy
+    return FileResponse(path, media_type="text/html")
 
 
 @app.get("/favicon.ico")

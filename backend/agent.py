@@ -26,6 +26,7 @@ from backend.web_search import (
     search_bailian,
     should_use_web_search,
 )
+from backend import tracing
 
 
 logger = logging.getLogger("slimtrack.agent")
@@ -278,15 +279,16 @@ class SlimTrackAgent:
     """LangChain-powered AI agent with memory and length control."""
 
     def _build_llm(self, max_tokens: int) -> ChatOpenAI:
-        """Build a ChatOpenAI client with reasoning/thinking control.
+        """Build a ChatOpenAI client for DeepSeek official Flash.
 
-        Reasoning models (e.g. deepseek-v4.1-flash) emit chain-of-thought in
-        `reasoning_content` by default. For a snappy chat UX we disable it via
-        `chat_template_kwargs.thinking` and keep effort low. Both are passed
-        through `extra_body` so they land in the raw request JSON.
+        `deepseek-flash` enables thinking by default, which would consume
+        reasoning tokens before the visible answer. We explicitly disable it
+        with the official `thinking.type=disabled` switch and set
+        `reasoning_effort=none` as a second guard. No model fallback exists:
+        every request stays on `LLM_MODEL` (deepseek-flash).
         """
         extra_body = {
-            "chat_template_kwargs": {"thinking": ENABLE_THINKING},
+            "thinking": {"type": "enabled" if ENABLE_THINKING else "disabled"},
             "reasoning_effort": REASONING_EFFORT,
         }
         return ChatOpenAI(
@@ -352,32 +354,61 @@ class SlimTrackAgent:
                 return MAX_TOKENS_DETAILED
         return MAX_TOKENS_DEFAULT
 
-    def _invoke_llm(self, llm, messages):
+    def _invoke_llm(self, llm, messages, trace_name: str = "llm.chat"):
         """Call the model and emit one `llm_call=` line, ok or error.
 
         One line per actual invoke, including the larger-budget retry after an
         empty reply. Usage numbers come straight from the response; a provider
         that omits them is recorded as `unknown`, never fabricated.
+
+        The Langfuse generation wraps the actual provider call only, so its
+        latency and token usage are the model's, not the surrounding agent's.
         """
         model = (getattr(llm, "model_name", None)
                  or getattr(llm, "model", None) or LLM_MODEL)
         started = time.perf_counter()
-        try:
-            response = llm.invoke(messages)
-        except Exception as exc:
-            elapsed = (time.perf_counter() - started) * 1000
-            logger.error(
-                "llm_call= status=error model=%s user_id=%s duration_ms=%.1f "
-                "prompt_tokens=unknown completion_tokens=unknown error=%s",
-                model, self.user_id, elapsed, type(exc).__name__,
-                extra={"model": model, "user_id": self.user_id,
-                       "duration_ms": round(elapsed, 1), "status": "error",
-                       "prompt_tokens": "unknown", "completion_tokens": "unknown",
-                       "error": type(exc).__name__},
+        parameters = {
+            "temperature": TEMPERATURE,
+            "max_tokens": getattr(llm, "max_tokens", None),
+            "thinking": ENABLE_THINKING,
+            "reasoning_effort": REASONING_EFFORT,
+        }
+        parameters = {k: v for k, v in parameters.items() if v is not None}
+        with tracing.generation(
+            trace_name,
+            model=model,
+            input=tracing.message_snapshot(messages),
+            model_parameters=parameters,
+            metadata={"tenant": self.user_id},
+        ) as generation:
+            try:
+                response = llm.invoke(messages)
+            except Exception as exc:
+                elapsed = (time.perf_counter() - started) * 1000
+                generation.error(exc)
+                logger.error(
+                    "llm_call= status=error model=%s user_id=%s duration_ms=%.1f "
+                    "prompt_tokens=unknown completion_tokens=unknown error=%s",
+                    model, self.user_id, elapsed, type(exc).__name__,
+                    extra={"model": model, "user_id": self.user_id,
+                           "duration_ms": round(elapsed, 1), "status": "error",
+                           "prompt_tokens": "unknown", "completion_tokens": "unknown",
+                           "error": type(exc).__name__},
+                )
+                raise
+            prompt_tokens, completion_tokens = _extract_usage(response)
+            content = response.content or ""
+            empty = not str(content).strip()
+            generation.update(
+                output=content,
+                usage_details=tracing.usage_details(prompt_tokens, completion_tokens),
+                level="WARNING" if empty else None,
+                status_message=(
+                    "provider returned empty content (token budget exhausted?)"
+                    if empty else None
+                ),
             )
-            raise
         elapsed = (time.perf_counter() - started) * 1000
-        prompt_tokens, completion_tokens = _extract_usage(response)
         logger.info(
             "llm_call= status=ok model=%s user_id=%s duration_ms=%.1f "
             "prompt_tokens=%s completion_tokens=%s",
@@ -389,7 +420,7 @@ class SlimTrackAgent:
         )
         return response
 
-    def _invoke_llm_with_short_retry(self, llm, messages):
+    def _invoke_llm_with_short_retry(self, llm, messages, trace_name: str = "llm.chat"):
         """One short backoff for a provider 429, then let the outer catch handle it.
 
         The chat model is a free/shared endpoint in this demo; a 429 is often a
@@ -398,7 +429,7 @@ class SlimTrackAgent:
         30/45-second AbortController still bounds the total wait.
         """
         try:
-            return self._invoke_llm(llm, messages)
+            return self._invoke_llm(llm, messages, trace_name=trace_name)
         except Exception as exc:
             status = getattr(exc, "status_code", None)
             text = str(exc).lower()
@@ -409,10 +440,52 @@ class SlimTrackAgent:
                 self.user_id, type(exc).__name__,
             )
             time.sleep(2.0)
-            return self._invoke_llm(llm, messages)
+            return self._invoke_llm(llm, messages, trace_name=trace_name)
 
     def chat(self, message: str, context: Optional[str] = None,
-             detailed: bool = False) -> dict:
+             detailed: bool = False, trace_route: str = "chat") -> dict:
+        """Trace one chat turn, then run the existing stateless-per-turn logic.
+
+        The root span lives here rather than in the FastAPI route so the web
+        search tool span and the LLM generation share one parent. `trace_route`
+        distinguishes /chat from /exercise-advice in Langfuse.
+        """
+        wants_search = bool(message) and should_use_web_search(message)
+        with tracing.trace(
+            "chat.turn",
+            user_id=self.user_id,
+            session=tracing.session_id(self.user_id),
+            input={
+                "message": tracing.truncate_text(message, 500),
+                "detailed": bool(detailed),
+                "has_context": bool(context),
+            },
+            metadata={
+                "tenant": self.user_id,
+                "route": trace_route,
+                "model": LLM_MODEL,
+                "web_search": wants_search,
+            },
+            tags=["app:slimtrack"],
+            route=trace_route,
+        ) as span:
+            result = self._chat(message, context=context, detailed=detailed)
+            reply = str(result.get("reply") or "")
+            degraded = reply.startswith(LLM_UNAVAILABLE)
+            span.update(
+                output={
+                    "reply": tracing.truncate_text(reply, 2000),
+                    "degraded": degraded,
+                    "sources": len(result.get("sources") or []),
+                    "action": bool(result.get("action")),
+                },
+                level="WARNING" if degraded else None,
+                status_message="LLM unavailable; fallback reply returned" if degraded else None,
+            )
+            return result
+
+    def _chat(self, message: str, context: Optional[str] = None,
+              detailed: bool = False) -> dict:
         """Process a user message and return AI reply + optional action.
 
         `context` (today's diet/water snapshot) is injected into the prompt for
@@ -438,7 +511,17 @@ class SlimTrackAgent:
         search_context = ""
         if should_use_web_search(message):
             query = extract_search_query(message)
-            search_sources = search_bailian(query)
+            with tracing.span(
+                "tool.web_search",
+                input={"query": query},
+                metadata={"provider": "bailian", "phase": "retrieval"},
+            ) as tool_span:
+                search_sources = search_bailian(query)
+                tool_span.update(output={
+                    "count": len(search_sources),
+                    "sources": [str(s.get("title") or s.get("hostname") or "")[:120]
+                                for s in search_sources[:5]],
+                })
             search_context = format_search_context(search_sources)
 
         # Build messages
@@ -525,7 +608,9 @@ class SlimTrackAgent:
             HumanMessage(content=prompt),
         ]
         try:
-            response = self._invoke_llm(self.llm_detailed, messages)
+            response = self._invoke_llm(
+                self.llm_detailed, messages, trace_name="llm.report"
+            )
             reply = (response.content or "").strip()
         except Exception as exc:
             logger.exception(

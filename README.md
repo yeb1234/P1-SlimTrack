@@ -60,6 +60,7 @@ SlimTrack 按“入口层 / 应用层 / 数据层”拆分，浏览器只访问 
 | 数据层 | PostgreSQL | 用户档案、事件流、对话、审计和迁移版本 |
 | 缓存层 | Redis | L1/L2 缓存、分布式限流、JWT 吊销名单和 token 预算 |
 | 外部服务 | LLM Provider | 聊天、运动建议和健康报告生成 |
+| 可观测 | Langfuse v4（OTel） | 请求 trace、LLM generation、token 用量、错误与租户会话 |
 | 运维层 | `slimtrack-monitor` | 只读转发 `/health`、`/ready`、`/metrics` |
 
 更完整的请求链路、数据模型和设计取舍见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
@@ -73,6 +74,7 @@ SlimTrack 按“入口层 / 应用层 / 数据层”拆分，浏览器只访问 
 | 数据 | PostgreSQL 16、JSONB、行级安全、Alembic 迁移 |
 | 缓存 | Redis 7、TTL + LRU、singleflight、滑动窗口限流 |
 | AI / Agent | OpenAI 兼容 LLM API、MCP stdio server、结构化报告任务 |
+| 可观测 | Langfuse v4、OpenTelemetry SDK 5.x、trace / generation / usage |
 | 部署 | Docker Compose、Nginx、健康检查、结构化日志 |
 
 ## 快速开始
@@ -91,6 +93,7 @@ cp .env.example .env
 - `JWT_SECRET`：生产环境必须替换。
 - `POSTGRES_PASSWORD`、`APP_DB_PASSWORD`、`REDIS_PASSWORD`：数据库与缓存口令，三项不要复用。
 - `ADMIN_TOKEN`：需要管理接口时填写；留空则管理路由默认关闭。
+- `LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY`：可选；不填则 tracing 自动 no-op，不影响业务。本机共享 Langfuse 默认地址 `http://127.0.0.1:12795`，容器内通过 `host.docker.internal:12795` 访问。
 
 ```bash
 docker compose up -d --build
@@ -224,6 +227,7 @@ MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)�
 - [多租户与权限](docs/MULTI_TENANT.md)
 - [性能与容量](docs/PERFORMANCE.md)
 - [日志与排障](docs/LOGGING.md)
+- [Langfuse 可观测](docs/OBSERVABILITY.md)
 - [数据库迁移](docs/MIGRATIONS.md)
 - [端口与信任域](docs/PORTS_AND_TRUST_DOMAIN.md)
 - [共享 PG / Redis 切换](docs/SHARED_DB_CUTOVER.md)

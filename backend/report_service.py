@@ -36,8 +36,10 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from . import cache
+from . import tracing
 from .agent_cache import get_agent
 from .config import (
+    LLM_MODEL,
     REPORT_CACHE_TTL_SECONDS,
     REPORT_JOB_TTL_SECONDS,
     REPORT_MAX_ATTEMPTS,
@@ -476,69 +478,106 @@ class ReportCoordinator:
         request_token = request_id_var.set(job.request_id or "-")
         job.status = "running"
         job.started_at = time.time()
+        queued_ms = (job.started_at - job.created_at) * 1000
         logger.info(
             "report job start user=%s report=%s queued_ms=%.1f",
-            job.user_id, job.report_id, (job.started_at - job.created_at) * 1000,
+            job.user_id, job.report_id, queued_ms,
         )
-        try:
-            report = loader()
-            if not report:
-                raise ReportGenerationFailed("AI 返回空报告")
-            job.report = report
-            job.status = "done"
-            cache.set(
-                _cache_key(job.user_id, job.signature),
-                {
-                    "report": report,
-                    "report_id": job.report_id,
-                    "generated_at": time.time(),
-                },
-                ttl=self.cache_ttl,
-            )
-            with self._lock:
-                self._stats["completed"] += 1
-            logger.info(
-                "report job done user=%s report=%s duration_ms=%.1f",
-                job.user_id, job.report_id, (time.time() - job.started_at) * 1000,
-            )
-        except ReportQuotaExceeded as exc:
-            job.status = "failed"
-            job.error_code = "llm_quota_exceeded"
-            # Encode as "used/limit" so _wait can rebuild the exception without
-            # storing exception objects across threads.
-            job.error = f"{exc.used}/{exc.limit}"
-            with self._lock:
-                self._stats["failed"] += 1
-            logger.warning(
-                "report job failed user=%s report=%s code=llm_quota_exceeded",
-                job.user_id, job.report_id,
-            )
-        except ReportError as exc:
-            job.status = "failed"
-            job.error_code = exc.code
-            job.error = exc.message
-            with self._lock:
-                self._stats["failed"] += 1
-            logger.warning(
-                "report job failed user=%s report=%s code=%s",
-                job.user_id, job.report_id, exc.code,
-            )
-        except Exception as exc:
-            logger.exception("Report job failed user=%s report=%s", job.user_id, job.report_id)
-            job.status = "failed"
-            job.error_code = "report_generation_failed"
-            job.error = str(exc) or "报告生成失败"
-            with self._lock:
-                self._stats["failed"] += 1
-        finally:
-            job.finished_at = time.time()
-            self._admission.release()
-            with self._lock:
-                if self._user_active.get(job.user_id) is job:
-                    self._user_active.pop(job.user_id, None)
-                if self._by_signature.get(job.job_key) is job:
-                    self._by_signature.pop(job.job_key, None)
-            request_id_var.reset(request_token)
+        # The report is generated in a worker thread, so the HTTP request's
+        # trace context is not available here. This span is therefore the real
+        # root: it lives for the whole generation, including retries, and is
+        # exported even when the client has already given up and polled later.
+        with tracing.trace(
+            "report.generate",
+            user_id=job.user_id,
+            session=tracing.session_id(job.user_id),
+            input={
+                "report_id": job.report_id,
+                "queued_ms": round(queued_ms, 1),
+                "signature": job.signature[:16],
+            },
+            metadata={
+                "tenant": job.user_id,
+                "route": "ai-health-report",
+                "model": LLM_MODEL,
+                "request_id": job.request_id or "-",
+            },
+            tags=["app:slimtrack"],
+            route="ai-health-report",
+        ) as trace_span:
+            try:
+                report = loader()
+                if not report:
+                    raise ReportGenerationFailed("AI 返回空报告")
+                job.report = report
+                job.status = "done"
+                cache.set(
+                    _cache_key(job.user_id, job.signature),
+                    {
+                        "report": report,
+                        "report_id": job.report_id,
+                        "generated_at": time.time(),
+                    },
+                    ttl=self.cache_ttl,
+                )
+                with self._lock:
+                    self._stats["completed"] += 1
+                logger.info(
+                    "report job done user=%s report=%s duration_ms=%.1f",
+                    job.user_id, job.report_id, (time.time() - job.started_at) * 1000,
+                )
+                trace_span.update(output={
+                    "status": "done",
+                    "chars": len(report),
+                    "duration_ms": round((time.time() - job.started_at) * 1000, 1),
+                })
+            except ReportQuotaExceeded as exc:
+                job.status = "failed"
+                job.error_code = "llm_quota_exceeded"
+                # Encode as "used/limit" so _wait can rebuild the exception without
+                # storing exception objects across threads.
+                job.error = f"{exc.used}/{exc.limit}"
+                with self._lock:
+                    self._stats["failed"] += 1
+                logger.warning(
+                    "report job failed user=%s report=%s code=llm_quota_exceeded",
+                    job.user_id, job.report_id,
+                )
+                trace_span.update(
+                    output={"status": "failed", "error_code": job.error_code},
+                    level="WARNING", status_message="LLM quota exceeded",
+                )
+            except ReportError as exc:
+                job.status = "failed"
+                job.error_code = exc.code
+                job.error = exc.message
+                with self._lock:
+                    self._stats["failed"] += 1
+                logger.warning(
+                    "report job failed user=%s report=%s code=%s",
+                    job.user_id, job.report_id, exc.code,
+                )
+                trace_span.update(
+                    output={"status": "failed", "error_code": job.error_code},
+                    level="ERROR", status_message=f"{exc.code}: {exc.message}"[:500],
+                )
+            except Exception as exc:
+                logger.exception("Report job failed user=%s report=%s", job.user_id, job.report_id)
+                job.status = "failed"
+                job.error_code = "report_generation_failed"
+                job.error = str(exc) or "报告生成失败"
+                with self._lock:
+                    self._stats["failed"] += 1
+                trace_span.error(exc)
+            finally:
+                job.finished_at = time.time()
+                self._admission.release()
+                with self._lock:
+                    if self._user_active.get(job.user_id) is job:
+                        self._user_active.pop(job.user_id, None)
+                    if self._by_signature.get(job.job_key) is job:
+                        self._by_signature.pop(job.job_key, None)
+                request_id_var.reset(request_token)
 
     def _cleanup_expired(self) -> None:
         now = time.time()

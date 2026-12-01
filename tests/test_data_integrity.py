@@ -172,7 +172,7 @@ def test_public_report_error_does_not_leak():
     from backend import agent as agent_mod
     original = agent_mod.SlimTrackAgent.chat
     try:
-        agent_mod.SlimTrackAgent.chat = lambda self, msg, context=None, detailed=False: {
+        agent_mod.SlimTrackAgent.chat = lambda self, msg, context=None, detailed=False, trace_route="chat": {
             "reply": "抱歉，AI 服务暂时不可用，请稍后重试。"
         }
         r = c.post("/exercise-advice", json={"user_id": UID})

@@ -90,9 +90,12 @@ services:
       # 容器内仍监听 8001，只有宿主机入口换端口。
       - "127.0.0.1:12401:8001"
     environment:
+      # P1D 固定 DeepSeek 官方 Flash；禁止 Pro/其它模型回退。
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://token.sensenova.cn/v1}
-      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-flash}
+      ENABLE_THINKING: ${ENABLE_THINKING:-false}
+      REASONING_EFFORT: ${REASONING_EFFORT:-none}
       # Bailian WebSearch MCP is server-side only. The key comes from the
       # local .env and is never exposed by the web container.
       BAILIAN_MCP_API_KEY: ${BAILIAN_MCP_API_KEY:-}
@@ -101,6 +104,20 @@ services:
       BAILIAN_MCP_SEARCH_COUNT: ${BAILIAN_MCP_SEARCH_COUNT:-5}
       BAILIAN_MCP_SEARCH_TIMEOUT_SECONDS: ${BAILIAN_MCP_SEARCH_TIMEOUT_SECONDS:-15}
       BAILIAN_MCP_SEARCH_CACHE_TTL: ${BAILIAN_MCP_SEARCH_CACHE_TTL:-600}
+      # Langfuse v4 observability. The container reaches the host-published
+      # Langfuse UI/API through host.docker.internal, not 127.0.0.1 (that is
+      # the container itself). Keys stay in the local .env.
+      LANGFUSE_ENABLED: ${LANGFUSE_ENABLED:-true}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL_DOCKER:-http://host.docker.internal:12795}
+      LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-p1-local}
+      LANGFUSE_RELEASE: ${LANGFUSE_RELEASE:-p1d-local}
+      LANGFUSE_CAPTURE_CONTENT: ${LANGFUSE_CAPTURE_CONTENT:-true}
+      LANGFUSE_MAX_TEXT_CHARS: ${LANGFUSE_MAX_TEXT_CHARS:-4000}
+      # Langfuse shows this as the service name; without it OTel falls back to
+      # "unknown_service:python", which makes traces hard to filter.
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-slimtrack-api}
       STORAGE_BACKEND: postgres
       # App role: least privilege, so Row Level Security actually applies.
       # 口令走 .env 的 APP_DB_PASSWORD，不再硬编码默认口令。
@@ -135,6 +152,10 @@ services:
       # 日志按宿主机可见的路径落盘：docs/LOGGING.md 的 `tail -f logs/app.log`
       # 依赖这一行；没有它 app.log 只存在于容器可写层，重启即丢。
       - ./logs:/app/logs
+    # Docker Desktop already resolves host.docker.internal; the explicit entry
+    # keeps the same compose file working on Linux hosts.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # Docker 驱动层轮转，口径与 docs/LOGGING.md 一致：json-file 10MB × 3。
     logging:
       driver: json-file

@@ -148,11 +148,11 @@ def test_llm_call_format():
 
     record = logging.LogRecord(
         name="slimtrack.agent", level=logging.INFO, pathname=__file__, lineno=1,
-        msg="llm_call= status=ok model=deepseek-v4-flash user_id=probe "
+        msg="llm_call= status=ok model=deepseek-flash user_id=probe "
             "duration_ms=213.4 prompt_tokens=120 completion_tokens=48",
         args=(), exc_info=None,
     )
-    record.model = "deepseek-v4-flash"
+    record.model = "deepseek-flash"
     record.user_id = "probe"
     record.duration_ms = 213.4
     record.status = "ok"

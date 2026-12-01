@@ -76,10 +76,10 @@ services:
       # LLM settings are passed through from the host .env; empty key is fine
       # for the non-LLM suites.
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://token.sensenova.cn/v1}
-      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-flash}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.deepseek.com}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-flash}
       ENABLE_THINKING: ${ENABLE_THINKING:-false}
-      REASONING_EFFORT: ${REASONING_EFFORT:-low}
+      REASONING_EFFORT: ${REASONING_EFFORT:-none}
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-admin-token}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}

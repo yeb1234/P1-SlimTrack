@@ -24,9 +24,10 @@ def _load_env_file(path: str) -> None:
 _load_env_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 # LLM API Configuration — supplied via environment / .env, never hardcoded.
+# P1D 固定 DeepSeek 官方 Flash；不配置 Pro/其它模型，也不做模型降级。
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://token.sensenova.cn/v1")
-LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-v4-flash")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com")
+LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
 
 # Server
 HOST = os.getenv("HOST", "0.0.0.0")
@@ -45,6 +46,23 @@ BAILIAN_MCP_SEARCH_TIMEOUT_SECONDS = float(
     os.getenv("BAILIAN_MCP_SEARCH_TIMEOUT_SECONDS", "15")
 )
 BAILIAN_MCP_SEARCH_CACHE_TTL = int(os.getenv("BAILIAN_MCP_SEARCH_CACHE_TTL", "600"))
+
+# Langfuse v4 observability. The SDK is v5, which sends OTel events; it only
+# works against a v4 server. Tracing is a no-op unless both keys are present,
+# so a clone without a local Langfuse instance still boots normally.
+LANGFUSE_ENABLED = os.getenv("LANGFUSE_ENABLED", "true").lower() in ("1", "true", "yes")
+LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
+LANGFUSE_BASE_URL = os.getenv("LANGFUSE_BASE_URL", "http://127.0.0.1:12795")
+LANGFUSE_ENVIRONMENT = os.getenv("LANGFUSE_ENVIRONMENT", "p1-local")
+LANGFUSE_RELEASE = os.getenv("LANGFUSE_RELEASE", "")
+LANGFUSE_SAMPLE_RATE = float(os.getenv("LANGFUSE_SAMPLE_RATE", "1.0"))
+# Health prompts contain profile data. Keep capture on for the local demo,
+# but make it switchable and always truncate the exported copy.
+LANGFUSE_CAPTURE_CONTENT = os.getenv(
+    "LANGFUSE_CAPTURE_CONTENT", "true"
+).lower() in ("1", "true", "yes")
+LANGFUSE_MAX_TEXT_CHARS = int(os.getenv("LANGFUSE_MAX_TEXT_CHARS", "4000"))
 
 # Agent
 MAX_TOKENS_DEFAULT = 300       # short reply
@@ -70,11 +88,11 @@ REPORT_MAX_ATTEMPTS = int(os.getenv("REPORT_MAX_ATTEMPTS", "3"))
 REPORT_RETRY_BASE_SECONDS = float(os.getenv("REPORT_RETRY_BASE_SECONDS", "6"))
 REPORT_RETRY_MAX_SECONDS = float(os.getenv("REPORT_RETRY_MAX_SECONDS", "30"))
 
-# Reasoning (chain-of-thought) control for reasoning models.
-# deepseek-v4.1-flash is a reasoning model; thinking can be disabled via
-# extra_body={"chat_template_kwargs": {"thinking": False}}.
+# Reasoning (chain-of-thought) control for DeepSeek official API.
+# Thinking is disabled by default; when off, the API must not return
+# reasoning_content. `none` is also passed as a second guard.
 ENABLE_THINKING = os.getenv("ENABLE_THINKING", "false").lower() in ("1", "true", "yes")
-REASONING_EFFORT = os.getenv("REASONING_EFFORT", "low")  # low / medium / high
+REASONING_EFFORT = os.getenv("REASONING_EFFORT", "none")  # none / low / high / max
 
 # Auth — JWT secret MUST be provided via env in production.
 # The dev default is only here so the demo boots without setup.

@@ -35,7 +35,22 @@ def check(name, cond, extra=""):
     print("PASS", name)
 
 
+def seed_demo_profile():
+    """Make the isolated test stack self-contained.
+
+    A fresh test volume has no migrated demo rows. Write the same demo identity
+    through the public profile endpoint, so this check verifies the read
+    surface rather than whatever happens to be in the host's business DB.
+    """
+    status, body = req("/api/v1/users/profile", "PUT", {
+        "user_id": "demo_xiaoming",
+        "data": {"name": "小明", "gender": "male", "age": 28, "height_cm": 175},
+    })
+    assert status == 200 and body.get("success") is True, str(body)[:200]
+
+
 def main():
+    seed_demo_profile()
     status, ready = req("/ready")
     check("readiness 200", status == 200, str(ready)[:200])
     check("storage backend = postgres", ready["storage"]["backend"] == "postgres")

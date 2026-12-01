@@ -3,13 +3,18 @@
 These exist to replace guesses. So the tests assert the numbers, not just that
 the function returns something.
 """
+import json
+import os
 import sys
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, ".")
 
 from backend.exercise_db import estimate, match_kind  # noqa: E402
 from backend.food_db import lookup, normalize  # noqa: E402
 
+BASE = os.getenv("SLIMTRACK_BASE_URL", "http://127.0.0.1:12401")
 FAILED = []
 
 
@@ -19,6 +24,20 @@ def check(name, cond, extra=""):
     else:
         FAILED.append(name)
         print(f"FAIL {name} {extra}")
+
+
+def seed_scenario(demo: str, user_id: str) -> None:
+    """Load a scenario into the isolated test DB before projecting from it."""
+    body = json.dumps({"user_id": user_id, "confirm": True}).encode()
+    req = urllib.request.Request(
+        f"{BASE}/api/v1/demos/{demo}/load", data=body,
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            assert resp.status == 200, f"seed {demo} failed: HTTP {resp.status}"
+    except urllib.error.HTTPError as exc:
+        raise AssertionError(f"seed {demo} failed: HTTP {exc.code}") from exc
 
 
 def test_food_lookup():
@@ -69,6 +88,10 @@ def test_exercise():
 
 def test_goal_projection():
     from backend.mcp_server import service as S
+
+    seed_scenario("glp1", "demo_glp1")
+    seed_scenario("recomp", "demo_recomp")
+    seed_scenario("sleep_stress", "demo_sleep_stress")
 
     g = S.project_goal("demo_glp1", 30)
     check("GLP-1 判定可预测", g.verdict == "可预测", g.verdict)
