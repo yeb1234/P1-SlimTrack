@@ -223,6 +223,8 @@ POST /api/v2/events
 
 MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)。设备接入契约见 [docs/DEVICE_API.md](docs/DEVICE_API.md)，多租户与 RLS 细节见 [docs/MULTI_TENANT.md](docs/MULTI_TENANT.md)。
 
+账号级接口统一使用 `Authorization: Bearer <JWT>`：v1 和 v2 都从 token 派生身份，客户端传入的 `user_id` 不参与授权。无账号演示先调 `POST /api/v2/auth/demo` 换 `scope=demo` 的短期 token，它只能访问 `default` 演示租户。
+
 聊天接口在敏感健康问题上会先反问并返回 `awaiting_reply=true`，等用户补充后再继续；范围、状态存储和接口字段见 [docs/HITL.md](docs/HITL.md)。
 
 ## 文档

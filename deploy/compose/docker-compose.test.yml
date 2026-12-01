@@ -82,6 +82,13 @@ services:
       ENABLE_THINKING: ${ENABLE_THINKING:-false}
       REASONING_EFFORT: ${REASONING_EFFORT:-none}
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+      # The old fixture suite still asserts legacy user_id semantics. Strict-
+      # mode coverage lives in test_v2_auth.py, which flips this to jwt for its
+      # own process. Never set this in the business stack.
+      V1_AUTH_MODE: ${V1_AUTH_MODE:-legacy}
+      DEMO_LOGIN_ENABLED: "true"
+      DEMO_TENANT_ID: default
+      DEMO_TOKEN_TTL_SECONDS: "43200"
       ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-admin-token}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
       WEB_CONCURRENCY: "1"

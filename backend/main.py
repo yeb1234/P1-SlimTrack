@@ -4,7 +4,7 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -144,6 +144,13 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 # v2 multi-tenant authenticated API (interview-focused surface)
 from backend.api.v2 import router as v2_router
 app.include_router(v2_router)
+
+# v1 now uses the same signed identity as v2. The token wins over any body or
+# path user_id; production rejects an anonymous account-scoped call.
+from backend.core.identity import (
+    v1_body_user, v1_path_user, v1_token_user, v1_optional_user_id,
+)
+from backend.core import identity as identity_mod
 
 # Device ingestion contract for future scale/band integrations. Identity is
 # still the user's Bearer token; the router never trusts a body user_id.
@@ -286,27 +293,30 @@ def _nutrition_totals(entries: list[dict]) -> dict:
 
 
 @app.post("/nutrition-log")
-def log_nutrition(entry: NutritionEntry):
+def log_nutrition(entry: NutritionEntry, token_user: Optional[str] = Depends(v1_token_user)):
     """Log a meal/nutrition entry (Postgres-backed, atomic per row)."""
+    user_id = v1_body_user(entry.user_id, token_user)
     if not entry.foods and entry.water_ml <= 0:
         raise HTTPException(status_code=400, detail="foods list cannot be empty unless water_ml is set")
     _require_iso_date(entry.date)
     if entry.water_ml < 0:
         raise HTTPException(status_code=400, detail="water_ml must be >= 0")
 
-    get_storage().nutrition.append(entry.user_id, {
+    get_storage().nutrition.append(user_id, {
         "date": entry.date,
         "meal_type": entry.meal_type,
         "foods": entry.foods,
         "water_ml": entry.water_ml,
         "notes": entry.notes,
     })
-    entries = get_storage().nutrition.list_by_date(entry.user_id, entry.date)
+    entries = get_storage().nutrition.list_by_date(user_id, entry.date)
     return {"success": True, "daily_summary": _nutrition_totals(entries)}
 
 @app.get("/nutrition-summary")
-def get_nutrition_summary(user_id: str = "default", date: str = ""):
+def get_nutrition_summary(user_id: str = "default", date: str = "",
+                          token_user: Optional[str] = Depends(v1_token_user)):
     """Get nutrition summary for a specific date."""
+    user_id = v1_body_user(user_id, token_user)
     if not date:
         date = _date.today().isoformat()
     _require_iso_date(date)
@@ -336,13 +346,14 @@ def _sleep_summary(entries: list[dict]) -> dict:
 
 
 @app.post("/sleep-log")
-def log_sleep(entry: SleepEntry):
+def log_sleep(entry: SleepEntry, token_user: Optional[str] = Depends(v1_token_user)):
     """Log a sleep entry (Postgres-backed)."""
+    user_id = v1_body_user(entry.user_id, token_user)
     if entry.sleep_hours <= 0 or entry.sleep_hours > 24:
         raise HTTPException(status_code=400, detail="sleep_hours must be 0-24")
     _require_iso_date(entry.date)
 
-    get_storage().sleep.append(entry.user_id, {
+    get_storage().sleep.append(user_id, {
         "date": entry.date,
         "sleep_hours": entry.sleep_hours,
         "quality": entry.quality,
@@ -350,12 +361,14 @@ def log_sleep(entry: SleepEntry):
         "wake_time": entry.wake_time,
         "notes": entry.notes,
     })
-    entries = get_storage().sleep.list_by_date(entry.user_id, entry.date)
+    entries = get_storage().sleep.list_by_date(user_id, entry.date)
     return {"success": True, "sleep_summary": _sleep_summary(entries)}
 
 @app.get("/sleep-summary")
-def get_sleep_summary(user_id: str = "default", date: str = ""):
+def get_sleep_summary(user_id: str = "default", date: str = "",
+                      token_user: Optional[str] = Depends(v1_token_user)):
     """Get sleep summary for a specific date."""
+    user_id = v1_body_user(user_id, token_user)
     if not date:
         date = _date.today().isoformat()
     _require_iso_date(date)
@@ -500,17 +513,14 @@ class ReportRequest(BaseModel):
     base_report: Optional[str] = None
 
 @app.post("/ai-health-report")
-def ai_health_report(req: ReportRequest):
-    """Generate AI-enhanced health report.
-
-    v1 remains for anonymous/default and old MCP callers. Tenant isolation
-    still comes from the token on v2; here `user_id` is the legacy key.
-    """
+def ai_health_report(req: ReportRequest, token_user: Optional[str] = Depends(v1_token_user)):
+    """Generate AI-enhanced health report."""
     from backend.agent.report import ReportError, generate_report
 
+    user_id = v1_body_user(req.user_id, token_user)
     try:
         result = generate_report(
-            req.user_id,
+            user_id,
             detailed=req.detailed,
             metrics=req.metrics,
             user_context=req.user_context,
@@ -540,11 +550,12 @@ def ai_health_report(req: ReportRequest):
 
 
 @app.get("/ai-health-report/{report_id}")
-def ai_health_report_status(report_id: str):
-    """Poll a v1 report job (legacy/default tenants)."""
+def ai_health_report_status(report_id: str, token_user: Optional[str] = Depends(v1_token_user)):
+    """Poll a v1 report job; only the owning tenant may read it."""
     from backend.agent.report import coordinator
 
-    job = coordinator.get(report_id)
+    user_id = v1_body_user(None, token_user)
+    job = coordinator.get(report_id, user_id=user_id)
     if job is None:
         raise HTTPException(status_code=404, detail="报告任务不存在或已过期")
     return job
@@ -556,10 +567,11 @@ class ExerciseRequest(BaseModel):
     user_id: str = "default"
 
 @app.post("/exercise-advice")
-def exercise_advice(req: ExerciseRequest):
+def exercise_advice(req: ExerciseRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Get AI-powered exercise recommendations."""
-    require_llm_quota(req.user_id)
-    agent = get_agent(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    require_llm_quota(user_id)
+    agent = get_agent(user_id)
     
     from backend.domain.content import get_prompt
 
@@ -575,10 +587,11 @@ def exercise_advice(req: ExerciseRequest):
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(req: ChatRequest):
+def chat(req: ChatRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Process a chat message with the AI agent."""
-    require_llm_quota(req.user_id)
-    agent = get_agent(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    require_llm_quota(user_id)
+    agent = get_agent(user_id)
 
     # sync_metrics already refreshes the in-memory profile — no extra DB read.
     if req.metrics:
@@ -595,78 +608,88 @@ def chat(req: ChatRequest):
 
 
 @app.get("/profile/{user_id}", response_model=ProfileResponse)
-def get_user_profile(user_id: str):
+def get_user_profile(user_id: str, token_user: Optional[str] = Depends(v1_token_user)):
     """Get user profile data."""
+    user_id = v1_path_user(user_id, token_user)
     profile = get_profile(user_id)
     return ProfileResponse(success=True, profile=profile)
 
 
 @app.post("/profile", response_model=ProfileResponse)
-def save_user_profile(req: ProfileRequest):
+def save_user_profile(req: ProfileRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Save user profile data (preferences, habits, etc.)."""
-    profile = save_profile(req.user_id, req.data)
+    user_id = v1_body_user(req.user_id, token_user)
+    profile = save_profile(user_id, req.data)
     # Refresh agent cache
-    agent_cache.refresh(req.user_id)
+    agent_cache.refresh(user_id)
     return ProfileResponse(success=True, profile=profile)
 
 
 @app.post("/sync-metrics", response_model=ProfileResponse)
-def sync_metrics(req: ProfileRequest):
+def sync_metrics(req: ProfileRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Sync basic metrics from frontend (weight, goal, bmi, etc.)."""
-    profile = update_basic_metrics(req.user_id, req.data)
-    agent_cache.refresh(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    profile = update_basic_metrics(user_id, req.data)
+    agent_cache.refresh(user_id)
     return ProfileResponse(success=True, profile=profile)
 
 
 # ─── STRUCTURED PRODUCT DATA API ───
 @app.get("/api/v1/users/{user_id}/snapshot")
-def get_user_snapshot(user_id: str):
+def get_user_snapshot(user_id: str, token_user: Optional[str] = Depends(v1_token_user)):
     """Return reusable user profile, body state, habits, and event summary."""
+    user_id = v1_path_user(user_id, token_user)
     return {"success": True, "snapshot": build_user_snapshot(user_id)}
 
 
 @app.get("/api/v1/users/{user_id}/profile")
-def get_user_profile_section(user_id: str):
+def get_user_profile_section(user_id: str, token_user: Optional[str] = Depends(v1_token_user)):
     """Return basic user information for downstream products."""
+    user_id = v1_path_user(user_id, token_user)
     snapshot = build_user_snapshot(user_id)
     return {"success": True, "user_id": user_id, "profile": snapshot["profile"]}
 
 
 @app.put("/api/v1/users/profile")
-def update_user_profile_section(req: DataSectionRequest):
+def update_user_profile_section(req: DataSectionRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Update basic user information, e.g. name, gender, age, height."""
-    profile = update_profile_section(req.user_id, "profile", req.data)
-    agent_cache.refresh(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    profile = update_profile_section(user_id, "profile", req.data)
+    agent_cache.refresh(user_id)
     return {"success": True, "profile": profile}
 
 
 @app.get("/api/v1/users/{user_id}/body-state")
-def get_user_body_state(user_id: str):
+def get_user_body_state(user_id: str, token_user: Optional[str] = Depends(v1_token_user)):
     """Return current body metrics and target state."""
+    user_id = v1_path_user(user_id, token_user)
     snapshot = build_user_snapshot(user_id)
     return {"success": True, "user_id": user_id, "body_state": snapshot["body_state"]}
 
 
 @app.put("/api/v1/users/body-state")
-def update_user_body_state(req: DataSectionRequest):
+def update_user_body_state(req: DataSectionRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Update current body metrics and target state."""
-    profile = update_profile_section(req.user_id, "body_state", req.data)
-    agent_cache.refresh(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    profile = update_profile_section(user_id, "body_state", req.data)
+    agent_cache.refresh(user_id)
     return {"success": True, "profile": profile}
 
 
 @app.get("/api/v1/users/{user_id}/habits")
-def get_user_habits(user_id: str):
+def get_user_habits(user_id: str, token_user: Optional[str] = Depends(v1_token_user)):
     """Return preferences, habits, and reusable personalization data."""
+    user_id = v1_path_user(user_id, token_user)
     snapshot = build_user_snapshot(user_id)
     return {"success": True, "user_id": user_id, "habits": snapshot["habits"]}
 
 
 @app.put("/api/v1/users/habits")
-def update_user_habits(req: DataSectionRequest):
+def update_user_habits(req: DataSectionRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Update preferences, habits, and reusable personalization data."""
-    profile = update_profile_section(req.user_id, "habits", req.data)
-    agent_cache.refresh(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    profile = update_profile_section(user_id, "habits", req.data)
+    agent_cache.refresh(user_id)
     return {"success": True, "profile": profile}
 
 
@@ -685,8 +708,9 @@ class DietaryPrefRequest(BaseModel):
     dietary_restrictions: Optional[List[str]] = None
 
 @app.get("/api/v1/users/{user_id}/dietary-preferences")
-def get_dietary_preferences(user_id: str):
+def get_dietary_preferences(user_id: str, token_user: Optional[str] = Depends(v1_token_user)):
     """Get structured dietary preferences (dislikes, likes, allergies, restrictions)."""
+    user_id = v1_path_user(user_id, token_user)
     profile = get_profile(user_id)
     return {
         "success": True,
@@ -700,8 +724,9 @@ def get_dietary_preferences(user_id: str):
     }
 
 @app.put("/api/v1/users/dietary-preferences")
-def update_dietary_preferences(req: DietaryPrefRequest):
+def update_dietary_preferences(req: DietaryPrefRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Update structured dietary preferences."""
+    user_id = v1_body_user(req.user_id, token_user)
     update_data = {}
     if req.food_dislikes is not None:
         update_data["food_dislikes"] = [d.dict() for d in req.food_dislikes]
@@ -712,13 +737,15 @@ def update_dietary_preferences(req: DietaryPrefRequest):
     if req.dietary_restrictions is not None:
         update_data["dietary_restrictions"] = req.dietary_restrictions
 
-    profile = save_profile(req.user_id, update_data)
-    agent_cache.refresh(req.user_id)
+    profile = save_profile(user_id, update_data)
+    agent_cache.refresh(user_id)
     return {"success": True, "profile": profile}
 
 @app.post("/api/v1/users/food-dislike")
-def add_food_dislike(req: FoodItem, user_id: str = "default"):
+def add_food_dislike(req: FoodItem, user_id: str = "default",
+                     token_user: Optional[str] = Depends(v1_token_user)):
     """Add a single food dislike/substitution."""
+    user_id = v1_body_user(user_id, token_user)
     profile = get_profile(user_id)
     dislikes = profile.get("food_dislikes", [])
     # Tolerate legacy entries stored as plain strings.
@@ -737,8 +764,10 @@ def add_food_dislike(req: FoodItem, user_id: str = "default"):
     return {"success": True, "food_dislikes": dislikes}
 
 @app.delete("/api/v1/users/food-dislike/{food}")
-def remove_food_dislike(food: str, user_id: str = "default"):
+def remove_food_dislike(food: str, user_id: str = "default",
+                        token_user: Optional[str] = Depends(v1_token_user)):
     """Remove a food dislike by food name."""
+    user_id = v1_body_user(user_id, token_user)
     profile = get_profile(user_id)
     dislikes = [
         d for d in profile.get("food_dislikes", [])
@@ -749,24 +778,28 @@ def remove_food_dislike(food: str, user_id: str = "default"):
     return {"success": True, "food_dislikes": dislikes}
 
 @app.post("/api/v1/users/events")
-def create_user_event(req: UserEventRequest):
+def create_user_event(req: UserEventRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Append a structured user event for downstream product reuse."""
-    event = append_event(req.user_id, req.dict())
-    agent_cache.refresh(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    event = append_event(user_id, req.dict())
+    agent_cache.refresh(user_id)
     return {"success": True, "event": event}
 
 
 @app.post("/api/v1/users/events/batch")
-def create_user_events_batch(req: UserEventsBatchRequest):
+def create_user_events_batch(req: UserEventsBatchRequest, token_user: Optional[str] = Depends(v1_token_user)):
     """Append structured user events in bulk."""
-    stored = append_events_batch(req.user_id, req.events)
-    agent_cache.refresh(req.user_id)
+    user_id = v1_body_user(req.user_id, token_user)
+    stored = append_events_batch(user_id, req.events)
+    agent_cache.refresh(user_id)
     return {"success": True, "count": len(stored), "events": stored}
 
 
 @app.get("/api/v1/users/{user_id}/events")
-def list_user_events(user_id: str, event_type: str = "", limit: int = 100):
+def list_user_events(user_id: str, event_type: str = "", limit: int = 100,
+                     token_user: Optional[str] = Depends(v1_token_user)):
     """List structured user events, optionally filtered by type."""
+    user_id = v1_path_user(user_id, token_user)
     events = read_events(user_id)
     if event_type:
         events = [event for event in events if event.get("event_type") == event_type]
@@ -777,15 +810,25 @@ def list_user_events(user_id: str, event_type: str = "", limit: int = 100):
 # ─── WEATHER (outdoor training suitability) ───
 
 @app.get("/api/v1/weather")
-def current_weather(city: str = "", date: str = "", user_id: str = ""):
+def current_weather(city: str = "", date: str = "", user_id: str = "",
+                    token_user: Optional[str] = Depends(v1_optional_user_id)):
     """Conditions plus a good/caution/avoid verdict for outdoor training.
 
     City falls back to the user's profile when not supplied. When no
     WEATHER_API_KEY is configured the response is marked `source: "simulated"`.
+    A supplied user_id is only honoured when it matches the signed token; an
+    anonymous caller can still ask for an explicit city.
     """
     from backend.domain.weather import get_outdoor_conditions
 
     target = city.strip()
+    if user_id:
+        if not token_user and identity_mod.V1_AUTH_MODE != "legacy":
+            raise HTTPException(status_code=401, detail="Missing Bearer token")
+        if token_user and user_id != token_user:
+            raise HTTPException(status_code=403, detail="Token does not own this user_id")
+    if token_user:
+        user_id = token_user
     if not target and user_id:
         target = (get_profile(user_id).get("city") or "").strip()
     return get_outdoor_conditions(target, date)
@@ -806,12 +849,14 @@ def list_demo_scenarios():
 
 
 @app.post("/api/v1/demos/{demo_id}/load")
-def load_demo_scenario(demo_id: str, req: DemoLoadRequest):
+def load_demo_scenario(demo_id: str, req: DemoLoadRequest,
+                       token_user: Optional[str] = Depends(v1_token_user)):
     """Replace this tenant's data with a scenario.
 
-    Destructive: wipes meals, sleep, events and conversation for `user_id`.
-    `confirm=true` is required so it cannot happen by accident.
+    Destructive: wipes meals, sleep, events and conversation for the resolved
+    tenant. `confirm=true` is required so it cannot happen by accident.
     """
+    user_id = v1_body_user(req.user_id, token_user)
     if not req.confirm:
         raise HTTPException(
             status_code=400,
@@ -819,10 +864,10 @@ def load_demo_scenario(demo_id: str, req: DemoLoadRequest):
         )
     from backend.domain.scenarios import load_scenario
     try:
-        result = load_scenario(demo_id, req.user_id)
+        result = load_scenario(demo_id, user_id)
     except KeyError:
         raise HTTPException(status_code=404, detail=f"未知场景：{demo_id}")
-    agent_cache.refresh(req.user_id)
+    agent_cache.refresh(user_id)
     return {"success": True, **result}
 
 

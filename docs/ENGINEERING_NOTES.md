@@ -57,7 +57,7 @@
 
 ## 三、当前实现的已知局限
 
-1. **v1 路由兼容但未统一鉴权**：为兼容旧前端保留；生产环境应迁移到 v2 或给 v1 增加同等鉴权。
+1. **v1 已统一 Bearer 身份**：账号级 v1 路由与 v2 共用 `backend/core/identity.py`；客户端 `user_id` 不参与授权，路径 ID 不一致返回 403。匿名演示走 `scope=demo` 的短期 JWT，只能访问 `default` 租户。`V1_AUTH_MODE=legacy` 仅保留给旧测试夹具，生产默认 `jwt`。
 2. **LLM 治理仍是基础版**：已有超时、短期重试、并发闸门和 token 预算，但没有完整熔断和异步重试队列。
 3. **日志仍是单机文件**：10MB × 3 轮转 + `docker logs` 足够单机排障；多副本需要 Loki / CLS 等集中采集。
 4. **CI 仍需真实 runner 持续验证**：工作流已配置，并在 2026-12-01 对齐了 8001 API、MCP 内部地址和管理端令牌；GitHub Actions 已在 `e409e97` 实跑 27/27 通过，覆盖干净 checkout 无 `interview/` 的 404 分支。后续每次发布仍应以 GitHub Actions 结果作为门禁复核。

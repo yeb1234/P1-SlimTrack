@@ -9,6 +9,8 @@
 - 敏感健康问题 HITL：急症/自伤直接安全回复；用药、孕哺、进食障碍、极端节食、慢病、症状和未成年人先反问关键信息，用户补充后再回答。v1 `/chat` 与 v2 `/api/v2/chat` 都返回 `awaiting_reply` 和 `hitl_category`。
 - 提示词与话术版本化：`content/` 目录、PostgreSQL `content_versions` 表、内容同步/发布/回滚 CLI。
 - `GET /version`：返回产品版本和当前 API 版本，供部署冒烟和发布核对。
+- v1 账号接口统一 Bearer JWT：与 v2 共用 `backend/core/identity.py`，客户端 `user_id` 不参与授权；路径 ID 不一致返回 403，无 token 的账号请求返回 401。
+- 匿名演示改用 `POST /api/v2/auth/demo` 签发的 `scope=demo` 短期 JWT：只允许 v1 的 `default` 演示租户，v2 账号面拒绝该 token。
 - 后端按交付分层：`agent/`、`api/`、`core/`、`db/`、`domain/`；测试按环节归入 `backend/tests/`，离线评测与探针归入 `backend/eval/`。
 
 ### Changed
@@ -16,6 +18,7 @@
 - 运行时数据从 `backend/` 移到仓库根目录 `var/`，源码目录只保留代码和配置模板。
 - 根目录只保留默认 `docker-compose.yml`；测试、共享和生产 overlay 收进 `deploy/compose/`，并新增 `start_all.bat` 一键启动前后端；演示播种脚本移入 `scripts/`。
 - 测试入口、演示数据脚本、README、架构与迁移文档同步到新目录。
+- 测试栈保留 `V1_AUTH_MODE=legacy` 兼容旧夹具；`test_v2_auth.py` 显式切到 `jwt` 验证 v1 的生产契约。
 
 ### Fixed
 

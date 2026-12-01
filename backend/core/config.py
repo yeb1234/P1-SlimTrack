@@ -108,6 +108,20 @@ JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-insecure-secret-change-me")
 JWT_TTL_SECONDS = int(os.getenv("JWT_TTL_SECONDS", "86400"))
 PBKDF2_ROUNDS = int(os.getenv("PBKDF2_ROUNDS", "200000"))
 
+# v1 identity policy. `jwt` is the production contract: every account-scoped
+# v1 route verifies a Bearer token and ignores client-supplied user_id.
+# `legacy` exists only for the old fixture suite; never set it in production.
+V1_AUTH_MODE = os.getenv("V1_AUTH_MODE", "jwt").strip().lower()
+if V1_AUTH_MODE not in ("jwt", "legacy"):
+    V1_AUTH_MODE = "jwt"
+
+# Public demo tenant. The browser gets a short-lived, demo-scoped JWT so even
+# the anonymous walkthrough has a signed identity; it can only ever resolve to
+# this one tenant and cannot call the account-management v2 surface.
+DEMO_LOGIN_ENABLED = os.getenv("DEMO_LOGIN_ENABLED", "true").strip().lower() in ("1", "true", "yes")
+DEMO_TENANT_ID = os.getenv("DEMO_TENANT_ID", "default").strip() or "default"
+DEMO_TOKEN_TTL_SECONDS = int(os.getenv("DEMO_TOKEN_TTL_SECONDS", "43200"))
+
 # Storage backend: postgres (default) or file (legacy, kept only for migration).
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "postgres").lower()
 # App connection: least-privilege role, so RLS actually applies (superusers bypass it).

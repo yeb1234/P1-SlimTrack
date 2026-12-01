@@ -79,17 +79,17 @@ def main():
     check("forged user_id ignored", sf == 200 and forged.get("user_id") == tb.get("user_id"),
           str(forged)[:200])
 
-    # 6) logout (what the nav button does) makes the token unusable
+    # 6) v1 compatibility: same tenant, same Bearer token, same identity
+    sv1, v1 = req(f"/api/v1/users/{ta.get('user_id')}/profile", token=tok_a)
+    check("v1 profile reachable for the same tenant",
+          sv1 == 200 and v1.get("profile", {}).get("name") == "前端A", str(v1)[:150])
+
+    # 7) logout (what the nav button does) makes the token unusable
     sl, out = req("/api/v2/auth/logout", "POST", token=tok_a)
     check("logout revokes token", sl == 200 and out.get("revoked") is True, out)
     sm, _ = req("/api/v2/me", token=tok_a)
     check("revoked token rejected", sm == 401, sm)
     check("other account still works", req("/api/v2/me", token=tok_b)[0] == 200)
-
-    # 7) v1 compatibility: the same user_id still reads its own v1 profile
-    sv1, v1 = req(f"/api/v1/users/{ta.get('user_id')}/profile")
-    check("v1 profile reachable for the same tenant",
-          sv1 == 200 and v1.get("profile", {}).get("name") == "前端A", str(v1)[:150])
 
     print("\n%s" % ("ALL FRONTEND AUTH FLOW CHECKS PASSED" if not FAILED else f"FAILED: {FAILED}"))
     return 1 if FAILED else 0

@@ -33,6 +33,16 @@ def create_event(body: EventIn, user_id: str = Depends(current_user_id)):
 2. **数据库层**：所有业务表启用 RLS，即使某条查询写漏了 `WHERE user_id`，PG 也会按会话变量过滤。
 3. **测试层**：`test_v2` 里有一条专门构造"A 的 token + B 的 user_id"的用例，验证落库后仍归 A。
 
+### v1 也走同一身份
+
+`/api/v1` 的账号级接口不再信任 query/body 里的 `user_id`，而是复用同一套 Bearer 校验：
+
+- 有 token：`sub` 是唯一身份，客户端传的 `user_id` 被忽略。
+- 路径里写了别人的 ID：返回 403，而不是静默替换。
+- 没有 token：账号级请求返回 401；`/api/v1/demos` 列表和天气等公开端点除外。
+- 匿名演示：前端先调 `POST /api/v2/auth/demo` 换一枚 `scope=demo` 的短期 JWT。它只能落在 `default` 演示租户，调 v2 账号面会被拒绝；生产可用 `DEMO_LOGIN_ENABLED=false` 关闭。
+- 测试栈的 `V1_AUTH_MODE=legacy` 只是旧夹具兼容开关，生产默认 `jwt`。
+
 ### 删除账号时的 token 问题
 
 JWT 是无状态的：账号删了，已签发的 token 在过期前仍然密码学有效。
@@ -132,7 +142,7 @@ events.replace([]) → nutrition.clear → sleep.clear → conversations.clear
 
 | 取舍 | 影响 | 为什么这样 |
 |---|---|---|
-| **v1 接口不校验身份** | 15 个端点用 query 参数传 `user_id`，任何人可读写任意租户 | 保留 demo 前端兼容；v2 才是对外的正式接口。上线只暴露 v2，v1 走内网或直接关掉 |
+| **公开 demo token** | 任何人都能换到 `scope=demo`，只能读写 `default` 演示租户 | 保留无账号演示体验；它进不了 v2 账号面，也访问不了其他租户。严格部署可关闭 `DEMO_LOGIN_ENABLED` |
 | **限流按 IP** | NAT 后的用户共享配额 | 按账号限流需要先鉴权，而限流必须在鉴权之前生效（否则爆破无成本）。当前用 IP + 可选 XFF 折中 |
 | **JWT 无法批量吊销** | 改密码不会踢掉其他设备 | 靠缩短 TTL + Redis 黑名单；彻底解决需要引入 token 版本号 |
 | **缓存与 Agent 上限 64** | 第 65 个活跃租户开始互相淘汰 | 与目标规模匹配（中小企业内部工具）；要扩容先加副本，不是调大这个数 |

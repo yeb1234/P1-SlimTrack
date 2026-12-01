@@ -17,7 +17,15 @@ from ..core import auth
 from ..core import cache as cache_mod
 from ..agent.chat import SlimTrackAgent
 from ..core.cache import bootstrap as cache_bootstrap
+from ..core.identity import (
+    current_user_id,
+    token_only as _token_only,
+    touch_seen as _touch_seen,
+)
 from ..core.config import (
+    DEMO_LOGIN_ENABLED,
+    DEMO_TENANT_ID,
+    DEMO_TOKEN_TTL_SECONDS,
     REPORT_SYNC_WAIT_SECONDS,
     CHAT_MESSAGE_MAX_CHARS,
 )
@@ -34,85 +42,6 @@ from ..core.security import audit
 from ..db.storage import get_storage
 
 router = APIRouter(prefix="/api/v2", tags=["v2 · multi-tenant"])
-
-
-# ---------- Auth dependency ----------
-
-def current_user_id(authorization: Optional[str] = Header(default=None)) -> str:
-    """Extract and verify Bearer token; return the tenant's user_id."""
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer token")
-    token = authorization.split(" ", 1)[1].strip()
-    user_id = auth.verify_token(token)
-    if not user_id:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
-
-    # Logout denylist lives in Redis (TTL = remaining token lifetime).
-    # If Redis is down we fail open here: availability over strict revocation.
-    revocation = cache_bootstrap.STATE.get("revocation")
-    if revocation is not None:
-        try:
-            if revocation.is_revoked(token):
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token revoked")
-        except HTTPException:
-            raise
-        except Exception:
-            pass
-
-    # A deleted account's token is still cryptographically valid until it
-    # expires — JWT carries no state. Check that the tenant still exists,
-    # cached for 60s so this is not a DB hit per request.
-    if not _tenant_exists(user_id):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account no longer exists")
-    _touch_seen(user_id)
-    return user_id
-
-
-def _touch_seen(user_id: str) -> None:
-    """Record activity, throttled to one UPDATE per tenant per 5 minutes.
-
-    Updating on every request would add a write to every read path. A 5-minute
-    granularity is enough for "who is actually using this" and costs nothing
-    measurable.
-    """
-    from backend.core import cache as cache_mod
-
-    key = f"seen:{user_id}"
-    if cache_mod.get(key):
-        return
-    cache_mod.set(key, 1, ttl=300)
-    try:
-        get_storage().users.touch(user_id)
-    except Exception:
-        pass
-
-
-def _token_only(authorization: Optional[str] = Header(default=None)) -> str:
-    """Verify the signature only — no tenant existence check.
-
-    purge needs this: after a soft delete the tenant is `deleted`, so
-    current_user_id would 401 the very call that finishes the job. The token is
-    still cryptographically valid, and purge is idempotent and destructive only
-    for its own user_id.
-    """
-    if not authorization or not authorization.lower().startswith("bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing Bearer token")
-    user_id = auth.verify_token(authorization.split(" ", 1)[1].strip())
-    if not user_id:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
-    return user_id
-
-
-def _tenant_exists(user_id: str) -> bool:
-    from backend.core import cache as cache_mod
-
-    key = f"tenant:exists:{user_id}"
-    cached = cache_mod.get(key)
-    if cached is not None:
-        return bool(cached)
-    exists = get_storage().users.exists(user_id)
-    cache_mod.set(key, exists, ttl=60)
-    return exists
 
 
 # ---------- Request / response models ----------
@@ -242,6 +171,22 @@ def login(body: LoginIn):
     _touch_seen(user_id)
     audit("login_success", user_id, username=body.username)
     return TokenOut(access_token=token, user_id=user_id)
+
+
+@router.post("/auth/demo", response_model=TokenOut)
+def demo_login():
+    """Issue a short-lived, demo-scoped token for the public walkthrough.
+
+    This is not a login bypass: the token can only address the configured demo
+    tenant, carries ``scope=demo`` (v2 account routes reject it), and is still
+    rate-limited like every other /auth endpoint. Production can disable it with
+    ``DEMO_LOGIN_ENABLED=false`` and require a real account.
+    """
+    if not DEMO_LOGIN_ENABLED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="演示登录未启用")
+    token = auth.issue_token(DEMO_TENANT_ID, ttl=DEMO_TOKEN_TTL_SECONDS, scope="demo")
+    audit("demo_login", DEMO_TENANT_ID)
+    return TokenOut(access_token=token, user_id=DEMO_TENANT_ID)
 
 
 @router.post("/auth/logout")

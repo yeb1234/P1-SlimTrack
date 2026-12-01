@@ -127,6 +127,12 @@ services:
       APP_DB_ROLE: slimtrack_app
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me}
+      # v1 and v2 share one bearer identity. The legacy fixture opt-in is only
+      # for the old test suite; production stays on jwt.
+      V1_AUTH_MODE: ${V1_AUTH_MODE:-jwt}
+      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-true}
+      DEMO_TENANT_ID: ${DEMO_TENANT_ID:-default}
+      DEMO_TOKEN_TTL_SECONDS: ${DEMO_TOKEN_TTL_SECONDS:-43200}
       CACHE_L1_MAXSIZE: ${CACHE_L1_MAXSIZE:-256}
       CACHE_L1_TTL: ${CACHE_L1_TTL:-120}
       CACHE_SNAPSHOT_TTL: ${CACHE_SNAPSHOT_TTL:-60}

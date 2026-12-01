@@ -35,12 +35,13 @@ def _sign(payload_b64: str) -> str:
     return _b64url_encode(sig)
 
 
-def issue_token(user_id: str, ttl: int = JWT_TTL_SECONDS) -> str:
+def issue_token(user_id: str, ttl: int = JWT_TTL_SECONDS, scope: Optional[str] = None) -> str:
     header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
     now = int(time.time())
-    payload = _b64url_encode(json.dumps(
-        {"sub": user_id, "iat": now, "exp": now + ttl}, separators=(",", ":")
-    ).encode())
+    payload_data = {"sub": user_id, "iat": now, "exp": now + ttl}
+    if scope:
+        payload_data["scope"] = scope
+    payload = _b64url_encode(json.dumps(payload_data, separators=(",", ":")).encode())
     signing_input = f"{header}.{payload}"
     return f"{signing_input}.{_sign(signing_input)}"
 
@@ -54,7 +55,8 @@ def token_remaining_seconds(token: str) -> int:
         return 0
 
 
-def verify_token(token: str) -> Optional[str]:
+def verify_token_claims(token: str) -> Optional[dict]:
+    """Verify signature + expiry and return the full claim set."""
     try:
         parts = token.split(".")
         if len(parts) != 3:
@@ -65,9 +67,16 @@ def verify_token(token: str) -> Optional[str]:
         payload = json.loads(_b64url_decode(payload_b64))
         if payload.get("exp", 0) < int(time.time()):
             return None
-        return payload.get("sub")
+        if not payload.get("sub"):
+            return None
+        return payload
     except Exception:
         return None
+
+
+def verify_token(token: str) -> Optional[str]:
+    claims = verify_token_claims(token)
+    return claims.get("sub") if claims else None
 
 
 # ---------- Password hashing ----------

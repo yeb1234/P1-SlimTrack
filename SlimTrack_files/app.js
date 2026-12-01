@@ -917,6 +917,41 @@ let authState = (function () {
   return { token: '', userId: '', username: '' };
 })();
 
+// 匿名演示不再让 v1 裸传 user_id：先换一枚 demo-scoped JWT，身份固定为
+// 后端配置的演示租户。它不能调用 v2 账号面，只用于 v1 的演示读写。
+const DEMO_TOKEN_KEY = 'slimtrack.demo.token';
+let demoToken = (function () {
+  try {
+    const saved = sessionStorage.getItem(DEMO_TOKEN_KEY) || '';
+    const expMs = decodeJwtExpMs(saved);
+    if (saved && (!expMs || expMs > Date.now())) return saved;
+    sessionStorage.removeItem(DEMO_TOKEN_KEY);
+  } catch (e) { /* 隐私模式 */ }
+  return '';
+})();
+let demoTokenPromise = null;
+async function ensureDemoToken() {
+  if (authState.token || demoToken) return demoToken;
+  if (!demoTokenPromise) {
+    demoTokenPromise = fetch('/api/v2/auth/demo', { method: 'POST' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const token = data && data.access_token ? data.access_token : '';
+        if (token) {
+          demoToken = token;
+          try { sessionStorage.setItem(DEMO_TOKEN_KEY, token); } catch (e) { /* 隐私模式 */ }
+        }
+        return token;
+      })
+      .catch(() => '')
+      .finally(() => { demoTokenPromise = null; });
+  }
+  return demoTokenPromise;
+}
+// Start the handshake now; the DOMContentLoaded bootstrap also awaits it before
+// issuing any v1 call, so a slow network cannot race the first read.
+if (!authState.token) ensureDemoToken();
+
 /* ═══════════════════════════════════════
    THEME + LANGUAGE
    主题走 [data-theme="dark"] 覆盖 CSS 变量；语言走 data-i18n 字典替换。
@@ -1102,7 +1137,9 @@ function closeAuthDialog() {
 }
 
 function authHeaders() {
-  return authState.token ? { 'Authorization': 'Bearer ' + authState.token } : {};
+  // Logged-in token wins; guest demo uses its own signed, demo-scoped token.
+  const token = authState.token || demoToken;
+  return token ? { 'Authorization': 'Bearer ' + token } : {};
 }
 
 // 后端 Pydantic 的 422 detail 是数组，直接塞进弹窗会显示 [object Object]。
@@ -1408,11 +1445,18 @@ async function loadScenario(demoId) {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => { loadAuthState(); replayPendingDemoChat(); });
-} else {
+async function bootstrapAuth() {
+  // Guest reads/writes are v1; make sure the demo JWT exists before the first
+  // call. Logged-in state already carries a real token.
+  if (!authState.token) await ensureDemoToken();
   loadAuthState();
   replayPendingDemoChat();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrapAuth);
+} else {
+  bootstrapAuth();
 }
 
 function buildIsoFromLocalDate(dateStr) {
@@ -1540,7 +1584,7 @@ function syncStructuredProfileSections() {
   Promise.all([
     fetch('/api/v1/users/profile', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({
         user_id: getApiUserId(),
         data: {
@@ -1553,7 +1597,7 @@ function syncStructuredProfileSections() {
     }),
     fetch('/api/v1/users/body-state', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({
         user_id: getApiUserId(),
         data: {
@@ -1569,7 +1613,7 @@ function syncStructuredProfileSections() {
     }),
     fetch('/api/v1/users/habits', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({
         user_id: getApiUserId(),
         data: {
