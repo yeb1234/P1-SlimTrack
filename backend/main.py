@@ -29,6 +29,7 @@ from backend.core import metrics
 from backend.agent import tracing
 from backend.core.cache.bootstrap import init_cache
 from backend.db.storage import get_storage
+from backend.version import APP_NAME, APP_VERSION, version_info
 from datetime import date as _date
 
 
@@ -101,7 +102,7 @@ async def lifespan(_app):
         pass
 
 
-app = FastAPI(title="SlimTrack AI Backend", version="1.2.0", lifespan=lifespan)
+app = FastAPI(title=f"{APP_NAME} AI Backend", version=APP_VERSION, lifespan=lifespan)
 
 # Security headers + rate limiting (order: last added runs first).
 app.add_middleware(SecurityHeadersMiddleware)
@@ -220,6 +221,12 @@ class UserEventsBatchRequest(BaseModel):
 def health_check():
     """Liveness: process is up. Deliberately dependency-free and cheap."""
     return {"status": "ok", "service": "SlimTrack AI Backend"}
+
+
+@app.get("/version")
+def version_check():
+    """Product version, independent from /api/v1 and /api/v2 route versions."""
+    return version_info()
 
 
 @app.get("/metrics")

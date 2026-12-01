@@ -19,7 +19,7 @@
 
 SlimTrack brings weight, nutrition, hydration, sleep and exercise records into one workspace and turns them into trends, advice and health reports. The project focuses on the reusable foundation behind the product: structured health data, explicit identity boundaries, caching, rate limits and a reproducible deployment path.
 
-The current release is **1.2**. It is a single repository with a static single-page frontend, a FastAPI backend, PostgreSQL and Redis, and a standalone MCP entry point. The default deployment is Docker Compose; it can also share an existing PostgreSQL / Redis instance with another local service.
+The current release is **1.3.0**. It is a single repository with a static single-page frontend, a FastAPI backend, PostgreSQL and Redis, and a standalone MCP entry point. The default deployment is Docker Compose; it can also share an existing PostgreSQL / Redis instance with another local service.
 
 ## Capabilities
 
@@ -176,7 +176,7 @@ Only product source, public documentation, configuration templates and test asse
 
 ## API and MCP
 
-Core routes include `/health`, `/ready`, `/chat`, `/ai-health-report`, `/exercise-advice`, `/nutrition-log`, `/sleep-log`, `/api/v1/users/{user_id}/snapshot`, `/api/v2/profile` and `/api/v2/events`.
+Core routes include `/health`, `/ready`, `/version`, `/chat`, `/ai-health-report`, `/exercise-advice`, `/nutrition-log`, `/sleep-log`, `/api/v1/users/{user_id}/snapshot`, `/api/v2/profile` and `/api/v2/events`.
 
 See [docs/mcp-tools.md](docs/mcp-tools.md), [docs/DEVICE_API.md](docs/DEVICE_API.md) and [docs/MULTI_TENANT.md](docs/MULTI_TENANT.md) for details.
 

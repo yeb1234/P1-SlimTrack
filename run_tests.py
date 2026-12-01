@@ -50,6 +50,7 @@ SUITES = [
     ("Langfuse 追踪契约", "backend/tests/core/test_tracing.py", False, False, 180),
     ("v2 鉴权隔离", "backend/tests/api/test_v2_auth.py", False, False, 120),
     ("安全中间件", "backend/tests/api/test_security.py", False, False, 120),
+    ("产品版本", "backend/tests/api/test_version.py", False, False, 60),
     ("容器端到端", "backend/tests/integration/test_e2e_container.py", True, False, 120),
     ("MCP v2 结构与行为", "backend/tests/integration/test_mcp_tools.py", True, False, 180),
     ("MCP stdio 协议", "backend/tests/integration/test_mcp_stdio.py", True, False, 180),

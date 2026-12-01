@@ -19,7 +19,7 @@
 
 SlimTrack 是一套可本地或私有环境部署的健康管理系统。它把体重、饮食、饮水、睡眠、运动等日常记录集中到一个工作台，并通过健康助手生成建议和报告。项目把健康数据、身份边界、缓存、限流和部署链路放在同一个可复用底座里，前端只是其中一个入口。
 
-当前版本为 **1.2**，采用单体仓库组织：静态单页前端、FastAPI 后端、PostgreSQL + Redis 数据层，以及独立的 MCP 服务入口。默认使用 Docker Compose 一键启动；也支持在同一台机器上与其他服务共用一套 PostgreSQL / Redis 实例。
+当前版本为 **1.3.0**，采用单体仓库组织：静态单页前端、FastAPI 后端、PostgreSQL + Redis 数据层，以及独立的 MCP 服务入口。默认使用 Docker Compose 一键启动；也支持在同一台机器上与其他服务共用一套 PostgreSQL / Redis 实例。版本号规则见 [docs/VERSIONING.md](docs/VERSIONING.md)。
 
 ## 主要能力
 
@@ -205,6 +205,7 @@ docker-compose.test.yml     隔离测试栈
 ```text
 GET  /health                        健康检查
 GET  /ready                         就绪检查
+GET  /version                       产品版本与 API 版本
 POST /chat                          健康助手对话
 POST /ai-health-report              健康报告
 POST /exercise-advice               运动建议
@@ -223,6 +224,7 @@ MCP 工具、资源和提示词说明见 [docs/mcp-tools.md](docs/mcp-tools.md)�
 
 - [架构说明](docs/ARCHITECTURE.md)
 - [文档索引](docs/README.md)
+- [版本与发布规则](docs/VERSIONING.md)
 - [数据库与缓存](docs/DATABASE_AND_CACHE.md)
 - [MCP 工具](docs/mcp-tools.md)
 - [设备接入](docs/DEVICE_API.md)
