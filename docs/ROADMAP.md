@@ -74,7 +74,7 @@ API 前缀：
 
 ## MCP 集成（已完成）
 
-1.2 版本新增 MCP Server（`backend/mcp_server.py`），通过 MCP 协议向 Claude Desktop、Codex Desktop 等 AI 代理暴露 18 个工具。详见 [MCP 工具参考](docs/mcp-tools.md)。
+1.2 版本新增 MCP Server（`backend/mcp_server.py`），通过 MCP 协议向 Claude Desktop、Codex Desktop 等 AI 代理暴露 18 个工具。详见 [MCP 工具参考](mcp-tools.md)。
 
 ## 数据复用模型
 
