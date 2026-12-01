@@ -15,7 +15,7 @@ SlimTrack 的目标是把一组分散的健康记录能力做成可长期维护�
 
 | 组件 | 代码位置 | 职责 |
 |---|---|---|
-| Web 入口 | `nginx/web.conf`、`SlimTrack.html`、`SlimTrack_files/` | 静态页面、同源代理、限流、安全响应头 |
+| Web 入口 | `deploy/nginx/web.conf`、`SlimTrack.html`、`SlimTrack_files/` | 静态页面、同源代理、限流、安全响应头 |
 | API 服务 | `backend/main.py` | 路由注册、中间件、应用启动与静态页入口 |
 | 健康助手 | `backend/agent/` | 对话、HITL、运动建议、报告、联网搜索与 LLM 调用 |
 | 多租户 API | `backend/api/v2.py` | 鉴权快照、事件、缓存统计、报告任务 |
@@ -25,7 +25,7 @@ SlimTrack 的目标是把一组分散的健康记录能力做成可长期维护�
 | 缓存 | `backend/core/cache/` | L1 TTL + LRU、Redis L2、singleflight、预热 |
 | 报告任务 | `backend/agent/report.py` | 报告排队、并发控制、状态查询与缓存 |
 | MCP | `backend/mcp_server/`、`slimtrack_mcp.py` | 工具、资源、提示词与 stdio 入口 |
-| 监控 | `nginx/monitor.conf` | 只读转发 `/health`、`/ready`、`/metrics` |
+| 监控 | `deploy/nginx/monitor.conf` | 只读转发 `/health`、`/ready`、`/metrics` |
 | 数据迁移 | `backend/db/alembic/`、`backend/db/migrations.py` | Alembic 版本与启动迁移 |
 
 ## 3. 请求链路

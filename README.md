@@ -187,9 +187,8 @@ backend/
   mcp_server/              MCP 工具、资源与提示词
   tests/                   按环节分组的测试（agent/db/api/frontend/domain/core/integration）
   eval/                    离线评测集、评测 runner 与验收探针
-var/                        运行时数据（auth_db、profiles、日志、API 快照）
-nginx/                      Web 入口与只读监控配置
-gateway/                    独立网关配置参考
+logs/                       运行时日志
+deploy/nginx/               Web 入口与只读监控配置
 deploy/compose/             测试、共享与生产 overlay 的 compose 变体
 scripts/                    迁移、基准、演示数据脚本
 docs/                       架构、部署、MCP、性能与运维文档

@@ -2,7 +2,7 @@
 
 根目录只保留默认入口 `docker-compose.yml`；其它部署/测试形态放在这里，避免根目录出现多份“看起来都像主 compose”的文件。
 
-所有命令都从仓库根目录执行，并显式带 `--project-directory .`，让 `build: .`、`.env`、`nginx/`、`SlimTrack.html` 仍按仓库根解析。
+所有命令都从仓库根目录执行，并显式带 `--project-directory .`，让 `build: .`、`.env`、`deploy/nginx/`、`SlimTrack.html` 仍按仓库根解析。
 
 | 文件 | 用途 | 命令 |
 |---|---|---|

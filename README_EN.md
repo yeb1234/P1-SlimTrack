@@ -165,10 +165,9 @@ backend/                   FastAPI app: agent, api, core, db, domain, MCP
   domain/                  food/exercise data, weather, scenarios, content
   tests/                   tests grouped by layer, plus fixtures
   eval/                    offline eval cases, runner and acceptance probes
-var/                       runtime data: auth DB, profiles, logs, API snapshots
+logs/                      runtime logs
 content/                   versioned prompts, copy and fixed messages
-nginx/                     web and monitor configuration
-gateway/                   standalone gateway reference
+deploy/nginx/              web and monitor configuration
 deploy/compose/            test/shared/prod compose variants
 scripts/                   migration, benchmark and demo-data utilities
 docs/                      architecture, deployment, MCP, performance and operations
