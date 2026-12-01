@@ -155,11 +155,19 @@ docker compose -f docker-compose.test.yml down -v
 ```text
 SlimTrack.html             single-page frontend entry
 SlimTrack_files/           frontend styles, scripts and local Chart.js
-backend/                   FastAPI app, storage, cache, auth, MCP and migrations
+backend/                   FastAPI app: agent, api, core, db, domain, MCP
+  agent/                   chat, HITL, reports, web search, tracing
+  api/                     v1/v2, admin, devices, kanban routes
+  core/                    config, auth, security, quotas, logging, cache
+  db/                      storage abstraction, PostgreSQL/RLS, Alembic
+  domain/                  food/exercise data, weather, scenarios, content
+  tests/                   tests grouped by layer, plus fixtures
+  eval/                    offline eval cases, runner and acceptance probes
+var/                       runtime data: auth DB, profiles, logs, API snapshots
+content/                   versioned prompts, copy and fixed messages
 nginx/                     web and monitor configuration
 gateway/                   standalone gateway reference
 scripts/                   migration, benchmark and demo-data utilities
-tests/                     storage, cache, auth, isolation and end-to-end tests
 docs/                      architecture, deployment, MCP, performance and operations
 docs/assets/               README diagrams, brand mark and screenshots
 ```

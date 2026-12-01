@@ -81,7 +81,7 @@ docker compose -f docker-compose.yml up -d
 
 ## 代码兼容说明
 
-P1 的 `backend/storage/postgres.py` 原先在 bootstrap 时无条件执行
+P1 的 `backend/db/storage/postgres.py` 原先在 bootstrap 时无条件执行
 `ALTER ROLE slimtrack_app ... NOSUPERUSER ...`。共享库的 `DATABASE_ADMIN_URL` 是
 `u_p1`（owner，非 superuser），没有权限改角色的 SUPERUSER 属性，启动会报
 `permission denied to alter role`，`/ready` 随后 500。
@@ -91,5 +91,5 @@ P1 的 `backend/storage/postgres.py` 原先在 bootstrap 时无条件执行
 行为不变。因此共享初始化必须先跑过，不能把空库直接交给 P1 bootstrap 去建角色。
 
 已在 `db_p1` 空库上实跑通过：P1 `/ready` 返回 `rls_enforced=true`，
-`tests/test_migrations.py` 8 项与 `tests/test_postgres.py` 10 项 PG / RLS 检查全部通过；
+`backend/tests/db/test_migrations.py` 8 项与 `backend/tests/db/test_postgres.py` 10 项 PG / RLS 检查全部通过；
 P1 原本地库也做了同版本回归，`/ready` 仍为 200。

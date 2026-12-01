@@ -39,11 +39,8 @@ pgdata/
 redisdata/
 
 # Runtime data (rebuild via seed_demo.py / frontend actions)
-backend/profiles/*.json
-backend/data_api/events/*.json
-backend/nutrition_logs/*.json
-backend/sleep_logs/*.json
-backend/auth_db/
+# Keep mutable files out of backend/ so the source tree stays deployable.
+var/
 
 # Application logs (bind-mounted from the app container, rotated at 10MB x 3)
 logs/

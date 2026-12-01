@@ -30,7 +30,7 @@ import os
 import time
 from typing import Any
 
-from ..logging_setup import setup_mcp_logging
+from ..core.logging import setup_mcp_logging
 
 logger = logging.getLogger("slimtrack.mcp")
 

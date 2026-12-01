@@ -53,7 +53,7 @@ OTEL_SERVICE_NAME=slimtrack-api
 
 ## 降级与隐私
 
-- 没有 key、SDK 未安装、Langfuse 不可达：`backend/tracing.py` 返回 no-op handle，不抛异常，不阻塞启动。
+- 没有 key、SDK 未安装、Langfuse 不可达：`backend/agent/tracing.py` 返回 no-op handle，不抛异常，不阻塞启动。
 - 启动时 `auth_check()` 只记录状态；`/ready` 的 `tracing` 字段暴露 `enabled / initialized / auth_ok / last_error`，不含密钥。
 - 导出前统一走 `mask`：`api_key`、`password`、`token`、`authorization` 等键置为 `***`，`sk-lf-...` / `Bearer ...` 形态的字符串也会被替换。
 - Prompt / 回复默认最多保留 4000 字符；报告上下文和用户档案不会完整落到 Langfuse。需要完全关闭内容采集时设 `LANGFUSE_CAPTURE_CONTENT=false`。

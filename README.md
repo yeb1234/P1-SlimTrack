@@ -177,21 +177,18 @@ SlimTrack_files/           前端样式、脚本与本地 Chart.js
 content/                   可版本化提示词、对话话术与固定文案
 backend/
   main.py                  FastAPI 入口与路由注册
-  agent.py                 健康助手与报告逻辑
-  hitl.py                  敏感问题反问与 pending 状态
-  api_v2.py                多租户鉴权 API
-  api_kanban.py            单用户看板同步接口（可选）
-  auth.py                  JWT / PBKDF2 / 身份存储
-  security.py              限流、安全头、审计
-  quotas.py                调用次数与 token 预算
-  storage/                 文件 / PostgreSQL 存储抽象
-  cache/                   L1 / Redis L2 / singleflight
-  migrations/              Alembic 迁移
+  agent/                   对话、HITL、报告、联网搜索、Langfuse tracing
+  api/                     v1/v2、管理端、设备、看板路由
+  core/                    配置、鉴权、安全、限流、日志、缓存、指标
+  db/                      存储抽象、PostgreSQL/RLS、Alembic 迁移
+  domain/                  食物/运动参考数据、天气、演示场景、内容版本
   mcp_server/              MCP 工具、资源与提示词
+  tests/                   按环节分组的测试（agent/db/api/domain/core/integration）
+  eval/                    离线评测集、评测 runner 与验收探针
+var/                        运行时数据（auth_db、profiles、日志、API 快照）
 nginx/                      Web 入口与只读监控配置
 gateway/                    独立网关配置参考
 scripts/                    迁移、基准、演示数据脚本
-tests/                      存储、缓存、鉴权、隔离、端到端测试
 docs/                       架构、部署、MCP、性能与运维文档
 docs/assets/                README 架构图、Logo 与界面截图
 docker-compose.yml          自带 PG / Redis 的完整栈

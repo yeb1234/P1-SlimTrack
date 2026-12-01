@@ -166,7 +166,7 @@ Claude Desktop / Codex（stdio）：
 
 ```toml
 [mcp_servers.slimtrack]
-command = "pytton"
+command = "python"
 args = ["C:/ProjectYeb/P1D/slimtrack_mcp.py"]
 
 [mcp_servers.slimtrack.env]
@@ -176,16 +176,16 @@ SLIMTRACK_USER_ID = "default"
 
 或直接用模块入口：
 
-```bast
-pytton -m backend.mcp_server
+```bash
+python -m backend.mcp_server
 ```
 
 ## 7. 验证
 
-```bast
-pytton tests/test_mcp_tools.py          # 39 项：注册/读取/写入/幂等/校验/资源/Prompt
-pytton tests/test_mcp_tools.py --llm    # + 3 个 AI 工具
-pytton tests/test_mcp_stdio.py          # 真实 stdio 握手 + tools/call + resources/read
+```bash
+python backend/tests/integration/test_mcp_tools.py          # 39 项：注册/读取/写入/幂等/校验/资源/Prompt
+python backend/tests/integration/test_mcp_tools.py --llm    # + 3 个 AI 工具
+python backend/tests/integration/test_mcp_stdio.py          # 真实 stdio 握手 + tools/call + resources/read
 ```
 
 ## 8. 已知限制

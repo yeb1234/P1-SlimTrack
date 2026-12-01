@@ -6,7 +6,7 @@ fall back to a data-free template instead of failing the whole prompt.
 """
 
 from . import service
-from ..content_store import render_prompt
+from ..domain.content import render_prompt
 from .context import resolve_user_id, today
 from .server import mcp
 

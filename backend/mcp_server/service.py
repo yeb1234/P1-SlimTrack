@@ -423,7 +423,7 @@ def build_protein_distribution(user_id: str, date: str) -> "ProteinDistribution"
 
 def build_food_lookup(query: str) -> "FoodLookup":
     """Reference numbers instead of a guess."""
-    from backend.food_db import lookup as food_lookup
+    from backend.domain.food import lookup as food_lookup
 
     from .schemas import FoodLookup
 
@@ -445,8 +445,8 @@ def build_food_lookup(query: str) -> "FoodLookup":
 
 
 def build_exercise_estimate(user_id: str, kind: str, minutes: int) -> "ExerciseEstimate":
-    from backend.exercise_db import estimate as exercise_estimate
-    from backend.food_db import equivalents
+    from backend.domain.exercise import estimate as exercise_estimate
+    from backend.domain.food import equivalents
 
     from .schemas import ExerciseEstimate
 

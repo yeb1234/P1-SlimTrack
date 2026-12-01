@@ -11,24 +11,24 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import Optional, List
 
-from backend.config import (HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE,
+from backend.core.config import (HOST, PORT, CORS_ALLOW_ORIGINS, RATE_LIMIT_PER_MINUTE,
                             AUTH_RATE_LIMIT_PER_MINUTE, REPORT_SYNC_WAIT_SECONDS)
-from backend.agent import SlimTrackAgent, LLM_UNAVAILABLE
-from backend.user_profiles import get_profile, save_profile, update_basic_metrics
-from backend.data_store import (
+from backend.agent.chat import SlimTrackAgent, LLM_UNAVAILABLE
+from backend.db.profiles import get_profile, save_profile, update_basic_metrics
+from backend.db.data_store import (
     append_event,
     append_events_batch,
     build_user_snapshot,
     read_events,
     update_profile_section,
 )
-from backend.security import (
+from backend.core.security import (
     RateLimitMiddleware, SecurityHeadersMiddleware, StaticCacheMiddleware,
 )
-from backend import metrics
-from backend import tracing
-from backend.cache.bootstrap import init_cache
-from backend.storage import get_storage
+from backend.core import metrics
+from backend.agent import tracing
+from backend.core.cache.bootstrap import init_cache
+from backend.db.storage import get_storage
 from datetime import date as _date
 
 
@@ -60,7 +60,7 @@ async def lifespan(_app):
     process exits with unclosed pools (log warnings, leaking connections).
     """
     # Configure logging before anything else emits a line.
-    from backend.logging_setup import setup_logging
+    from backend.core.logging import setup_logging
     setup_logging()
 
     # Observability is best-effort: a missing key or a stopped Langfuse must
@@ -68,12 +68,12 @@ async def lifespan(_app):
     tracing.startup()
 
     try:
-        from backend.storage import get_storage
+        from backend.db.storage import get_storage
         get_storage()
         # First boot after the content_versions migration: seed the reviewed
         # files as v1 so the database and repository agree. Never overwrites an
         # already active prompt.
-        from backend.content_store import bootstrap
+        from backend.domain.content import bootstrap
         bootstrap()
     except Exception as exc:          # never block startup on this
         print(f"[startup] storage warmup failed: {exc}")
@@ -81,7 +81,7 @@ async def lifespan(_app):
     yield
     tracing.shutdown()
     try:
-        from backend import cache
+        from backend.core import cache
         cache.detach_l2()
     except Exception:
         pass
@@ -93,7 +93,7 @@ async def lifespan(_app):
             except Exception:
                 pass
     try:
-        from backend.storage import get_storage
+        from backend.db.storage import get_storage
         pool = getattr(get_storage(), "pool", None)
         if pool is not None:
             pool.close()
@@ -130,7 +130,7 @@ app.add_middleware(StaticCacheMiddleware)
 app.add_middleware(metrics.MetricsMiddleware)
 # Inside GZip, outside Metrics: duration covers rate limiting and static files,
 # and the gzip cost stays out of the measurement.
-from backend.request_log import RequestLogMiddleware  # noqa: E402
+from backend.core.request_log import RequestLogMiddleware  # noqa: E402
 app.add_middleware(RequestLogMiddleware)
 # Outermost: compress on the way out. app.js + chart.umd.js + the HTML page are
 # ~550KB uncompressed on first load; gzip takes that to roughly a quarter.
@@ -140,21 +140,21 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # v2 multi-tenant authenticated API (interview-focused surface)
-from backend.api_v2 import router as v2_router
+from backend.api.v2 import router as v2_router
 app.include_router(v2_router)
 
 # Device ingestion contract for future scale/band integrations. Identity is
 # still the user's Bearer token; the router never trusts a body user_id.
-from backend.api_devices import router as device_router
+from backend.api.devices import router as device_router
 app.include_router(device_router)
 
 # Admin surface: disabled unless ADMIN_TOKEN is set
-from backend.api_admin import router as admin_router
+from backend.api.admin import router as admin_router
 app.include_router(admin_router)
 
 # Agent instances: bounded TTL+LRU registry shared with api_v2
-from backend.agent_cache import get_agent
-from backend import agent_cache
+from backend.agent.cache import get_agent
+from backend.agent import cache as agent_cache
 
 
 # ─── Request/Response Models ───
@@ -235,9 +235,9 @@ def prometheus_metrics():
 def readiness():
     """Readiness: dependencies (Postgres / Redis) are actually usable."""
     from fastapi.responses import JSONResponse
-    from backend.cache import stats as cache_stats
-    from backend.cache import bootstrap as cache_bootstrap
-    from backend.storage import get_storage
+    from backend.core.cache import stats as cache_stats
+    from backend.core.cache import bootstrap as cache_bootstrap
+    from backend.db.storage import get_storage
 
     storage = get_storage().health()
     ready = storage.get("status") == "ok"
@@ -473,7 +473,7 @@ def recommend_weight(req: WeightRecRequest):
 
 def require_llm_quota(user_id: str) -> None:
     """Shared AI budget: one tenant looping on /chat must not spend it all."""
-    from backend.quotas import LLM_CALLS_PER_DAY, llm_quota
+    from backend.core.quotas import LLM_CALLS_PER_DAY, llm_quota
 
     allowed, _used, limit = llm_quota(user_id)
     if not allowed:
@@ -498,7 +498,7 @@ def ai_health_report(req: ReportRequest):
     v1 remains for anonymous/default and old MCP callers. Tenant isolation
     still comes from the token on v2; here `user_id` is the legacy key.
     """
-    from backend.report_service import ReportError, generate_report
+    from backend.agent.report import ReportError, generate_report
 
     try:
         result = generate_report(
@@ -534,7 +534,7 @@ def ai_health_report(req: ReportRequest):
 @app.get("/ai-health-report/{report_id}")
 def ai_health_report_status(report_id: str):
     """Poll a v1 report job (legacy/default tenants)."""
-    from backend.report_service import coordinator
+    from backend.agent.report import coordinator
 
     job = coordinator.get(report_id)
     if job is None:
@@ -553,7 +553,7 @@ def exercise_advice(req: ExerciseRequest):
     require_llm_quota(req.user_id)
     agent = get_agent(req.user_id)
     
-    from backend.content_store import get_prompt
+    from backend.domain.content import get_prompt
 
     prompt = get_prompt("exercise.advice")
     if not prompt:
@@ -775,7 +775,7 @@ def current_weather(city: str = "", date: str = "", user_id: str = ""):
     City falls back to the user's profile when not supplied. When no
     WEATHER_API_KEY is configured the response is marked `source: "simulated"`.
     """
-    from backend.weather import get_outdoor_conditions
+    from backend.domain.weather import get_outdoor_conditions
 
     target = city.strip()
     if not target and user_id:
@@ -793,7 +793,7 @@ class DemoLoadRequest(BaseModel):
 @app.get("/api/v1/demos")
 def list_demo_scenarios():
     """List built-in scenarios (metadata only, safe to call)."""
-    from backend.demo_scenarios import list_scenarios
+    from backend.domain.scenarios import list_scenarios
     return {"success": True, "demos": list_scenarios()}
 
 
@@ -809,7 +809,7 @@ def load_demo_scenario(demo_id: str, req: DemoLoadRequest):
             status_code=400,
             detail="需要 confirm=true：此操作会清空该用户现有饮食/睡眠/事件/对话数据",
         )
-    from backend.demo_scenarios import load_scenario
+    from backend.domain.scenarios import load_scenario
     try:
         result = load_scenario(demo_id, req.user_id)
     except KeyError:

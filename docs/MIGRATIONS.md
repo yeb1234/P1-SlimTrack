@@ -1,6 +1,6 @@
 # 数据库迁移
 
-权威来源：`backend/migrations/versions/`。启动时自动执行，不需要部署步骤。
+权威来源：`backend/db/alembic/versions/`。启动时自动执行，不需要部署步骤。
 
 ## 为什么加
 
@@ -18,10 +18,10 @@ Alembic 解决的是这三件，代价是多一个依赖（SQLAlchemy 作为引�
 
 ## 结构
 
-```
-backend/
+```text
+backend/db/
   alembic.ini              # 配置（纯 ASCII，见下方"编码"）
-  migrations/
+  alembic/
     env.py                 # 从 DATABASE_ADMIN_URL 读连接串
     script.py.mako         # 新迁移的模板
     versions/
@@ -34,7 +34,7 @@ backend/
 ## 加一个迁移
 
 ```bash
-cd backend
+cd backend/db
 alembic revision -m "add email to app_users"   # 手写内容
 # 或
 alembic revision --autogenerate -m "..."        # 本项目没有 ORM 模型，autogenerate 用不上
@@ -61,7 +61,7 @@ def upgrade() -> None:
 
 ## 应用迁移
 
-不需要手动执行——`backend/migrations.py` 在 `PostgresStorage.__init__` 里被调用：
+不需要手动执行——`backend/db/migrations.py` 在 `PostgresStorage.__init__` 里被调用：
 
 ```python
 upgrade_to_head(admin_dsn)   # 带 pg_advisory_lock，多 worker 串行
@@ -70,14 +70,14 @@ upgrade_to_head(admin_dsn)   # 带 pg_advisory_lock，多 worker 串行
 手动检查状态：
 
 ```bash
-docker exec slimtrack-mcp alembic -c backend/alembic.ini current
-docker exec slimtrack-mcp alembic -c backend/alembic.ini history
+docker exec slimtrack-mcp alembic -c backend/db/alembic.ini current
+docker exec slimtrack-mcp alembic -c backend/db/alembic.ini history
 ```
 
 回滚（谨慎，会丢数据）：
 
 ```bash
-docker exec slimtrack-mcp alembic -c backend/alembic.ini downgrade -1
+docker exec slimtrack-mcp alembic -c backend/db/alembic.ini downgrade -1
 ```
 
 ## 提示词/话术版本

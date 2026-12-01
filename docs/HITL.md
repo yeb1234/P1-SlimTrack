@@ -4,7 +4,7 @@
 
 ## 当前框架
 
-`backend/agent.py` 用的是 **LangChain**：`langchain_openai.ChatOpenAI` + `langchain_core.messages`。项目里没有 LangGraph 的图/状态机编排，也没有 LangGraph 依赖。HITL 是应用层的一个轻量状态机，不需要为了这个功能迁移到 LangGraph。
+`backend/agent/chat.py` 用的是 **LangChain**：`langchain_openai.ChatOpenAI` + `langchain_core.messages`。项目里没有 LangGraph 的图/状态机编排，也没有 LangGraph 依赖。HITL 是应用层的一个轻量状态机，不需要为了这个功能迁移到 LangGraph。
 
 ## 流程
 
@@ -55,7 +55,7 @@ pending 存在现有的缓存抽象里（key：`slimtrack:hitl:<user_id>`），L
 
 ```bash
 # 测试栈
-docker compose -f docker-compose.test.yml exec test-app python tests/test_hitl.py
+docker compose -f docker-compose.test.yml exec test-app python backend/tests/agent/test_hitl.py
 
 # 全量非 LLM
 docker compose -f docker-compose.test.yml exec test-app python run_tests.py

@@ -68,7 +68,7 @@ def generate_health_report(detailed: bool = True, days: int = 7,
 
     # The API already appends this; the helper is idempotent, so an older API
     # version or a client-side caller still gets the footer.
-    from backend.disclaimer import append_report_disclaimer
+    from backend.core.disclaimer import append_report_disclaimer
     report = append_report_disclaimer(report)
 
     return AIResult(

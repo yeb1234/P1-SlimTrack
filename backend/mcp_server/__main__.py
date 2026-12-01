@@ -1,6 +1,6 @@
 """`python -m backend.mcp_server` entry point (stdio transport)."""
 
-from ..logging_setup import setup_mcp_logging
+from ..core.logging import setup_mcp_logging
 from . import mcp
 
 # Configure stderr/file logging before the first tool call. JSON-RPC frames

@@ -19,8 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import psycopg
 from psycopg.rows import dict_row
 
-from backend import cache
-from backend.storage import get_storage
+from backend.core import cache
+from backend.db.storage import get_storage
 
 ADMIN_URL = os.getenv(
     "DATABASE_ADMIN_URL",

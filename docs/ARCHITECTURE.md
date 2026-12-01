@@ -17,16 +17,16 @@ SlimTrack 的目标是把一组分散的健康记录能力做成可长期维护�
 |---|---|---|
 | Web 入口 | `nginx/web.conf`、`SlimTrack.html`、`SlimTrack_files/` | 静态页面、同源代理、限流、安全响应头 |
 | API 服务 | `backend/main.py` | 路由注册、中间件、应用启动与静态页入口 |
-| 健康助手 | `backend/agent.py` | 对话、运动建议、报告上下文与 LLM 调用 |
-| 多租户 API | `backend/api_v2.py` | 鉴权快照、事件、缓存统计、报告任务 |
-| 身份与安全 | `backend/auth.py`、`backend/security.py` | JWT、PBKDF2、限流、安全头、审计 |
-| 配额 | `backend/quotas.py` | 调用次数、token 预算、事件配额 |
-| 存储 | `backend/storage/` | 文件后端、PostgreSQL 后端、迁移与默认数据 |
-| 缓存 | `backend/cache/` | L1 TTL + LRU、Redis L2、singleflight、预热 |
-| 报告任务 | `backend/report_service.py` | 报告排队、并发控制、状态查询与缓存 |
+| 健康助手 | `backend/agent/` | 对话、HITL、运动建议、报告、联网搜索与 LLM 调用 |
+| 多租户 API | `backend/api/v2.py` | 鉴权快照、事件、缓存统计、报告任务 |
+| 身份与安全 | `backend/core/auth.py`、`backend/core/security.py` | JWT、PBKDF2、限流、安全头、审计 |
+| 配额 | `backend/core/quotas.py` | 调用次数、token 预算、事件配额 |
+| 存储 | `backend/db/` | 文件后端、PostgreSQL 后端、迁移与默认数据 |
+| 缓存 | `backend/core/cache/` | L1 TTL + LRU、Redis L2、singleflight、预热 |
+| 报告任务 | `backend/agent/report.py` | 报告排队、并发控制、状态查询与缓存 |
 | MCP | `backend/mcp_server/`、`slimtrack_mcp.py` | 工具、资源、提示词与 stdio 入口 |
 | 监控 | `nginx/monitor.conf` | 只读转发 `/health`、`/ready`、`/metrics` |
-| 数据迁移 | `backend/migrations/`、`backend/migrations.py` | Alembic 版本与启动迁移 |
+| 数据迁移 | `backend/db/alembic/`、`backend/db/migrations.py` | Alembic 版本与启动迁移 |
 
 ## 3. 请求链路
 

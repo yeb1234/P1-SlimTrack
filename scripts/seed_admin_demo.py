@@ -16,9 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.auth import authenticate, create_user
-from backend.demo_scenarios import load_scenario
-from backend.storage import get_storage
+from backend.core.auth import authenticate, create_user
+from backend.domain.scenarios import load_scenario
+from backend.db.storage import get_storage
 
 
 def main() -> int:

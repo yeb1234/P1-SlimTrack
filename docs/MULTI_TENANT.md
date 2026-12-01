@@ -92,7 +92,7 @@ TTL_SECONDS = 1800       # 30 分钟不用就回收
 
 ## 5. 预算层
 
-两个共享资源需要按租户设天花板（`backend/quotas.py`）：
+两个共享资源需要按租户设天花板（`backend/core/quotas.py`）：
 
 | 资源 | 上限 | 依据 |
 |---|---|---|
@@ -189,7 +189,7 @@ events.replace([]) → nutrition.clear → sleep.clear → conversations.clear
 
 ### 迁移方式
 
-DDL 的权威来源是 `backend/migrations/versions/`（Alembic），不再写在 Python 字符串里。
+DDL 的权威来源是 `backend/db/alembic/versions/`（Alembic），不再写在 Python 字符串里。
 启动时自动升级，带 Postgres advisory lock，所以 `WEB_CONCURRENCY=4` 时四个 worker 不会并发 DDL 打死锁。
 
 `0001_baseline` 把引入 Alembic 之前的 SCHEMA 原样冻结进来，每条语句都带 `IF NOT EXISTS`——
@@ -214,7 +214,7 @@ POST  /api/v2/me/purge → 物理删除，前置条件是已经软删除
 
 ## 10. 测试覆盖
 
-`tests/test_multi_tenant.py`（17 项）：
+`backend/tests/api/test_multi_tenant.py`（17 项）：
 
 - 缓存键按租户隔离（3 项，纯函数）
 - A 写入不影响 B、B 读不到 A 的数据（2 项，走 HTTP）

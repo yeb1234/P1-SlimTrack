@@ -175,7 +175,7 @@ Authorization: Bearer <user-access-token>
 临时注册一个 `devprobe*` 租户，写入体脂/体重、睡眠、生命体征，验证幂等、伪造 `user_id`、字段校验和未授权访问，最后注销并清理该租户，不会动 admin / Demo1 / Demo2：
 
 ```bash
-python tests/probe_device_api.py http://127.0.0.1:12401
+python backend/eval/probes/probe_device_api.py http://127.0.0.1:12401
 ```
 
 > 探针打的是 API 宿主端口 `12401`（容器内 `8001`）；前端 UI 入口在 `12301`。端口与信任域口径见 [PORTS_AND_TRUST_DOMAIN.md](PORTS_AND_TRUST_DOMAIN.md)。

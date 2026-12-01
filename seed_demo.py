@@ -8,13 +8,15 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from backend.user_profiles import save_profile
-from backend.data_store import append_event, write_events, EVENTS_DIR, event_path
+from backend.db.profiles import save_profile
+from backend.db.data_store import write_events
 
 
 # --- Demo user definitions (loaded from JSON to avoid Windows encoding issues) ---
 
-DEMO_USERS_JSON = os.path.join(os.path.dirname(__file__), "demo_users.json")
+DEMO_USERS_JSON = os.path.join(
+    os.path.dirname(__file__), "scripts", "fixtures", "demo_users.json"
+)
 
 
 def days_ago(n: int) -> str:
@@ -25,10 +27,6 @@ def seed_user(user_id: str, profile: dict, weight_trend: list, diet_logs: list, 
     """Create profile and events for one demo user."""
     save_profile(user_id, profile)
     print("  [OK] Profile saved: %s (%s)" % (profile["name"], user_id))
-
-    ep = event_path(user_id)
-    if os.path.exists(ep):
-        os.remove(ep)
 
     events = []
     n = len(weight_trend)

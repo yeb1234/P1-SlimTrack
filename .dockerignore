@@ -2,11 +2,7 @@
 .env
 backend/.env
 backend/__pycache__/
-backend/profiles/*.json
-backend/data_api/events/*.json
-backend/nutrition_logs/*.json
-backend/sleep_logs/*.json
-backend/auth_db/
+var/
 docs/chat_log_*.md
 *.pyc
 .mcp.json

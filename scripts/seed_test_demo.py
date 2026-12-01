@@ -1,17 +1,17 @@
 #!/usr/bin/env python
 """Seed the canonical demo personas into the isolated test stack.
 
-Reads ``tests/fixtures/demo_fixture.json`` (profiles + events exported
+Reads ``backend/tests/fixtures/demo_fixture.json`` (profiles + events exported
 read-only from the business DB) and writes them through the backend storage
 layer. Idempotent: rows for the seeded user ids are cleared before insert.
 
 Profile source convention: the isolated test DB and the business DB share the
 same profile baseline. Authoritative sources are tracked in the repo:
 
-* ``default`` — code constant ``backend.storage.defaults.DEFAULT_PROFILE``.
-* ``demo_xiaoming / demo_xiaohong / demo_xiaowang`` — root ``demo_users.json``.
+* ``default`` — code constant ``backend.db.storage.defaults.DEFAULT_PROFILE``.
+* ``demo_xiaoming / demo_xiaohong / demo_xiaowang`` — ``scripts/fixtures/demo_users.json``.
 
-``backend/profiles/*.json`` is a gitignored local runtime artifact; if present
+``var/profiles/*.json`` is a gitignored local runtime artifact; if present
 it acts only as an optional override. A missing local JSON must fall back to
 the repo source and never skip a row or raise. The remaining snapshot profiles
 come from the fixture.
@@ -29,9 +29,9 @@ from datetime import datetime, timedelta, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-FIXTURE = os.path.join(ROOT, "tests", "fixtures", "demo_fixture.json")
-DEMO_USERS_JSON = os.path.join(ROOT, "demo_users.json")
-PROFILES_DIR = os.path.join(ROOT, "backend", "profiles")
+FIXTURE = os.path.join(ROOT, "backend", "tests", "fixtures", "demo_fixture.json")
+DEMO_USERS_JSON = os.path.join(ROOT, "scripts", "fixtures", "demo_users.json")
+PROFILES_DIR = os.path.join(ROOT, "var", "profiles")
 BUSINESS_TZ = timezone(timedelta(hours=8))
 
 # Demo user ids whose baseline comes from the tracked demo_users.json seed.
@@ -44,7 +44,7 @@ def _load_default_profile() -> dict:
     if os.path.exists(override):
         with open(override, encoding="utf-8") as f:
             return json.load(f)
-    from backend.storage.defaults import DEFAULT_PROFILE
+    from backend.db.storage.defaults import DEFAULT_PROFILE
     return dict(DEFAULT_PROFILE)
 
 
@@ -97,8 +97,8 @@ def _rebase_events(events: list[dict]) -> list[dict]:
 def main() -> int:
     import psycopg
 
-    from backend.data_store import append_events_batch
-    from backend.user_profiles import save_profile
+    from backend.db.data_store import append_events_batch
+    from backend.db.profiles import save_profile
 
     with open(FIXTURE, encoding="utf-8") as f:
         fixture = json.load(f)

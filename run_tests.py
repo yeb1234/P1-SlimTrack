@@ -31,37 +31,37 @@ DEFAULT_BASE_URL = "http://127.0.0.1:12401"
 
 # (label, script, needs_backend, needs_llm, timeout_seconds)
 SUITES = [
-    ("存储抽象与 L1 缓存", "tests/test_storage_cache.py", False, False, 120),
-    ("PostgreSQL 与 RLS", "tests/test_postgres.py", False, False, 120),
-    ("Redis 三角色", "tests/test_redis_cache.py", False, False, 120),
-    ("数据完整性", "tests/test_data_integrity.py", False, False, 180),
-    ("对话日志", "tests/test_conversation.py", False, False, 180),
-    ("场景库", "tests/test_scenarios.py", True, False, 300),
-    ("天气与户外适宜度", "tests/test_weather.py", False, False, 120),
-    ("食物与运动参考数据", "tests/test_reference_data.py", False, False, 120),
-    ("免责声明", "tests/test_disclaimer.py", False, False, 120),
-    ("性能与稳定性", "tests/test_performance.py", True, False, 180),
-    ("多租户隔离与配额", "tests/test_multi_tenant.py", True, False, 300),
-    ("管理端租户操作", "tests/test_admin.py", True, False, 300),
-    ("数据库迁移状态", "tests/test_migrations.py", False, False, 120),
-    ("提示词版本管理", "tests/test_content_versions.py", False, False, 120),
-    ("敏感问题 HITL", "tests/test_hitl.py", False, False, 120),
-    ("请求日志", "tests/test_logging.py", False, False, 180),
-    ("Langfuse 追踪契约", "tests/test_tracing.py", False, False, 180),
-    ("v2 鉴权隔离", "tests/test_v2_auth.py", False, False, 120),
-    ("安全中间件", "tests/test_security.py", False, False, 120),
-    ("容器端到端", "tests/test_e2e_container.py", True, False, 120),
-    ("MCP v2 结构与行为", "tests/test_mcp_tools.py", True, False, 180),
-    ("MCP stdio 协议", "tests/test_mcp_stdio.py", True, False, 180),
-    ("全端点探测", "tests/probe_endpoints.py", True, False, 180),
-    ("并发写入", "tests/test_concurrency.py", True, False, 240),
+    ("存储抽象与 L1 缓存", "backend/tests/db/test_storage_cache.py", False, False, 120),
+    ("PostgreSQL 与 RLS", "backend/tests/db/test_postgres.py", False, False, 120),
+    ("Redis 三角色", "backend/tests/db/test_redis_cache.py", False, False, 120),
+    ("数据完整性", "backend/tests/api/test_data_integrity.py", False, False, 180),
+    ("对话日志", "backend/tests/db/test_conversation.py", False, False, 180),
+    ("场景库", "backend/tests/domain/test_scenarios.py", True, False, 300),
+    ("天气与户外适宜度", "backend/tests/domain/test_weather.py", False, False, 120),
+    ("食物与运动参考数据", "backend/tests/domain/test_reference_data.py", False, False, 120),
+    ("免责声明", "backend/tests/domain/test_disclaimer.py", False, False, 120),
+    ("性能与稳定性", "backend/tests/integration/test_performance.py", True, False, 180),
+    ("多租户隔离与配额", "backend/tests/api/test_multi_tenant.py", True, False, 300),
+    ("管理端租户操作", "backend/tests/api/test_admin.py", True, False, 300),
+    ("数据库迁移状态", "backend/tests/db/test_migrations.py", False, False, 120),
+    ("提示词版本管理", "backend/tests/db/test_content_versions.py", False, False, 120),
+    ("敏感问题 HITL", "backend/tests/agent/test_hitl.py", False, False, 120),
+    ("请求日志", "backend/tests/core/test_logging.py", False, False, 180),
+    ("Langfuse 追踪契约", "backend/tests/core/test_tracing.py", False, False, 180),
+    ("v2 鉴权隔离", "backend/tests/api/test_v2_auth.py", False, False, 120),
+    ("安全中间件", "backend/tests/api/test_security.py", False, False, 120),
+    ("容器端到端", "backend/tests/integration/test_e2e_container.py", True, False, 120),
+    ("MCP v2 结构与行为", "backend/tests/integration/test_mcp_tools.py", True, False, 180),
+    ("MCP stdio 协议", "backend/tests/integration/test_mcp_stdio.py", True, False, 180),
+    ("全端点探测", "backend/eval/probes/probe_endpoints.py", True, False, 180),
+    ("并发写入", "backend/tests/integration/test_concurrency.py", True, False, 240),
     # 以下两套由并行分支补充实现；文件暂缺时本轮会失败，属预期。
-    ("注册空白档案", "tests/test_registration_blank.py", True, False, 180),
-    ("MCP 工具调用日志", "tests/test_mcp_tool_logging.py", True, False, 180),
+    ("注册空白档案", "backend/tests/db/test_registration_blank.py", True, False, 180),
+    ("MCP 工具调用日志", "backend/tests/integration/test_mcp_tool_logging.py", True, False, 180),
     # Needs a live model for the chat step -> only runs with --llm.
-    ("前端登录流程", "tests/test_frontend_auth_flow.py", True, True, 400),
-    ("话题边界", "tests/test_topic_scope.py", True, True, 600),
-    ("真实 LLM 全功能", "tests/test_llm_live.py", True, True, 900),
+    ("前端登录流程", "backend/tests/api/test_frontend_auth_flow.py", True, True, 400),
+    ("话题边界", "backend/tests/agent/test_topic_scope.py", True, True, 600),
+    ("真实 LLM 全功能", "backend/tests/agent/test_llm_live.py", True, True, 900),
 ]
 
 
@@ -111,7 +111,7 @@ def business_violations(base_url: str) -> list[str]:
 def check_environment(base_url: str) -> list[str]:
     """Return a list of human-readable problems (empty = all good)."""
     sys.path.insert(0, ROOT)
-    from backend.config import DATABASE_URL, REDIS_URL
+    from backend.core.config import DATABASE_URL, REDIS_URL
 
     problems: list[str] = []
 
@@ -151,7 +151,7 @@ def reset_rate_limits() -> None:
     try:
         sys.path.insert(0, ROOT)
         import redis
-        from backend.config import REDIS_URL
+        from backend.core.config import REDIS_URL
         client = redis.from_url(REDIS_URL, socket_connect_timeout=2, socket_timeout=2)
         for key in client.scan_iter("slimtrack:rl:*", count=200):
             client.delete(key)
@@ -231,6 +231,9 @@ def main() -> int:
     # 子进程环境：显式把测试栈连接信息注入各套件，避免回落到本机默认地址。
     child_env = os.environ.copy()
     child_env["SLIMTRACK_BASE_URL"] = base_url
+    # Tests now live under backend/tests/<layer>/; keep the repository root on
+    # the import path even when a test is launched directly from its folder.
+    child_env["PYTHONPATH"] = ROOT + os.pathsep + child_env.get("PYTHONPATH", "")
     for key in ("DATABASE_URL", "DATABASE_ADMIN_URL", "REDIS_URL"):
         val = os.environ.get(key)
         if val:
